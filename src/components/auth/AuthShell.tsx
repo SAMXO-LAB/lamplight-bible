@@ -16,7 +16,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         <div className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full">
           <HeroWallpaper align="xMinYMid" />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b0818]/95 via-[#0b0818]/40 via-45% to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#070c1c]/95 via-[#070c1c]/40 via-45% to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-9 text-[#fbf3e2]">
           <p className="font-display text-[2rem] italic leading-snug">The Bible is always free to read. An account simply remembers your journey.</p>
           <ul className="mt-6 space-y-3">
