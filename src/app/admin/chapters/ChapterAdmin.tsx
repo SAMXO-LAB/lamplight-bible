@@ -50,7 +50,7 @@ export function ChapterAdmin({ rows }: { rows: AdminRow[] }) {
     const csv = ["chapter,title,guide_status,art_status,art_brief", ...list.map((r) => [r.label, r.title ?? "", r.content, r.art, r.brief].map(esc).join(","))].join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = `lamplight-chapters-${filter}.csv`;
+    a.download = `bible-gallery-chapters-${filter}.csv`;
     a.click();
   };
 

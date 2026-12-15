@@ -23,7 +23,7 @@ export function BookCover({ book, size = "md", progress }: { book: BookMeta; siz
   return (
     <Link
       href={`/bible/${book.slug}`}
-      className="group relative block aspect-[3/4] overflow-hidden rounded-[6px] shadow-[0_1px_0_rgba(255,255,255,.08)_inset,0_18px_40px_-22px_rgba(0,0,0,.55)] transition duration-500 [transition-timing-function:var(--ease-soft)] hover:-translate-y-1.5 hover:shadow-[0_1px_0_rgba(255,255,255,.08)_inset,0_30px_60px_-24px_rgba(0,0,0,.6)]"
+      className="sheen group relative block aspect-[3/4] overflow-hidden rounded-[6px] shadow-[0_1px_0_rgba(255,255,255,.08)_inset,0_18px_40px_-22px_rgba(0,0,0,.55)] transition duration-500 [transition-timing-function:var(--ease-soft)] hover:-translate-y-1.5 hover:shadow-[0_1px_0_rgba(255,255,255,.08)_inset,0_30px_60px_-24px_rgba(0,0,0,.6)]"
       style={{ background: t.cloth, color: t.ink }}
       aria-label={`${book.name}, ${book.chapters} chapter${book.chapters > 1 ? "s" : ""}`}
     >

@@ -1,8 +1,8 @@
-# Lamplight
+# Bible Gallery
 
 *Not just reading the Bible. Experiencing every chapter.*
 
-Lamplight is a reading-first Bible website: a typographically careful reader with ten themes, a guide and scene for every chapter, verse highlighting, notes, collections, share images, reading plans, stories, a timeline, maps, characters and a dictionary. Reading needs no account; signing in syncs everything across devices.
+Bible Gallery is a reading-first Bible website: a typographically careful reader with ten themes, a guide and scene for every chapter, verse highlighting, notes, collections, share images, reading plans, stories, a timeline, maps, characters and a dictionary. Reading needs no account; signing in syncs everything across devices.
 
 Built with Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Framer Motion and Supabase.
 

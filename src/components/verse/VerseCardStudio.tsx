@@ -149,7 +149,7 @@ export function VerseCardStudio({ text, reference, abbreviation, scene, seed, al
     ctx.font = `500 ${Math.max(16, refSize * 0.7)}px "Instrument Sans Variable"`;
     ctx.fillStyle = onArt ? "rgba(251,243,226,0.6)" : palette.ink + "88";
     ctx.textAlign = "center";
-    ctx.fillText("LAMPLIGHT", w / 2, h - pad * 0.6);
+    ctx.fillText("BIBLE GALLERY", w / 2, h - pad * 0.6);
     setReady(true);
   }, [ratio, font, palette, bg, align, text, reference, abbreviation]);
 

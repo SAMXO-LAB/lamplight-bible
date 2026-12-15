@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SceneArt } from "@/components/art/SceneArt";
-import { Hero } from "@/components/home/Hero";
+import { GalleryStrip, Hero, type GalleryFrame } from "@/components/home/Hero";
+import { HeroWallpaper } from "@/components/home/HeroWallpaper";
+import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
+import { getChapterStory, storyCoverage } from "@/content/storyboards";
+import { BOOK_BY_ID } from "@/lib/bible/books";
 import { ContinueReading } from "@/components/home/ContinueReading";
 import { ReadingJourney } from "@/components/home/ReadingJourney";
 import { BookShelf } from "@/components/bible/BookShelf";
@@ -18,6 +22,26 @@ import { loadPassage } from "@/lib/scripture/passages";
 
 export const revalidate = 3600;
 
+/** Chapters hung on the homepage gallery wall: [book, chapter, scene index, title]. */
+const GALLERY: [string, number, number, string][] = [
+  ["EXO", 14, 2, "The Red Sea parts"],
+  ["LUK", 2, 1, "Glory to God in the highest"],
+  ["1SA", 17, 3, "David and Goliath"],
+  ["MAT", 28, 1, "He is risen"],
+  ["GEN", 7, 0, "Into the ark"],
+  ["DAN", 6, 3, "Daniel and the lions"],
+  ["JON", 2, 0, "Jonah prays"],
+];
+
+function galleryFrames(): GalleryFrame[] {
+  return GALLERY.flatMap(([bookId, chapter, i, title]) => {
+    const panel = getChapterStory(bookId, chapter)?.panels[i];
+    const book = BOOK_BY_ID.get(bookId);
+    if (!panel || !book) return [];
+    return [{ href: `/bible/${book.slug}/${chapter}`, label: `${book.name} ${chapter}`, caption: title, art: <CartoonScene scene={panel.scene} seed={panel.seed} title={panel.caption} className="h-full w-full" /> }];
+  });
+}
+
 const FEATURED_STORIES = ["creation", "red-sea", "david-goliath", "nativity", "prodigal-son", "new-jerusalem"];
 
 export default async function HomePage() {
@@ -27,18 +51,24 @@ export default async function HomePage() {
   const cotdId = pickDaily(CHAPTER_OF_THE_DAY_POOL, 7);
   const cotdLoc = parseChapterId(cotdId)!;
   const cotd = getChapterExperience(cotdLoc.book.id, cotdLoc.chapter)!;
+  const gallery = galleryFrames();
+  const coverage = storyCoverage();
 
   return (
     <>
       {hero && (
         <Hero
-          art={<SceneArt scene={{ motif: "light", time: "dawn", water: true }} seed={hash(`hero-${heroRef}`)} animated title="A biblical landscape at dawn" />}
+          art={<HeroWallpaper />}
           verse={hero.text}
           reference={hero.reference}
           href={refHref(heroRef)}
           abbreviation={hero.translation.abbreviation}
+          gallery={gallery.slice(0, 4)}
+          chapters={coverage.chapters}
+          scenes={coverage.scenes}
         />
       )}
+      <GalleryStrip gallery={gallery} />
 
       {/* A. Verse of the Day */}
       {daily && (

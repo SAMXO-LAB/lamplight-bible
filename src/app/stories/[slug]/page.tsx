@@ -39,7 +39,7 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
           {story.summary.map((p, i) => (
             <Reveal key={i}><p className={`mb-6 font-serif text-xl leading-[1.8] text-ink/90 md:text-[1.35rem] ${i === 0 ? "dropcap" : ""}`}>{p}</p></Reveal>
           ))}
-          <p className="mt-2 text-xs text-faint">A summary retelling written for Lamplight. Read the full account in Scripture.</p>
+          <p className="mt-2 text-xs text-faint">A summary retelling written for Bible Gallery. Read the full account in Scripture.</p>
           <Link href={`/bible/${start.book.slug}/${start.chapter}`} className="mt-10 inline-flex items-center gap-3 rounded-full bg-ink px-7 py-3.5 text-bg">Read {chapterLabel(start.book, start.chapter)} <ArrowRight className="h-4 w-4" /></Link>
         </div>
         <aside className="space-y-10">

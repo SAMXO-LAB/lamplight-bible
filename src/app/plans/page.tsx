@@ -11,7 +11,7 @@ export default function PlansPage() {
     <div className="mx-auto max-w-6xl px-5 pb-10 pt-12 md:px-8 md:pt-16">
       <p className="eyebrow">Reading plans</p>
       <h1 className="display mt-3 text-5xl text-ink md:text-7xl">A rhythm for reading</h1>
-      <p className="mt-4 max-w-2xl font-serif text-lg text-muted">Choose a plan and Lamplight will keep your place. Progress is saved on this device, and synced when you sign in.</p>
+      <p className="mt-4 max-w-2xl font-serif text-lg text-muted">Choose a plan and Bible Gallery will keep your place. Progress is saved on this device, and synced when you sign in.</p>
       {groups.map((g) => (
         <section key={g} className="mt-14">
           <p className="eyebrow mb-4">{g}</p>
