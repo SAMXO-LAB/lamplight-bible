@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:stories": "tsx scripts/check-storyboards.ts"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.1",

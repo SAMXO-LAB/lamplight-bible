@@ -1,0 +1,24 @@
+import { hash } from "@/lib/chapters";
+import type { BookStoryboard, Panel } from "./types";
+import { GEN } from "./GEN";
+
+export * from "./types";
+
+/** Storyboards by USFM book id. Books are added as they are drawn. */
+export const STORYBOARDS: Record<string, BookStoryboard> = { GEN };
+
+export interface ChapterStory {
+  panels: { verses: string; caption: string; scene: string; seed: number }[];
+}
+
+export function getChapterStory(bookId: string, chapter: number): ChapterStory | null {
+  const panels: readonly Panel[] | undefined = STORYBOARDS[bookId]?.chapters[chapter];
+  if (!panels?.length) return null;
+  return { panels: panels.map(([verses, caption, scene], i) => ({ verses, caption, scene, seed: hash(`${bookId}.${chapter}#${i}`) })) };
+}
+
+export function storyCoverage() {
+  let chapters = 0, scenes = 0;
+  for (const b of Object.values(STORYBOARDS)) for (const p of Object.values(b.chapters)) { chapters++; scenes += p.length; }
+  return { chapters, scenes };
+}
