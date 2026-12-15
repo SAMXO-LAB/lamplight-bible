@@ -429,9 +429,11 @@ export interface SceneArtProps {
   animated?: boolean;
   /** Keep the foreground visible when cropped into wide banners. */
   anchor?: "center" | "bottom";
+  /** Explicit pixel size, for share-image rendering (Satori needs it). */
+  size?: { width: number; height: number };
 }
 
-export function SceneArt({ scene, seed, className, title, animated, anchor = "center" }: SceneArtProps) {
+export function SceneArt({ scene, seed, className, title, animated, anchor = "center", size }: SceneArtProps) {
   const W = 1200;
   const H = 675;
   const p = PALETTES[scene.time];
@@ -443,7 +445,7 @@ export function SceneArt({ scene, seed, className, title, animated, anchor = "ce
   const layers = [0, 1, 2, 3].map((i) => ridge(r, horizon + i * 38, 60 - i * 8 + r() * 40, W, H, 1 + i * 0.5));
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label={title ?? "Atmospheric chapter scene"} preserveAspectRatio={anchor === "bottom" ? "xMidYMax slice" : "xMidYMid slice"}>
+    <svg viewBox={`0 0 ${W} ${H}`} width={size?.width} height={size?.height} className={className} role="img" aria-label={title ?? "Atmospheric chapter scene"} preserveAspectRatio={anchor === "bottom" ? "xMidYMax slice" : "xMidYMid slice"}>
       <defs>
         <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={p.skyTop} />

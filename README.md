@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lamplight
 
-## Getting Started
+*Not just reading the Bible. Experiencing every chapter.*
 
-First, run the development server:
+Lamplight is a reading-first Bible website: a typographically careful reader with ten themes, a guide and scene for every chapter, verse highlighting, notes, collections, share images, reading plans, stories, a timeline, maps, characters and a dictionary. Reading needs no account; signing in syncs everything across devices.
+
+Built with Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Framer Motion and Supabase.
+
+## Honest status
+
+| Area | Status |
+| --- | --- |
+| Scripture text | Public-domain **KJV** until a licensed NKJV key is configured. The site says so on every page. |
+| NKJV | Ready to switch on via API.Bible (see below). Not displayed without a license. |
+| Chapters readable | 1,189 of 1,189 |
+| Chapter guides | ~80 written as drafts, awaiting review. The rest are marked "missing" and listed in `/admin/chapters`. |
+| Illustrations | 0 commissioned. Every chapter shows a generated atmospheric scene that is labelled as such. |
+| Audio | Not offered. Needs a licensed audio source. |
+
+Live numbers are on `/about#progress` and `/admin/chapters`.
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env.local   # all values optional
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With no environment variables the site runs fully: KJV text, no sign-in, everything saved in the browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripture sources
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`src/lib/scripture/` defines a `ScriptureProvider` interface with two implementations:
 
-## Learn More
+- **`KjvProvider`** reads `data/kjv/*.json`, generated from the public-domain 1769 KJV in the `es-kjv` npm package by `scripts/build-kjv.py`.
+- **`ApiBibleProvider`** fetches from [API.Bible](https://api.bible). It sends the FUMS usage token API.Bible requires and shows the copyright line the API returns.
 
-To learn more about Next.js, take a look at the following resources:
+Text is never generated, paraphrased or edited. If the licensed source fails, the page falls back to KJV and labels it.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Switching on the NKJV
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Create an account and an app at <https://api.bible>.
+2. Request access to the **New King James Version**. It is published by Thomas Nelson (HarperCollins Christian Publishing), and access is granted per application.
+3. Find its Bible ID with `GET /v1/bibles?abbreviation=NKJV` using your key.
+4. Set `API_BIBLE_KEY`, `API_BIBLE_BIBLE_ID` and `API_BIBLE_IS_NKJV=true`, then redeploy.
 
-## Deploy on Vercel
+## Accounts and sync (Supabase)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Create a Supabase project.
+2. Apply `supabase/migrations/0001_init.sql`, then `supabase/seed.sql` (books, chapters, plans; regenerate with `npx tsx scripts/gen-seed.ts`).
+3. Under **Authentication → Providers**, enable Email and Google. Add `<site>/auth/callback` to the redirect URLs.
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Personal data (highlights, notes, bookmarks, collections, progress, plans, preferences) is protected by row-level security so only its owner can read it. The browser keeps a local copy and syncs changes both ways.
+
+## Chapter content and artwork
+
+- Guides live in `src/content/chapters/{ot,nt}.ts`, one typed entry per chapter, each with a `status` (`draft`, `reviewed`, `published`). Verse numbers are stored, never verse text.
+- `src/lib/chapters.ts` resolves every chapter to a `ChapterExperience`. Chapters without a guide are marked `missing`, with art `needed`, and get an auto-written illustration brief.
+- `/admin/chapters` shows the status of all 1,189 chapters, filters and CSV export. Users with `profiles.role = 'editor'` or `'admin'` can edit guides and upload artwork to the `illustrations` storage bucket. Database entries override the code.
+
+To make someone an editor:
+
+```sql
+update public.profiles set role = 'editor' where id = '<user uuid>';
+```
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build (pre-renders books, stories and themes; chapters render on demand and are cached) |
+| `python3 -I scripts/build-kjv.py <verses-1769.js> data/kjv` | Rebuild the KJV data |
+| `npx tsx scripts/gen-seed.ts` | Regenerate `supabase/seed.sql` |
