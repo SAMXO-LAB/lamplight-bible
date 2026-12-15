@@ -4,16 +4,16 @@ export const LUK: BookStoryboard = {
   chapters: {
     1: [
       ["5-25", "In the temple the angel Gabriel tells old Zacharias he will have a son, John.", "temple day priest:look angel:stand altar smoke"],
-      ["26-38", "Gabriel visits Mary in Nazareth: you will bear a Son, and call His name Jesus.", "house day girl:kneel angel:stand rays"],
-      ["39-56", "Mary visits Elizabeth, and sings: my soul magnifies the Lord.", "house day girl:hug oldwoman:hug sparkles"],
+      ["26-38", "Gabriel visits Mary in Nazareth: you will bear a Son, and call His name Jesus.", "house day mary:kneel angel:stand rays"],
+      ["39-56", "Mary visits Elizabeth, and sings: my soul magnifies the Lord.", "house day mary:hug oldwoman:hug sparkles"],
       ["57-80", "John is born; Zacharias writes: his name is John, and his tongue is loosed.", "house day priest:carry tablets oldwoman:carry baby crowd:look"],
     ],
     2: [
-      ["1-7", "Joseph and Mary travel to Bethlehem; Jesus is born and laid in a manger, for there was no room in the inn.", "field night stable manger baby woman:kneel man:stand ox donkey"],
+      ["1-7", "Joseph and Mary travel to Bethlehem; Jesus is born and laid in a manger, for there was no room in the inn.", "field night stable manger baby mary:kneel joseph:stand ox donkey"],
       ["8-14", "An angel appears to shepherds in the fields: glory to God in the highest!", "field night shepherd:look shepherd:look sheep*3 angel:stand glow"],
       ["15-20", "The shepherds hurry to find the Baby lying in a manger.", "field night stable manger baby shepherd:kneel bigstar"],
       ["21-38", "In the temple old Simeon holds the Child: now let Your servant depart in peace.", "temple day elder:carry baby oldwoman:stand"],
-      ["39-52", "At twelve, Jesus is found in the temple, listening and asking questions.", "temple day boy:teach elder:sit elder:sit woman:look"],
+      ["39-52", "At twelve, Jesus is found in the temple, listening and asking questions.", "temple day boy:teach elder:sit elder:sit mary:look"],
     ],
     3: [
       ["1-14", "John preaches a baptism of repentance: whoever has two tunics, let him give to him who has none.", "river day prophet:teach crowd:look coat"],

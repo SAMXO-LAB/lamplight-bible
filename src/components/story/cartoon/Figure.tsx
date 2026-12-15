@@ -1,5 +1,5 @@
 import type { Pose, Role } from "./vocab";
-import { HAIR, ROBES, SKIN, VEILS, rng } from "./palette";
+import { HAIR, MANTLES, ROBES, SKIN, rng } from "./palette";
 
 /**
  * A storybook character, drawn facing right; the caller mirrors it to face left.
@@ -48,47 +48,67 @@ const POSE: Record<Pose, PoseSpec> = {
   play: { drop: 52, lean: 0, f: 84, b: 60, lap: true, anim: "sway" },
 };
 
+type HairStyle = "short" | "curly" | "long" | "flow" | "child";
+type Cover = "mantle" | "crown" | "crownveil" | "mitre" | "nemes" | "helmet" | "magi";
+
 type Look = {
   robe: string;
   robe2: string;
   skin: string;
   hair: string;
-  head: "cloth" | "veil" | "hair" | "crown" | "nemes" | "turban" | "helmet" | "angel" | "long" | "crownveil" | "wise" | "child";
+  /** Hair is always drawn, as in church art; headwear sits on top of it. */
+  style: HairStyle;
+  cover?: Cover;
+  coverColor?: string;
+  halo?: "cross" | "ring";
   beard?: string;
+  longBeard?: boolean;
   short?: boolean; // tunic, legs visible
   scale: number;
   sash?: string;
-  extra?: "staff" | "spear" | "breastplate" | "wings" | "mantle" | "gift" | "collar" | "bandage" | "armor";
+  /** A himation or mantle worn over one shoulder and across the body. */
+  drape?: string;
+  extra?: "staff" | "spear" | "breastplate" | "wings" | "gift" | "collar" | "bandage" | "armor";
 };
+
+const WHITE_HAIR = "#e6e0d6";
+const GREY_HAIR = "#b9b1a6";
 
 function lookFor(role: Role, r: () => number): Look {
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
   const skin = pick(SKIN), hair = pick(HAIR), robe = pick(ROBES), robe2 = pick(ROBES);
+  const mantle = pick(MANTLES.filter((m) => m !== robe));
+  const manHair: HairStyle = r() > 0.5 ? "curly" : "short";
   switch (role) {
-    case "woman": return { robe, robe2, skin, hair, head: "veil", scale: 0.94, sash: robe2 };
-    case "oldwoman": return { robe: "#7d6b5c", robe2: "#cfc3ae", skin, hair: "#cfc7bb", head: "veil", scale: 0.9 };
-    case "girl": return { robe, robe2, skin, hair, head: "veil", scale: 0.66 };
-    case "boy": return { robe, robe2, skin, hair, head: "child", scale: 0.64, short: true };
-    case "child": return r() > 0.5 ? { robe, robe2, skin, hair, head: "child", scale: 0.6, short: true } : { robe, robe2, skin, hair, head: "veil", scale: 0.6 };
-    case "youth": return { robe, robe2, skin, hair, head: "hair", scale: 0.92, short: true, sash: robe2 };
-    case "elder": return { robe, robe2, skin, hair: "#e6e0d6", head: "cloth", beard: "#ece7de", scale: 0.97, sash: robe2, extra: "staff" };
-    case "king": return { robe: pick(["#5a2c6e", "#7a2433", "#2f4b7a"]), robe2: "#d8b04c", skin, hair, head: "crown", beard: hair, scale: 1, sash: "#d8b04c", extra: "mantle" };
-    case "queen": return { robe: pick(["#5a2c6e", "#7a2433", "#2f6b6a"]), robe2: "#d8b04c", skin, hair, head: "crownveil", scale: 0.95, sash: "#d8b04c" };
-    case "pharaoh": return { robe: "#efe6cf", robe2: "#2f5fa3", skin: "#b07a4f", hair, head: "nemes", scale: 1, sash: "#d8b04c", extra: "collar", short: true };
-    case "prophet": return { robe: "#7a5a3a", robe2: "#5a4430", skin, hair: "#5a5048", head: "long", beard: "#6e655c", scale: 1, extra: "staff" };
-    case "priest": return { robe: "#f1ecdf", robe2: "#3b5f9a", skin, hair, head: "turban", beard: hair, scale: 1, sash: "#c9a74a", extra: "breastplate" };
-    case "soldier": return { robe: pick(["#8a3a2e", "#5b4a3a", "#6a3b2a"]), robe2: "#b08a4a", skin, hair, head: "helmet", scale: 0.98, short: true, extra: "spear" };
-    case "giant": return { robe: "#5b4a3a", robe2: "#9b8a5a", skin, hair, head: "helmet", beard: hair, scale: 1.55, short: true, extra: "armor" };
-    case "angel": return { robe: "#fbf6e8", robe2: "#e8c766", skin: pick(["#e6b98f", "#d9a47a"]), hair: "#e0b45a", head: "angel", scale: 1.05, sash: "#e8c766", extra: "wings" };
-    case "jesus": return { robe: "#f2ead8", robe2: "#a83a32", skin: "#c48a5e", hair: "#4a3121", head: "long", beard: "#4a3121", scale: 1, extra: "mantle" };
-    case "shepherd": return { robe: pick(["#9c6b3f", "#7a4a3a", "#6b7f4c"]), robe2: "#d8c7a4", skin, hair, head: "cloth", beard: r() > 0.4 ? hair : undefined, scale: 0.97, extra: "staff" };
-    case "wiseman": return { robe: pick(["#2f6b6a", "#5a2c6e", "#7a2433"]), robe2: "#d8b04c", skin, hair, head: "wise", beard: hair, scale: 1, sash: "#d8b04c", extra: "gift" };
-    case "servant": return { robe: "#d8c7a4", robe2: "#9c6b3f", skin, hair, head: "hair", scale: 0.92, short: true };
-    case "farmer": return { robe: pick(["#b5763c", "#6b7f4c"]), robe2: "#d8c7a4", skin, hair, head: "cloth", beard: hair, scale: 0.97, short: true };
-    case "fisherman": return { robe: pick(["#3f6c8f", "#5b7c7a", "#9c6b3f"]), robe2: "#d8c7a4", skin, hair, head: "cloth", beard: hair, scale: 0.97, short: true };
-    case "leper": return { robe: "#9a958a", robe2: "#cfc7b4", skin: "#b9977a", hair, head: "cloth", scale: 0.95, extra: "bandage" };
-    case "baby": return { robe: "#f4efe2", robe2: "#e2d3b5", skin, hair, head: "child", scale: 0.4 };
-    default: return { robe, robe2, skin, hair, head: "cloth", beard: r() > 0.25 ? hair : undefined, scale: 1, sash: robe2 };
+    case "woman": {
+      const covered = r() > 0.3;
+      return { robe, robe2, skin, hair, style: "flow", cover: covered ? "mantle" : undefined, coverColor: mantle, drape: covered ? mantle : undefined, scale: 0.94, sash: covered ? undefined : robe2 };
+    }
+    case "mary": return { robe: "#a8414a", robe2: "#2f5ea8", skin: "#e8bf96", hair: "#5c3a22", style: "flow", cover: "mantle", coverColor: "#2f5ea8", drape: "#2f5ea8", halo: "ring", scale: 0.94 };
+    case "joseph": return { robe: "#8a6a3a", robe2: "#d8a748", skin: "#d9a47a", hair: "#5c3a22", style: "short", beard: "#5c3a22", drape: "#d8a748", halo: "ring", scale: 1, extra: "staff" };
+    case "oldwoman": return { robe: "#7d6b5c", robe2: "#cfc3ae", skin, hair: "#cfc7bb", style: "flow", cover: "mantle", coverColor: pick(["#cfc3ae", "#5b4a3a", "#4f5d75"]), scale: 0.9 };
+    case "girl": return { robe, robe2, skin, hair, style: "flow", scale: 0.66, sash: robe2 };
+    case "boy": return { robe, robe2, skin, hair, style: "child", scale: 0.64, short: true };
+    case "child": return r() > 0.5 ? { robe, robe2, skin, hair, style: "child", scale: 0.6, short: true } : { robe, robe2, skin, hair, style: "flow", scale: 0.6 };
+    case "youth": return { robe, robe2, skin, hair, style: manHair, scale: 0.92, short: true, sash: robe2 };
+    case "elder": return { robe, robe2, skin, hair: WHITE_HAIR, style: "long", beard: "#ece7de", longBeard: true, scale: 0.97, drape: mantle, extra: "staff" };
+    case "king": return { robe: pick(["#5a2c6e", "#7a2433", "#2f4b7a"]), robe2: "#d8b04c", skin, hair, style: "long", cover: "crown", beard: hair, scale: 1, sash: "#d8b04c", drape: "#a8333d" };
+    case "queen": return { robe: pick(["#5a2c6e", "#7a2433", "#2f6b6a"]), robe2: "#d8b04c", skin, hair, style: "flow", cover: "crownveil", coverColor: "#f0e6cf", scale: 0.95, sash: "#d8b04c" };
+    case "pharaoh": return { robe: "#efe6cf", robe2: "#2f5fa3", skin: "#b07a4f", hair, style: "short", cover: "nemes", scale: 1, sash: "#d8b04c", extra: "collar", short: true };
+    case "prophet": return { robe: "#7a5a3a", robe2: "#5a4430", skin, hair: GREY_HAIR, style: "long", beard: "#c9c1b5", longBeard: true, scale: 1, drape: "#a8543b", extra: "staff" };
+    case "priest": return { robe: "#f1ecdf", robe2: "#3b5f9a", skin, hair, style: "long", cover: "mitre", beard: hair, longBeard: true, scale: 1, sash: "#c9a74a", extra: "breastplate" };
+    case "soldier": return { robe: pick(["#8a3a2e", "#5b4a3a", "#6a3b2a"]), robe2: "#b08a4a", skin, hair, style: "short", cover: "helmet", scale: 0.98, short: true, extra: "spear" };
+    case "giant": return { robe: "#5b4a3a", robe2: "#9b8a5a", skin, hair, style: "short", cover: "helmet", beard: hair, scale: 1.55, short: true, extra: "armor" };
+    case "angel": return { robe: "#fbf6e8", robe2: "#e8c766", skin: pick(["#f0cba6", "#e8bf96"]), hair: "#d9a84e", style: "flow", halo: "ring", scale: 1.05, sash: "#e8c766", extra: "wings" };
+    case "jesus": return { robe: "#f2ead8", robe2: "#a83a32", skin: "#d9a47a", hair: "#5c3a22", style: "long", beard: "#5c3a22", halo: "cross", scale: 1, drape: "#a83a32" };
+    case "shepherd": return { robe: pick(["#9c6b3f", "#7a4a3a", "#6b7f4c"]), robe2: "#d8c7a4", skin, hair, style: manHair, beard: r() > 0.4 ? hair : undefined, scale: 0.97, extra: "staff" };
+    case "wiseman": return { robe: pick(["#2f6b6a", "#5a2c6e", "#7a2433"]), robe2: "#d8b04c", skin, hair, style: "long", cover: "magi", beard: r() > 0.3 ? hair : undefined, scale: 1, sash: "#d8b04c", drape: pick(["#d8b04c", "#a8333d", "#2f5ea8"]), extra: "gift" };
+    case "servant": return { robe: "#d8c7a4", robe2: "#9c6b3f", skin, hair, style: manHair, scale: 0.92, short: true };
+    case "farmer": return { robe: pick(["#b5763c", "#6b7f4c"]), robe2: "#d8c7a4", skin, hair, style: manHair, beard: hair, scale: 0.97, short: true };
+    case "fisherman": return { robe: pick(["#3f6c8f", "#5b7c7a", "#9c6b3f"]), robe2: "#d8c7a4", skin, hair, style: "curly", beard: hair, scale: 0.97, short: true };
+    case "leper": return { robe: "#9a958a", robe2: "#cfc7b4", skin: "#b9977a", hair: GREY_HAIR, style: "short", scale: 0.95, extra: "bandage" };
+    case "baby": return { robe: "#f4efe2", robe2: "#e2d3b5", skin, hair, style: "child", scale: 0.4 };
+    default: return { robe, robe2, skin, hair, style: manHair, beard: r() > 0.25 ? hair : undefined, scale: 1, drape: r() > 0.5 ? mantle : undefined };
   }
 }
 
@@ -114,72 +134,146 @@ export function shade(hex: string, amt: number) {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
 
+function Halo({ kind, hy }: { kind: "cross" | "ring"; hy: number }) {
+  const cy = hy - 6;
+  return (
+    <g>
+      <circle cx={-1} cy={cy} r={30} fill="#f6dc86" opacity={0.85} />
+      <circle cx={-1} cy={cy} r={30} fill="none" stroke="#d9a93c" strokeWidth={2.2} />
+      <circle cx={-1} cy={cy} r={24} fill="none" stroke="#fff3c8" strokeWidth={1.4} opacity={0.8} />
+      {kind === "cross" && (
+        <g fill="#c0533a" opacity={0.78}>
+          {/* a cross pattée: the arms widen toward the rim */}
+          <path d={`M-4 ${cy - 21} L2 ${cy - 21} L5 ${cy - 29.5} L-7 ${cy - 29.5} Z`} />
+          <path d={`M-21 ${cy - 3} L-21 ${cy + 4} L-30 ${cy + 7} L-30 ${cy - 6} Z`} />
+          <path d={`M20 ${cy - 3} L20 ${cy + 4} L28.5 ${cy + 7} L28.5 ${cy - 6} Z`} />
+        </g>
+      )}
+    </g>
+  );
+}
+
 function Head({ look, tilt }: { look: Look; tilt: number }) {
   const hy = -142;
-  const { skin, hair } = look;
+  const { skin, hair, style, cover } = look;
+  const dark = shade(hair, -0.28);
+  const lightHair = shade(hair, 0.1);
+  const mantle = look.coverColor ?? look.robe2;
+  const strands = (d: string) => <path d={d} stroke={dark} strokeWidth={1.3} fill="none" strokeLinecap="round" opacity={0.6} />;
   return (
     <g transform={`rotate(${tilt} 0 ${hy + 16})`}>
-      {/* back hair / drapes behind the head */}
-      {look.head === "veil" && <path d={`M-20 ${hy - 6} Q-2 ${hy - 34} 20 ${hy - 8} L22 ${hy + 34} Q-6 ${hy + 44} -26 ${hy + 40} Z`} fill={look.robe2 === look.robe ? VEILS[0] : look.robe2} />}
-      {look.head === "crownveil" && <path d={`M-20 ${hy - 6} Q-2 ${hy - 34} 20 ${hy - 8} L22 ${hy + 34} Q-6 ${hy + 44} -26 ${hy + 40} Z`} fill="#f0e6cf" />}
-      {look.head === "cloth" && <path d={`M-21 ${hy - 4} Q0 ${hy - 32} 21 ${hy - 4} L18 ${hy + 26} L-26 ${hy + 30} Z`} fill={look.robe2} />}
-      {look.head === "nemes" && <path d={`M-22 ${hy - 6} Q0 ${hy - 34} 22 ${hy - 6} L26 ${hy + 30} L-28 ${hy + 34} Z`} fill="#2f5fa3" />}
-      {(look.head === "long" || look.head === "angel") && <path d={`M-19 ${hy - 2} Q0 ${hy - 30} 19 ${hy - 2} L16 ${hy + 26} L-22 ${hy + 28} Z`} fill={hair} />}
+      {look.halo && <Halo kind={look.halo} hy={hy} />}
+      {/* drapes behind the head */}
+      {(cover === "mantle" || cover === "crownveil") && (
+        <path d={`M-2 ${hy - 25} Q-28 ${hy - 28} -29 ${hy + 4} L-33 ${hy + 50} Q-12 ${hy + 58} 10 ${hy + 46} Q-2 ${hy + 32} -6 ${hy + 16} Z`} fill={shade(mantle, -0.12)} />
+      )}
+      {cover === "nemes" && <path d={`M-22 ${hy - 6} Q0 ${hy - 34} 22 ${hy - 6} L26 ${hy + 30} L-28 ${hy + 34} Z`} fill="#2f5fa3" />}
+      {/* hair behind the head */}
+      {style === "long" && (
+        <>
+          <path d={`M-16 ${hy - 14} Q-27 ${hy + 2} -25 ${hy + 30} Q-14 ${hy + 37} -3 ${hy + 32} L2 ${hy + 18} Q-6 ${hy + 6} -4 ${hy - 6} Z`} fill={hair} />
+          {strands(`M-19 ${hy + 4} Q-20 ${hy + 18} -17 ${hy + 30}`)}
+          {strands(`M-12 ${hy + 8} Q-12 ${hy + 20} -9 ${hy + 31}`)}
+        </>
+      )}
+      {style === "flow" && (
+        <>
+          <path d={`M-16 ${hy - 14} Q-28 ${hy + 4} -27 ${hy + 34} Q-24 ${hy + 46} -16 ${hy + 48} Q-14 ${hy + 40} -6 ${hy + 44} Q2 ${hy + 36} 0 ${hy + 22} Q-6 ${hy + 8} -4 ${hy - 6} Z`} fill={hair} />
+          {strands(`M-21 ${hy + 6} Q-23 ${hy + 24} -19 ${hy + 42}`)}
+          {strands(`M-13 ${hy + 10} Q-14 ${hy + 26} -9 ${hy + 40}`)}
+        </>
+      )}
+      {(style === "short" || style === "child") && <path d={`M-18 ${hy - 8} Q-23 ${hy + 8} -14 ${hy + 17} Q-8 ${hy + 16} -4 ${hy + 8} L-4 ${hy - 6} Z`} fill={hair} />}
+      {style === "curly" && (
+        <g fill={hair}>
+          <circle cx={-13} cy={hy - 12} r={9} />
+          <circle cx={-17} cy={hy - 1} r={8} />
+          <circle cx={-13} cy={hy + 10} r={7} />
+          <circle cx={-3} cy={hy - 18} r={9} />
+        </g>
+      )}
       {/* face */}
       <circle cx={0} cy={hy} r={18} fill={skin} />
       <ellipse cx={14} cy={hy + 4} rx={4} ry={5} fill={shade(skin, -0.08)} />
-      {/* beard */}
+      {/* ear, where the hair leaves it showing */}
+      {(style === "short" || style === "curly" || style === "child") && cover !== "helmet" && cover !== "nemes" && (
+        <ellipse cx={-3} cy={hy + 2} rx={3.6} ry={5} fill={shade(skin, -0.1)} />
+      )}
+      {/* beard with moustache */}
       {look.beard && (
         <>
-          <path d={`M-8 ${hy - 2} Q-10 ${hy + 26} 4 ${hy + (look.beard === "#ece7de" ? 44 : 34)} Q18 ${hy + 30} 18 ${hy + 4} Q16 ${hy + 13} 10 ${hy + 13} Q2 ${hy + 13} -8 ${hy - 2} Z`} fill={look.beard} />
-          <path d={`M7 ${hy + 9} Q11 ${hy + 11} 15 ${hy + 8.5}`} stroke={shade(look.beard, -0.45)} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+          <path d={`M-7 ${hy - 4} Q-11 ${hy + 24} 3 ${hy + (look.longBeard ? 48 : 33)} Q${look.longBeard ? 20 : 18} ${hy + (look.longBeard ? 34 : 28)} 18 ${hy + 4} Q16 ${hy + 13} 10 ${hy + 13} Q2 ${hy + 13} -7 ${hy - 4} Z`} fill={look.beard} />
+          {look.longBeard && strands(`M4 ${hy + 18} Q5 ${hy + 30} 3 ${hy + 42}`)}
+          <path d={`M4.5 ${hy + 8.5} Q10.5 ${hy + 3.6} 18 ${hy + 7.6}`} stroke={shade(look.beard, -0.06)} strokeWidth={2.8} fill="none" strokeLinecap="round" />
+          <path d={`M8 ${hy + 11.6} Q11 ${hy + 12.8} 14 ${hy + 11.2}`} stroke={shade(look.beard, -0.5)} strokeWidth={1.3} fill="none" strokeLinecap="round" />
         </>
       )}
-      {/* eyes and cheek */}
+      {/* brows, eyes and cheek */}
+      <path d={`M3.6 ${hy - 7.4} Q6.4 ${hy - 9.2} 9 ${hy - 7.6} M11.6 ${hy - 7.6} Q14.2 ${hy - 9.2} 17 ${hy - 7.4}`} stroke={shade(look.beard ?? hair, -0.2)} strokeWidth={1.3} fill="none" strokeLinecap="round" opacity={0.8} />
       <circle cx={6} cy={hy - 2} r={2.2} fill="#2a1d16" />
       <circle cx={14} cy={hy - 2} r={2.1} fill="#2a1d16" />
       <circle cx={6.6} cy={hy - 2.7} r={0.7} fill="#fff" />
       <circle cx={14.6} cy={hy - 2.7} r={0.7} fill="#fff" />
       <circle cx={3} cy={hy + 6} r={3.6} fill="#e5806b" opacity={0.28} />
       {!look.beard && <path d={`M8 ${hy + 9} Q11 ${hy + 11.5} 14 ${hy + 9}`} stroke="#6d3b2c" strokeWidth={1.4} fill="none" strokeLinecap="round" />}
-      {/* headwear on top */}
-      {look.head === "veil" && <path d={`M-20 ${hy + 2} Q-2 ${hy - 34} 21 ${hy - 4} Q4 ${hy - 20} -20 ${hy + 2} Z`} fill={shade(look.robe2 === look.robe ? VEILS[0] : look.robe2, 0.1)} />}
-      {look.head === "crownveil" && (
+      {/* hair on top of the head */}
+      {(style === "short" || style === "child") && (
+        <path d={`M-19 ${hy + 2} Q-21 ${hy - 22} 2 ${hy - 21} Q15 ${hy - 20} 19 ${hy - 7} Q13 ${hy - 12} 8 ${hy - 11} Q3 ${hy - 14} -1 ${hy - 10} Q-6 ${hy - 6} -7 ${hy + 2} Q-12 ${hy - 1} -19 ${hy + 2} Z`} fill={hair} />
+      )}
+      {style === "curly" && (
+        <g fill={hair}>
+          <path d={`M-19 ${hy + 2} Q-21 ${hy - 20} 0 ${hy - 20} L-6 ${hy - 4} Q-12 ${hy - 1} -19 ${hy + 2} Z`} />
+          <circle cx={3} cy={hy - 16} r={7} />
+          <circle cx={11} cy={hy - 16} r={6} />
+          <circle cx={17} cy={hy - 11} r={4.4} />
+          <circle cx={-6} cy={hy - 12} r={6} />
+        </g>
+      )}
+      {(style === "long" || style === "flow") && (
         <>
-          <path d={`M-20 ${hy + 2} Q-2 ${hy - 34} 21 ${hy - 4} Q4 ${hy - 20} -20 ${hy + 2} Z`} fill="#f7efdc" />
-          <path d={`M-12 ${hy - 18} l4 -12 l5 8 l4 -12 l4 12 l5 -8 l3 13 Z`} fill="#e4b947" />
+          {/* parted in the middle and swept back, as in icons and Renaissance painting */}
+          <path d={`M5 ${hy - 20} Q-14 ${hy - 24} -19 ${hy - 2} Q-18 ${hy + 12} -11 ${hy + 22} Q-9 ${hy + 6} -5 ${hy - 2} Q-1 ${hy - 12} 5 ${hy - 15} Z`} fill={hair} />
+          <path d={`M5 ${hy - 20} Q16 ${hy - 20} 19.5 ${hy - 5} Q15 ${hy - 13} 5 ${hy - 15} Z`} fill={lightHair} />
+          {strands(`M3 ${hy - 17} Q-8 ${hy - 16} -13 ${hy + 4}`)}
         </>
       )}
-      {look.head === "cloth" && (
+      {/* headwear */}
+      {(cover === "mantle" || cover === "crownveil") && (
         <>
-          <path d={`M-21 ${hy + 2} Q-2 ${hy - 36} 22 ${hy - 2} Q6 ${hy - 18} -21 ${hy + 2} Z`} fill={shade(look.robe2, 0.12)} />
-          <path d={`M-18 ${hy - 10} Q2 ${hy - 22} 20 ${hy - 10}`} stroke={shade(look.robe2, -0.35)} strokeWidth={3} fill="none" />
+          <path d={`M-22 ${hy + 6} Q-24 ${hy - 26} 0 ${hy - 26} Q10 ${hy - 26} 13 ${hy - 20} Q2 ${hy - 20} -5 ${hy - 14} Q-12 ${hy - 6} -11 ${hy + 8} Z`} fill={mantle} />
+          <path d={`M13 ${hy - 20} Q2 ${hy - 20} -5 ${hy - 14} Q-12 ${hy - 6} -11 ${hy + 8}`} stroke={shade(mantle, 0.35)} strokeWidth={1.6} fill="none" />
         </>
       )}
-      {look.head === "hair" && <path d={`M-18 ${hy - 2} Q-4 ${hy - 30} 19 ${hy - 8} Q8 ${hy - 14} 2 ${hy - 10} Q-8 ${hy - 4} -18 ${hy - 2} Z`} fill={look.hair} />}
-      {look.head === "child" && <path d={`M-18 ${hy} Q-4 ${hy - 30} 19 ${hy - 8} Q6 ${hy - 12} -2 ${hy - 8} Q-10 ${hy - 2} -18 ${hy} Z`} fill={look.hair} />}
-      {(look.head === "long" || look.head === "angel") && <path d={`M-19 ${hy} Q-4 ${hy - 30} 19 ${hy - 6} Q6 ${hy - 14} -4 ${hy - 10} Z`} fill={shade(hair, 0.08)} />}
-      {look.head === "crown" && (
+      {cover === "crownveil" && <path d={`M-10 ${hy - 20} l3 -12 l5 8 l4 -12 l4 12 l5 -8 l3 13 Q2 ${hy - 26} -10 ${hy - 20} Z`} fill="#e4b947" stroke="#b88a2a" strokeWidth={1} />}
+      {cover === "crown" && (
         <>
-          <path d={`M-18 ${hy - 2} Q-4 ${hy - 28} 19 ${hy - 8} Q6 ${hy - 12} -18 ${hy - 2} Z`} fill={look.hair} />
           <path d={`M-14 ${hy - 14} l3 -15 l6 9 l5 -14 l5 14 l6 -9 l3 15 Z`} fill="#e4b947" stroke="#b88a2a" strokeWidth={1} />
           <circle cx={1} cy={hy - 18} r={2.2} fill="#b0303a" />
         </>
       )}
-      {look.head === "nemes" && (
+      {cover === "magi" && (
+        <>
+          <path d={`M-16 ${hy - 12} L-15 ${hy - 26} Q1 ${hy - 31} 18 ${hy - 24} L18 ${hy - 10} Q1 ${hy - 17} -16 ${hy - 12} Z`} fill="#e4b947" stroke="#b88a2a" strokeWidth={1} />
+          <path d={`M-15 ${hy - 26} l2 -10 l5 8 l4 -12 l4 12 l5 -9 l3 11`} fill="#e4b947" stroke="#b88a2a" strokeWidth={1} strokeLinejoin="round" />
+          <circle cx={-7} cy={hy - 19} r={2} fill="#b0303a" />
+          <circle cx={2} cy={hy - 21} r={2.4} fill="#2f6b9a" />
+          <circle cx={11} cy={hy - 19} r={2} fill="#3f8a5a" />
+        </>
+      )}
+      {cover === "mitre" && (
+        <>
+          <path d={`M-15 ${hy - 12} Q-18 ${hy - 34} -5 ${hy - 48} L1 ${hy - 40} L7 ${hy - 50} Q19 ${hy - 34} 17 ${hy - 10} Q1 ${hy - 17} -15 ${hy - 12} Z`} fill="#fbf7ec" stroke="#d7cdb8" strokeWidth={1.4} />
+          <path d={`M1 ${hy - 40} L1 ${hy - 15}`} stroke="#c9a74a" strokeWidth={4} />
+          <path d={`M-15 ${hy - 12} Q1 ${hy - 18} 17 ${hy - 10} L17 ${hy - 6} Q1 ${hy - 13} -15 ${hy - 7} Z`} fill="#c9a74a" />
+        </>
+      )}
+      {cover === "nemes" && (
         <>
           <path d={`M-21 ${hy + 2} Q0 ${hy - 36} 22 ${hy - 2} Q6 ${hy - 16} -21 ${hy + 2} Z`} fill="#e4b947" />
           {[0, 1, 2].map((i) => <path key={i} d={`M${-16 + i * 12} ${hy - 22 + i * 2} l2 12`} stroke="#2f5fa3" strokeWidth={4} />)}
         </>
       )}
-      {look.head === "turban" && <path d={`M-19 ${hy - 2} Q0 ${hy - 40} 20 ${hy - 4} Q2 ${hy - 12} -19 ${hy - 2} Z`} fill="#fbf7ec" stroke="#d7cdb8" strokeWidth={1.5} />}
-      {look.head === "wise" && (
-        <>
-          <path d={`M-20 ${hy - 2} Q0 ${hy - 44} 21 ${hy - 4} Q2 ${hy - 12} -20 ${hy - 2} Z`} fill={look.robe2} />
-          <circle cx={2} cy={hy - 20} r={3.4} fill="#3fa0a0" />
-        </>
-      )}
-      {look.head === "helmet" && (
+      {cover === "helmet" && (
         <>
           <path d={`M-19 ${hy - 2} Q0 ${hy - 36} 20 ${hy - 2} L20 ${hy + 2} L-19 ${hy + 2} Z`} fill="#b08a4a" />
           <path d={`M-14 ${hy - 20} Q0 ${hy - 46} 16 ${hy - 22} Q2 ${hy - 30} -14 ${hy - 20} Z`} fill="#a83a32" />
@@ -239,7 +333,13 @@ export function Figure({ role, pose, seed, delay = 0 }: FigureProps) {
       {/* robe */}
       <path d={robe} fill={look.robe} />
       <path d={`M2 ${top} L${hemW * 0.55} ${hemY} L${hemW * 0.15} ${hemY + 2} Z`} fill={shade(look.robe, -0.1)} opacity={0.7} />
-      {look.extra === "mantle" && <path d={`M-16 ${top} Q4 ${top + 20} 14 ${hemY - 30} L4 ${hemY - 30} Q-6 ${top + 30} -17 ${top + 10} Z`} fill={look.robe2} />}
+      {look.drape && (
+        <>
+          <path d={`M-18 ${top} Q-24 ${top + 40} ${-hemW + 2} ${hemY - (look.short ? 2 : 6)} L-6 ${hemY - (look.short ? 4 : 10)} Q-8 ${top + 40} -4 ${top + 4} Z`} fill={shade(look.drape, -0.12)} />
+          <path d={`M-17 ${top - 1} Q2 ${top + 6} 20 ${top + 62} L${hemW - 6} ${Math.min(hemY - 8, top + 92)} Q4 ${top + 66} -16 ${top + 22} Z`} fill={look.drape} />
+          <path d={`M-12 ${top + 10} Q4 ${top + 26} 16 ${top + 66}`} stroke={shade(look.drape, -0.22)} strokeWidth={1.6} fill="none" opacity={0.7} />
+        </>
+      )}
       {look.sash && <rect x={-19} y={top + 48} width={38} height={7} rx={3} fill={look.sash} opacity={0.9} />}
       {look.extra === "breastplate" && (
         <g>

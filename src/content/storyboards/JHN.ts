@@ -101,7 +101,7 @@ export const JHN: BookStoryboard = {
     ],
     19: [
       ["1-16", "Soldiers put a crown of thorns and a purple robe on Him: behold the Man!", "palace day jesus:stand thorns coat soldier:point crowd:look"],
-      ["17-27", "He carries His cross to Golgotha; He gives His mother into John's care.", "hills dusk crosses woman:weep youth:stand"],
+      ["17-27", "He carries His cross to Golgotha; He gives His mother into John's care.", "hills dusk crosses mary:weep youth:stand"],
       ["28-37", "It is finished! He bows His head and gives up His spirit.", "hills storm crosses darkness soldier:look"],
       ["38-42", "Joseph and Nicodemus bury Him in a new tomb in a garden.", "garden dusk tomb man:carry elder:carry jar"],
     ],
