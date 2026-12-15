@@ -8,11 +8,13 @@ import { DEU } from "./DEU";
 import { JOS } from "./JOS";
 import { JDG } from "./JDG";
 import { RUT } from "./RUT";
+import { _1SA } from "./1SA";
+import { _2SA } from "./2SA";
 
 export * from "./types";
 
 /** Storyboards by USFM book id. Books are added as they are drawn. */
-export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT };
+export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT, "1SA": _1SA, "2SA": _2SA };
 
 export interface ChapterStory {
   panels: { verses: string; caption: string; scene: string; seed: number }[];
