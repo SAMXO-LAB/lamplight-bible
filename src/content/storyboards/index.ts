@@ -25,11 +25,13 @@ import { SNG } from "./SNG";
 import { ISA } from "./ISA";
 import { JER } from "./JER";
 import { LAM } from "./LAM";
+import { EZK } from "./EZK";
+import { DAN } from "./DAN";
 
 export * from "./types";
 
 /** Storyboards by USFM book id. Books are added as they are drawn. */
-export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT, "1SA": _1SA, "2SA": _2SA, "1KI": _1KI, "2KI": _2KI, "1CH": _1CH, "2CH": _2CH, EZR, NEH, EST, JOB, PSA, PRO, ECC, SNG, ISA, JER, LAM };
+export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT, "1SA": _1SA, "2SA": _2SA, "1KI": _1KI, "2KI": _2KI, "1CH": _1CH, "2CH": _2CH, EZR, NEH, EST, JOB, PSA, PRO, ECC, SNG, ISA, JER, LAM, EZK, DAN };
 
 export interface ChapterStory {
   panels: { verses: string; caption: string; scene: string; seed: number }[];
