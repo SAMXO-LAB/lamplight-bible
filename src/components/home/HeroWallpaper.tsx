@@ -259,8 +259,10 @@ export function HeroWallpaper({ align = "xMidYMid" }: { align?: Align }) {
         {/* shepherd with staff */}
         <g transform="translate(1196 836)">
           <path d="M-14 0 L-11 -44 C-12 -58 -6 -64 0 -66 C8 -64 13 -58 12 -44 L15 0 Z" fill="#100818" />
-          <circle cx={0} cy={-74} r={8.5} fill="#100818" />
-          <path d="M-9 -78 C-4 -88 6 -88 10 -78 L12 -66 L-11 -66 Z" fill="#100818" />
+          <circle cx={0} cy={-75} r={8} fill="#100818" />
+          {/* bare head with hair to the nape and a beard, as shepherds are painted in nativity scenes */}
+          <path d="M-9 -76 C-11 -86 -2 -88 4 -86 C9 -85 11 -81 10 -77 C6 -80 1 -80 -2 -78 C-4 -74 -5 -70 -8 -66 C-11 -68 -10 -72 -9 -76 Z" fill="#100818" />
+          <path d="M2 -70 C2 -64 6 -60 10 -62 C9 -66 8 -70 7 -73 Z" fill="#100818" />
           <path d="M24 2 L24 -88 C24 -98 34 -98 34 -90" stroke="#100818" strokeWidth={3.2} fill="none" strokeLinecap="round" />
           <path d="M12 -50 L24 -58" stroke="#100818" strokeWidth={5} strokeLinecap="round" />
         </g>

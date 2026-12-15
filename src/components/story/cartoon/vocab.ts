@@ -22,7 +22,7 @@ export type Time = (typeof TIMES)[number];
 export const ROLES = [
   "man", "woman", "elder", "oldwoman", "youth", "boy", "girl", "baby", "king", "queen", "prophet", "priest",
   "soldier", "army", "angel", "shepherd", "crowd", "jesus", "disciples", "servant", "giant", "pharaoh",
-  "wiseman", "farmer", "fisherman", "leper", "child",
+  "wiseman", "farmer", "fisherman", "leper", "child", "mary", "joseph",
 ] as const;
 export type Role = (typeof ROLES)[number];
 

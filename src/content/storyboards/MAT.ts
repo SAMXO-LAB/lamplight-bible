@@ -4,14 +4,14 @@ export const MAT: BookStoryboard = {
   chapters: {
     1: [
       ["1-17", "The family line of Jesus, from Abraham through David to Joseph.", "desert night elder:look stars crown@85"],
-      ["18-21", "An angel tells Joseph in a dream: do not fear to take Mary as your wife.", "house night man:sleep angel:stand"],
-      ["22-25", "They shall call His name Immanuel, God with us; Joseph does as the angel commanded.", "house dawn man:stand woman:stand sparkles"],
+      ["18-21", "An angel tells Joseph in a dream: do not fear to take Mary as your wife.", "house night joseph:sleep angel:stand"],
+      ["22-25", "They shall call His name Immanuel, God with us; Joseph does as the angel commanded.", "house dawn joseph:stand mary:stand sparkles"],
     ],
     2: [
       ["1-8", "Wise men from the East follow a star and ask Herod where the King is born.", "desert night wiseman:walk> wiseman:walk> camel bigstar"],
-      ["9-12", "The star stops over the house; they worship the Child and give gold, frankincense and myrrh.", "house night woman:sit baby wiseman:kneel gifts bigstar"],
-      ["13-18", "Warned in a dream, Joseph flees to Egypt by night with Mary and the Child.", "desert night man:lead> donkey woman:carry baby"],
-      ["19-23", "After Herod dies, they settle in Nazareth.", "city dawn house man:walk> woman:walk> boy:walk>"],
+      ["9-12", "The star stops over the house; they worship the Child and give gold, frankincense and myrrh.", "house night mary:sit baby wiseman:kneel gifts bigstar"],
+      ["13-18", "Warned in a dream, Joseph flees to Egypt by night with Mary and the Child.", "desert night joseph:lead> donkey mary:carry baby"],
+      ["19-23", "After Herod dies, they settle in Nazareth.", "city dawn house joseph:walk> mary:walk> boy:walk>"],
     ],
     3: [
       ["1-6", "John the Baptist preaches in the wilderness: repent, for the kingdom of heaven is at hand.", "wilderness day prophet:teach crowd:look"],

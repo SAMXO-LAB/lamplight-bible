@@ -10,10 +10,12 @@ export function rng(seed: number) {
   };
 }
 
-export const SKIN = ["#c98d63", "#b87a52", "#d9a47a", "#a96c45", "#c4865d", "#8f5a3a", "#e0b48a"];
+export const SKIN = ["#c98d63", "#d9a47a", "#e8bf96", "#c4865d", "#f0cba6", "#b87a52", "#e0b48a", "#a96c45"];
 export const ROBES = ["#a8543b", "#3f6c8f", "#c7a15a", "#6b7f4c", "#8c5a7a", "#d8c7a4", "#4f5d75", "#b5763c", "#7a4a3a", "#e2d3b5", "#5b7c7a", "#9c6b3f"];
 export const VEILS = ["#3f6c8f", "#b0646e", "#c7a15a", "#e8dcc4", "#6b7f4c", "#8c5a7a", "#5b7c7a"];
-export const HAIR = ["#2b1d16", "#3a2618", "#4a3121", "#1d1410"];
+export const HAIR = ["#2b1d16", "#3a2618", "#4a3121", "#5c3a22", "#6b3f24", "#7a4224", "#8a5a2b", "#4a3121"];
+/** Mantle colours from Renaissance and icon painting: ultramarine, deep blue, rose, teal, cream, plum, olive. */
+export const MANTLES = ["#2f5ea8", "#3f6c8f", "#2f4b7a", "#b0646e", "#5b7c7a", "#e8dcc4", "#8c5a7a", "#6b7f4c"];
 
 export type Sky = { top: string; mid: string; low: string; sun: string; glow: string; far: string; mid2: string; near: string; ground: string; groundDark: string; water: string; tint: string; tintOp: number; tintMode: "multiply" | "soft-light" | "normal" };
 
