@@ -9,7 +9,8 @@ import { ChapterJump } from "@/components/reader/ChapterJump";
 import { Fums } from "@/components/reader/Fums";
 import { adjacentChapter, chapterLabel, getBook } from "@/lib/bible/books";
 import { parseRef } from "@/lib/bible/refs";
-import { getChapterExperience, parseChapterId } from "@/lib/chapters";
+import { parseChapterId } from "@/lib/chapters";
+import { getChapterExperienceLive } from "@/lib/chapters-live";
 import { getChapterText } from "@/lib/scripture";
 import { TOPICS } from "@/content/curated";
 
@@ -26,7 +27,7 @@ async function load(params: Params) {
   const book = getBook(slug);
   const chapter = Number(c);
   if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) return null;
-  return { book, chapter, exp: getChapterExperience(book.id, chapter)! };
+  return { book, chapter, exp: (await getChapterExperienceLive(book.id, chapter))! };
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
