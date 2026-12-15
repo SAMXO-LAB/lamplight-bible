@@ -27,11 +27,23 @@ import { JER } from "./JER";
 import { LAM } from "./LAM";
 import { EZK } from "./EZK";
 import { DAN } from "./DAN";
+import { HOS } from "./HOS";
+import { JOL } from "./JOL";
+import { AMO } from "./AMO";
+import { OBA } from "./OBA";
+import { JON } from "./JON";
+import { MIC } from "./MIC";
+import { NAM } from "./NAM";
+import { HAB } from "./HAB";
+import { ZEP } from "./ZEP";
+import { HAG } from "./HAG";
+import { ZEC } from "./ZEC";
+import { MAL } from "./MAL";
 
 export * from "./types";
 
 /** Storyboards by USFM book id. Books are added as they are drawn. */
-export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT, "1SA": _1SA, "2SA": _2SA, "1KI": _1KI, "2KI": _2KI, "1CH": _1CH, "2CH": _2CH, EZR, NEH, EST, JOB, PSA, PRO, ECC, SNG, ISA, JER, LAM, EZK, DAN };
+export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT, "1SA": _1SA, "2SA": _2SA, "1KI": _1KI, "2KI": _2KI, "1CH": _1CH, "2CH": _2CH, EZR, NEH, EST, JOB, PSA, PRO, ECC, SNG, ISA, JER, LAM, EZK, DAN, HOS, JOL, AMO, OBA, JON, MIC, NAM, HAB, ZEP, HAG, ZEC, MAL };
 
 export interface ChapterStory {
   panels: { verses: string; caption: string; scene: string; seed: number }[];
