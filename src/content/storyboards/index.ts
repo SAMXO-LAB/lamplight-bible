@@ -44,11 +44,20 @@ import { MRK } from "./MRK";
 import { LUK } from "./LUK";
 import { JHN } from "./JHN";
 import { ACT } from "./ACT";
+import { ROM } from "./ROM";
+import { _1CO } from "./1CO";
+import { _2CO } from "./2CO";
+import { GAL } from "./GAL";
+import { EPH } from "./EPH";
+import { PHP } from "./PHP";
+import { COL } from "./COL";
+import { _1TH } from "./1TH";
+import { _2TH } from "./2TH";
 
 export * from "./types";
 
 /** Storyboards by USFM book id. Books are added as they are drawn. */
-export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT, "1SA": _1SA, "2SA": _2SA, "1KI": _1KI, "2KI": _2KI, "1CH": _1CH, "2CH": _2CH, EZR, NEH, EST, JOB, PSA, PRO, ECC, SNG, ISA, JER, LAM, EZK, DAN, HOS, JOL, AMO, OBA, JON, MIC, NAM, HAB, ZEP, HAG, ZEC, MAL, MAT, MRK, LUK, JHN, ACT };
+export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT, "1SA": _1SA, "2SA": _2SA, "1KI": _1KI, "2KI": _2KI, "1CH": _1CH, "2CH": _2CH, EZR, NEH, EST, JOB, PSA, PRO, ECC, SNG, ISA, JER, LAM, EZK, DAN, HOS, JOL, AMO, OBA, JON, MIC, NAM, HAB, ZEP, HAG, ZEC, MAL, MAT, MRK, LUK, JHN, ACT, ROM, "1CO": _1CO, "2CO": _2CO, GAL, EPH, PHP, COL, "1TH": _1TH, "2TH": _2TH };
 
 export interface ChapterStory {
   panels: { verses: string; caption: string; scene: string; seed: number }[];
