@@ -23,7 +23,7 @@ export const EST: BookStoryboard = {
       ["15-17", "Esther asks all the Jews to fast: if I perish, I perish.", "palace night queen:pray lamp"],
     ],
     5: [
-      ["1-3", "Esther stands in the court; the king holds out the golden sceptre.", "palace day queen:bow> king:reach< throne staff"],
+      ["1-3", "Esther stands in the court; the king holds out the golden sceptre.", "palace day queen:bow> king:sit< throne staff"],
       ["4-8", "She invites the king and Haman to a banquet.", "palace dusk table queen:stand king:sit man:sit"],
       ["9-14", "Haman builds a gallows for Mordecai.", "city dusk man:build man:point"],
     ],
