@@ -68,7 +68,7 @@ function Exterior({ place, sky, seed }: { place: Place; sky: Sky; seed: number }
   return (
     <>
       {/* distant mountains */}
-      <path d={ridge(r, HORIZON - 40, 50, 1.2)} fill={far} opacity={0.8} />
+      <path d={ridge(r, HORIZON - 40, 50, 1.2)} fill={far} opacity={0.8} filter="url(#c-soft)" />
       {place === "mountain" && (
         <g>
           <path d="M240 440 L600 70 L960 440 Z" fill={shade(far, -0.18)} />
@@ -214,10 +214,14 @@ export function Backdrop({ place, time, seed, sunVisible, uid }: { place: Place;
           <stop offset="0" stopColor="#fff1c4" stopOpacity="0.85" />
           <stop offset="1" stopColor="#fff1c4" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="c-vignette" cx="0.5" cy="0.5" r="0.75">
-          <stop offset="0.6" stopColor="#000" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.35" />
+        <radialGradient id="c-vignette" cx="0.5" cy="0.48" r="0.78">
+          <stop offset="0.55" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.45" />
         </radialGradient>
+        {/* depth of field for the far distance */}
+        <filter id="c-soft" x="-5%" y="-20%" width="110%" height="140%">
+          <feGaussianBlur stdDeviation="2.4" />
+        </filter>
       </defs>
       {isInterior(place) ? (
         <Interior place={place} sky={sky} seed={seed} time={time} uid={uid} />

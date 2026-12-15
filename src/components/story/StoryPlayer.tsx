@@ -109,6 +109,11 @@ export function StoryPlayer({ panels, label }: { panels: StoryPanel[]; label: st
           </motion.div>
         </AnimatePresence>
 
+        {/* cinematic finish: film grain and letterbox bars */}
+        <div aria-hidden className="film-grain pointer-events-none absolute -inset-1/2" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 hidden h-[7%] bg-black/85 sm:block" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[7%] bg-black/85 sm:block" />
+
         {/* progress */}
         <div className="absolute inset-x-5 top-4 flex gap-1.5" aria-hidden>
           {panels.map((_, k) => (

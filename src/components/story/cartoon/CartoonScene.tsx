@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Cinema, Haze } from "./Cinema";
 import { Backdrop, H, HORIZON, W, groundY, isInterior } from "./Backdrop";
 import { Figure, Group } from "./Figure";
 import { ANIMALS, BACK_PROPS, Prop, SKY_PROPS, SMALL_PROPS } from "./Props";
@@ -246,11 +247,13 @@ export function CartoonScene({ scene, seed, time, title, className, still, backd
     <svg viewBox={`0 0 ${W} ${H}`} className={`cartoon ${still ? "cartoon-still" : ""} ${className ?? ""}`} role="img" aria-label={title ?? "Animated story scene"} preserveAspectRatio={anchor === "bottom" ? "xMidYMax slice" : "xMidYMid slice"}>
       <g className={quake ? "c-quake" : undefined}>
         <Backdrop place={parsed.place} time={parsed.time} seed={seed} sunVisible={!hasSkyBody} uid={uid} />
+        <Haze place={parsed.place} time={parsed.time} uid={uid} />
         {sky.map((p) => <g key={p.key}>{p.node}</g>)}
         {back.map((p) => <g key={p.key}>{p.node}</g>)}
         {placed.map((p) => <g key={p.key}>{p.node}</g>)}
         {front.map((p) => <g key={p.key}>{p.node}</g>)}
         <Fx fx={parsed.fx} seed={seed} heads={heads} time={parsed.time} />
+        <Cinema place={parsed.place} time={parsed.time} seed={seed} uid={uid} sunVisible={!hasSkyBody} />
         {tint.tintOp > 0 && <rect width={W} height={H} fill={tint.tint} opacity={tint.tintOp} style={{ mixBlendMode: tint.tintMode }} />}
         <rect width={W} height={H} fill="url(#c-vignette)" />
       </g>
