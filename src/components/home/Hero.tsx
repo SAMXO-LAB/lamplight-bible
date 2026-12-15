@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
-import { useRef, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowRight, Sparkles, UserRound } from "lucide-react";
 
 export interface GalleryFrame {
   href: string;
   label: string;
   caption: string;
-  art: ReactNode;
+  /** A still picture-story frame served as an SVG image. */
+  src: string;
 }
 
 const word: Variants = {
-  hidden: { opacity: 0, y: 28, filter: "blur(8px)" },
-  show: (i: number) => ({ opacity: 1, y: 0, filter: "blur(0px)", transition: { delay: 0.25 + i * 0.07, duration: 0.9, ease: [0.22, 1, 0.36, 1] } }),
+  hidden: { opacity: 0, y: 28 },
+  show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: 0.25 + i * 0.07, duration: 0.9, ease: [0.22, 1, 0.36, 1] } }),
 };
 
 /** Where each frame hangs on the gallery wall (desktop). */
@@ -25,12 +26,15 @@ const HANG = [
   { top: "58%", left: "12%", w: "42%", rot: -2, z: 2, delay: 1 },
 ];
 
-function Frame({ f, className = "" }: { f: GalleryFrame; className?: string }) {
+function Frame({ f, className = "", eager = false }: { f: GalleryFrame; className?: string; eager?: boolean }) {
   return (
     <Link href={f.href} className={`group block ${className}`} aria-label={`${f.label}: ${f.caption}`}>
       <div className="rounded-[14px] bg-gradient-to-br from-[#fbe7b0] via-[#c9953f] to-[#7d5018] p-[3px] shadow-[0_30px_60px_-20px_rgba(0,0,0,.75),0_0_0_1px_rgba(255,236,190,.2)] transition duration-500 group-hover:shadow-[0_40px_80px_-20px_rgba(0,0,0,.8),0_0_40px_rgba(255,200,120,.35)]">
         <div className="overflow-hidden rounded-[11px] bg-[#120c1c] p-[5px]">
-          <div className="aspect-video overflow-hidden rounded-[7px] [&>svg]:h-full [&>svg]:w-full [&>svg]:transition-transform [&>svg]:duration-700 group-hover:[&>svg]:scale-105">{f.art}</div>
+          <div className="aspect-video overflow-hidden rounded-[7px] bg-[#1d1530]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- an SVG drawn by this site, already sized */}
+            <img src={f.src} alt={f.caption} width={1200} height={675} loading={eager ? "eager" : "lazy"} decoding="async" draggable={false} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+          </div>
         </div>
       </div>
       <p className="mx-auto mt-2 w-fit rounded-full bg-black/45 px-3 py-1 text-[0.68rem] tracking-[0.14em] text-[#f6e6c4] uppercase backdrop-blur-md">{f.label}</p>
@@ -38,9 +42,9 @@ function Frame({ f, className = "" }: { f: GalleryFrame; className?: string }) {
   );
 }
 
-export function Hero({ art, verse, reference, href, abbreviation, gallery, chapters, scenes }: {
+export function Hero({ art, verse, reference, href, abbreviation, gallery, chapters, scenes, christmas = false }: {
   art: ReactNode; verse: string; reference: string; href: string; abbreviation: string;
-  gallery: GalleryFrame[]; chapters: number; scenes: number;
+  gallery: GalleryFrame[]; chapters: number; scenes: number; christmas?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
@@ -50,23 +54,37 @@ export function Hero({ art, verse, reference, href, abbreviation, gallery, chapt
   const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   const wallY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "-12%"]);
 
-  const onMove = (e: PointerEvent<HTMLElement>) => {
-    if (reduce || e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--mx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
-    e.currentTarget.style.setProperty("--my", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
-  };
+  // Mouse parallax: moves each [data-depth] layer directly, once per frame at most.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reduce || !window.matchMedia("(pointer: fine)").matches) return;
+    el.querySelector(".hero-wallpaper")?.setAttribute("data-parallax", "");
+    const layers = [...el.querySelectorAll<HTMLElement>("[data-depth]")].map((node) => ({ node, d: Number(node.dataset.depth) || 0 }));
+    let raf = 0, mx = 0, my = 0;
+    const apply = () => {
+      raf = 0;
+      for (const { node, d } of layers) node.style.transform = `translate3d(${(-mx * d).toFixed(1)}px, ${(-my * d * 0.5).toFixed(1)}px, 0)`;
+    };
+    const onMove = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      mx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      my = ((e.clientY - r.top) / r.height) * 2 - 1;
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    el.addEventListener("pointermove", onMove, { passive: true });
+    return () => { el.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+  }, [reduce]);
 
   const line1 = "Walk through the Bible,".split(" ");
   const line2 = "one picture at a time.".split(" ");
 
   return (
-    <section ref={ref} onPointerMove={onMove} className="relative isolate -mt-16 flex min-h-[100svh] items-center overflow-hidden bg-[#0b0818] md:-mt-[72px]">
+    <section ref={ref} className="relative isolate -mt-16 flex min-h-[100svh] items-center overflow-hidden bg-[#0b0818] md:-mt-[72px]">
       <motion.div style={{ y, scale }} className="absolute inset-0 -z-10 origin-bottom">
-        <div className="h-full w-full">{art}</div>
+        {art}
       </motion.div>
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_20%_60%,rgba(8,5,18,.75),transparent_60%)]" />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-[#0b0818] to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-bg via-[#0b0818]/60 to-transparent" />
       {!reduce && (
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
           {Array.from({ length: 22 }).map((_, i) => (
@@ -81,7 +99,7 @@ export function Hero({ art, verse, reference, href, abbreviation, gallery, chapt
           <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.1 }}
             className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#f3d79a]/30 bg-white/[0.06] px-4 py-1.5 text-[0.72rem] tracking-[0.18em] text-[#f6e3b8] uppercase backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5 text-[#ffd47e]" strokeWidth={1.8} />
-            {chapters.toLocaleString("en")} chapters · {scenes.toLocaleString("en")} animated scenes
+            {christmas ? "Merry Christmas · " : ""}{chapters.toLocaleString("en")} chapters · {scenes.toLocaleString("en")} animated scenes
           </motion.p>
           <h1 className="display text-balance text-[2.9rem] leading-[1.02] text-[#fbf3e2] sm:text-6xl md:text-7xl">
             <span className="block">
@@ -124,9 +142,9 @@ export function Hero({ art, verse, reference, href, abbreviation, gallery, chapt
                 animate={{ opacity: 1, y: 0, rotate: h.rot, scale: 1 }}
                 whileHover={reduce ? undefined : { rotate: 0, scale: 1.06, zIndex: 10 }}
                 transition={{ type: "spring", stiffness: 70, damping: 16, delay: h.delay }}>
-                <div style={{ transform: `translate(calc(var(--mx, 0) * ${8 + i * 5}px), calc(var(--my, 0) * ${5 + i * 3}px))`, transition: "transform 1s cubic-bezier(.22,1,.36,1)" }}>
+                <div data-depth={-(8 + i * 5)} style={{ transition: "transform 1s cubic-bezier(.22,1,.36,1)", willChange: "transform" }}>
                   <div className={reduce ? "" : "frame-float"} style={{ animationDelay: `${-i * 1.6}s` }}>
-                    <Frame f={f} />
+                    <Frame f={f} eager />
                   </div>
                 </div>
               </motion.div>

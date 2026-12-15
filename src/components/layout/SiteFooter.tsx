@@ -30,6 +30,10 @@ export function SiteFooter({ copyright }: { copyright: string }) {
           </div>
         ))}
       </div>
+      <div className="mx-auto mt-14 flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-line px-5 pt-6 text-sm text-muted md:px-8">
+        <p>© {new Date().getFullYear()} Bible Gallery</p>
+        <p className="font-display text-lg italic text-ink">Developed by <span className="brand-gallery not-italic font-semibold">Sam</span></p>
+      </div>
     </footer>
   );
 }

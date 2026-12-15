@@ -37,7 +37,7 @@ function Fx({ fx, seed, heads, time }: { fx: Fx[]; seed: number; heads: { x: num
         <g className="c-pulse" style={{ mixBlendMode: "screen" }}>
           {Array.from({ length: 9 }, (_, i) => {
             const a = -60 + i * 15;
-            return <path key={i} d={`M600 -40 L${600 + Math.tan((a - 4) * (Math.PI / 180)) * 760} 720 L${600 + Math.tan((a + 4) * (Math.PI / 180)) * 760} 720 Z`} fill="#fff6d6" opacity={0.09} />;
+            return <path key={i} d={`M600 -40 L${(600 + Math.tan((a - 4) * (Math.PI / 180)) * 760).toFixed(1)} 720 L${(600 + Math.tan((a + 4) * (Math.PI / 180)) * 760).toFixed(1)} 720 Z`} fill="#fff6d6" opacity={0.09} />;
           })}
           <circle cx={600} cy={-20} r={220} fill="url(#c-glow)" />
         </g>

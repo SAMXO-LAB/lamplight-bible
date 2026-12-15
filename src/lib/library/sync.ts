@@ -78,8 +78,10 @@ export async function initialSync(sb: SupabaseClient, userId: string) {
   let theme = local.theme;
   let reader = local.reader;
   let prefsUpdatedAt = local.prefsUpdatedAt;
+  // The row created at sign-up holds defaults nobody chose; don't let it override the device.
+  const untouched = !!pref.data && pref.data.theme === "heavenly" && Object.keys(pref.data.reader ?? {}).length === 0;
   const pushPrefs = !pref.data || local.prefsUpdatedAt > ts(pref.data.updated_at);
-  if (pref.data && !pushPrefs) {
+  if (pref.data && !pushPrefs && !untouched) {
     theme = pref.data.theme as ThemeId;
     reader = { ...DEFAULT_READER, ...(pref.data.reader ?? {}) };
     prefsUpdatedAt = ts(pref.data.updated_at);
@@ -109,7 +111,7 @@ export async function initialSync(sb: SupabaseClient, userId: string) {
     p.toPush.length && sb.from("user_plan_progress").upsert(p.toPush.map(planRow)),
     ...c.toPush.map((col) => pushCollection(sb, col)),
     pushProgress(sb, userId, next),
-    pushPrefs && sb.from("user_preferences").upsert({ user_id: userId, theme, reader, updated_at: iso(prefsUpdatedAt || Date.now()) }),
+    pushPrefs && local.prefsUpdatedAt > 0 && sb.from("user_preferences").upsert({ user_id: userId, theme, reader, updated_at: iso(prefsUpdatedAt || Date.now()) }),
   ]);
 }
 

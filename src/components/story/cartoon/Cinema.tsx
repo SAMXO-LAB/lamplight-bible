@@ -71,7 +71,9 @@ export function Cinema({ place, time, seed, uid, sunVisible }: { place: Place; t
           const len = 900;
           const t1 = ((a - w) * Math.PI) / 180, t2 = ((a + w) * Math.PI) / 180;
           // beams fall downward and away from the sun
-          return `M${src.x} ${src.y} L${src.x + Math.sin(t1) * len} ${src.y + Math.cos(t1) * len} L${src.x + Math.sin(t2) * len} ${src.y + Math.cos(t2) * len} Z`;
+          // rounded so the server and the browser print the same numbers (no hydration mismatch)
+          const f = (v: number) => v.toFixed(1);
+          return `M${src.x} ${src.y} L${f(src.x + Math.sin(t1) * len)} ${f(src.y + Math.cos(t1) * len)} L${f(src.x + Math.sin(t2) * len)} ${f(src.y + Math.cos(t2) * len)} Z`;
         })
       : shafts === "window"
         ? ["M800 150 L860 150 L560 675 L330 675 Z", "M880 150 L970 150 L740 675 L590 675 Z", "M800 260 L970 330 L700 675 L420 675 Z"]
