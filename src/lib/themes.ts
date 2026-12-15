@@ -1,6 +1,6 @@
 export type ThemeId =
   | "parchment" | "heavenly" | "midnight" | "olive" | "burgundy"
-  | "ocean" | "rosewater" | "minimal" | "vintage" | "celestial";
+  | "ocean" | "rosewater" | "minimal" | "vintage" | "celestial" | "christmas";
 
 export interface ThemeDef {
   id: ThemeId;
@@ -11,6 +11,7 @@ export interface ThemeDef {
 }
 
 export const THEMES: ThemeDef[] = [
+  { id: "christmas", name: "Christmas", mood: "Evergreen, candle gold, falling snow", swatch: ["#0e2a1f", "#f6efe2", "#d9b05c"], dark: true },
   { id: "heavenly", name: "Heavenly Light", mood: "Warm cream, soft gold, peaceful", swatch: ["#f8f3ea", "#2b2219", "#a87b2f"], dark: false },
   { id: "parchment", name: "Parchment Classic", mood: "Vintage parchment, dark brown ink", swatch: ["#efe2c6", "#3b2614", "#8c4a1c"], dark: false },
   { id: "midnight", name: "Midnight Scripture", mood: "Deep black, white type, gold", swatch: ["#0b0b0c", "#ece7dd", "#c9a75a"], dark: true },
@@ -24,6 +25,16 @@ export const THEMES: ThemeDef[] = [
 ];
 
 export const DEFAULT_THEME: ThemeId = "heavenly";
+
+/** True from 1 December to 6 January (Epiphany). */
+export function isChristmasSeason(d = new Date()) {
+  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+}
+
+/** The theme for someone who has never picked one: Christmas during the season. */
+export function seasonalTheme(d = new Date()): ThemeId {
+  return isChristmasSeason(d) ? "christmas" : DEFAULT_THEME;
+}
 
 export const READER_FONTS = [
   { id: "eb-garamond", name: "EB Garamond", css: '"EB Garamond Variable", Georgia, serif' },

@@ -38,6 +38,7 @@ export function SiteHeader() {
 
   return (
     <header data-chrome data-over-art={overArt || undefined} className={`group/header sticky top-0 z-40 ${overArt ? "[--ink:#fbf3e2] [--muted:rgba(251,243,226,.78)] [--line:rgba(251,243,226,.25)]" : ""} transition-[background-color,backdrop-filter,border-color] duration-500 ${scrolled ? "border-b border-line bg-bg/80 backdrop-blur-xl" : "border-b border-transparent"}`}>
+      <div aria-hidden className="xmas-only pointer-events-none absolute inset-x-0 bottom-0"><span className="xmas-wire" /><span className="xmas-lights" /></div>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-5 md:h-[72px] md:px-8">
         <Link href="/" className="group/logo flex items-center gap-2.5 text-ink" aria-label="Bible Gallery home">
           <BrandMark animated className="h-8 w-8 transition-transform duration-500 group-hover/logo:-rotate-6 group-hover/logo:scale-110" />

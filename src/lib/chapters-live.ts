@@ -18,7 +18,8 @@ type ArtRow = { chapter_id: string; storage_path: string | null; alt: string | n
 const client = supabaseConfigured
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: false },
-      global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: 300, tags: ["chapters-cms"] } }) },
+      // A slow database must never hold up a chapter page: give up after 2.5 s and use the repo's text.
+      global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(2500), next: { revalidate: 300, tags: ["chapters-cms"] } }) },
     })
   : null;
 

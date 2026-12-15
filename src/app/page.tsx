@@ -3,7 +3,8 @@ import { ArrowRight } from "lucide-react";
 import { SceneArt } from "@/components/art/SceneArt";
 import { GalleryStrip, Hero, type GalleryFrame } from "@/components/home/Hero";
 import { HeroWallpaper } from "@/components/home/HeroWallpaper";
-import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
+import { ChristmasStory } from "@/components/home/ChristmasStory";
+import { isChristmasSeason } from "@/lib/themes";
 import { getChapterStory, storyCoverage } from "@/content/storyboards";
 import { BOOK_BY_ID } from "@/lib/bible/books";
 import { ContinueReading } from "@/components/home/ContinueReading";
@@ -33,12 +34,14 @@ const GALLERY: [string, number, number, string][] = [
   ["JON", 2, 0, "Jonah prays"],
 ];
 
-function galleryFrames(): GalleryFrame[] {
-  return GALLERY.flatMap(([bookId, chapter, i, title]) => {
+function galleryFrames(christmas: boolean): GalleryFrame[] {
+  // In the Christmas season the Nativity hangs first.
+  const list: typeof GALLERY = christmas ? [["LUK", 2, 0, "Born in Bethlehem"], ...GALLERY.filter(([b, c]) => !(b === "LUK" && c === 2))] : GALLERY;
+  return list.flatMap(([bookId, chapter, i, title]) => {
     const panel = getChapterStory(bookId, chapter)?.panels[i];
     const book = BOOK_BY_ID.get(bookId);
     if (!panel || !book) return [];
-    return [{ href: `/bible/${book.slug}/${chapter}`, label: `${book.name} ${chapter}`, caption: title, art: <CartoonScene scene={panel.scene} seed={panel.seed} title={panel.caption} className="h-full w-full" /> }];
+    return [{ href: `/bible/${book.slug}/${chapter}`, label: `${book.name} ${chapter}`, caption: title, src: `/art/scene/${book.slug}/${chapter}/${i}.svg` }];
   });
 }
 
@@ -51,7 +54,8 @@ export default async function HomePage() {
   const cotdId = pickDaily(CHAPTER_OF_THE_DAY_POOL, 7);
   const cotdLoc = parseChapterId(cotdId)!;
   const cotd = getChapterExperience(cotdLoc.book.id, cotdLoc.chapter)!;
-  const gallery = galleryFrames();
+  const christmas = isChristmasSeason();
+  const gallery = galleryFrames(christmas);
   const coverage = storyCoverage();
 
   return (
@@ -66,9 +70,11 @@ export default async function HomePage() {
           gallery={gallery.slice(0, 4)}
           chapters={coverage.chapters}
           scenes={coverage.scenes}
+          christmas={christmas}
         />
       )}
       <GalleryStrip gallery={gallery} />
+      {christmas && <ChristmasStory />}
 
       {/* A. Verse of the Day */}
       {daily && (

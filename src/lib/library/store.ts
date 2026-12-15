@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { DEFAULT_READER, DEFAULT_THEME, type HighlightColor, type ReaderPrefs, type ThemeId } from "@/lib/themes";
+import { DEFAULT_READER, DEFAULT_THEME, seasonalTheme, type HighlightColor, type ReaderPrefs, type ThemeId } from "@/lib/themes";
 import type { Bookmark, Collection, Highlight, LibraryState, Note, PlanProgress, VerseKey } from "./types";
 
 /**
@@ -46,6 +46,8 @@ function load() {
       const parsed = JSON.parse(raw) as Partial<LibraryState>;
       state = { ...empty(), ...parsed, reader: { ...DEFAULT_READER, ...(parsed.reader ?? {}) } };
     }
+    // Nobody has chosen a look yet: follow the season (Christmas in December).
+    if (!state.prefsUpdatedAt) state = { ...state, theme: seasonalTheme() };
   } catch {
     state = empty();
   }

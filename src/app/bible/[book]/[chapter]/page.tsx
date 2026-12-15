@@ -94,7 +94,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
       <section id="chapter-art" data-chrome className="relative isolate overflow-hidden" aria-label={`${label} visualization`}>
         <div className="relative h-[58vh] min-h-[380px] w-full md:h-[68vh]">
           {story ? (
-            <CartoonScene scene={story.panels[0].scene} seed={story.panels[0].seed} backdropOnly anchor="bottom" className="absolute inset-0 h-full w-full" title={`The setting of ${label}`} />
+            <CartoonScene scene={story.panels[0].scene} seed={story.panels[0].seed} still backdropOnly anchor="bottom" className="absolute inset-0 h-full w-full" title={`The setting of ${label}`} />
           ) : exp.art.status === "approved" && exp.art.src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={exp.art.src} alt={exp.art.alt ?? e?.title ?? label} className="absolute inset-0 h-full w-full object-cover" />

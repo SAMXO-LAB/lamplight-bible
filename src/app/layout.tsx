@@ -14,6 +14,8 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
+import { AnimationGovernor } from "@/components/ui/AnimationGovernor";
+import { Snowfall } from "@/components/ui/Snowfall";
 import { TranslationNotice } from "@/components/layout/TranslationNotice";
 import { getScripture } from "@/lib/scripture";
 import { SITE_URL } from "@/lib/site";
@@ -34,7 +36,7 @@ export const viewport: Viewport = {
 };
 
 // Applies the saved theme before first paint to avoid a flash of the default theme.
-const themeInit = `try{var s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");if(s&&s.theme)document.documentElement.dataset.theme=s.theme;if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle}catch(e){}`;
+const themeInit = `try{var s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");var d=new Date(),x=d.getMonth()==11||(d.getMonth()==0&&d.getDate()<=6);if(s&&s.theme&&s.prefsUpdatedAt)document.documentElement.dataset.theme=s.theme;else if(x)document.documentElement.dataset.theme="christmas";if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle;if(localStorage.getItem("bg:notice-off"))document.documentElement.setAttribute("data-notice-off","")}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const scripture = getScripture().info;
@@ -47,6 +49,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">Skip to content</a>
         <AppProviders>
           <ScrollProgress />
+          <AnimationGovernor />
+          <Snowfall />
           <TranslationNotice />
           <SiteHeader />
           <main id="main">{children}</main>
