@@ -119,12 +119,13 @@ export function layoutScene(scene: ParsedScene, seed: number) {
   let cursor = Math.max(80, 600 - total / 2);
   const centres: number[] = [];
   scene.cast.forEach((c, i) => {
-    const w = widths[i];
-    const x = c.x !== undefined ? (c.x / 100) * W : cursor + w / 2;
+    let w = widths[i];
+    if (boatProp) w = (300 * boatScale) / Math.max(1, scene.cast.length);
+    const x = c.x !== undefined ? (c.x / 100) * W : boatProp ? boatX - 150 * boatScale + w * (i + 0.5) : cursor + w / 2;
     cursor += w;
     centres.push(x);
     for (let k = 0; k < Math.min(c.n, 4); k++) {
-      const kx = x + (k - (Math.min(c.n, 4) - 1) / 2) * castWidth(c);
+      const kx = x + (k - (Math.min(c.n, 4) - 1) / 2) * (boatProp ? w / Math.min(c.n, 4) : castWidth(c));
       const face = c.face ?? (scene.cast.length === 1 ? (kx > 640 ? "l" : "r") : kx > 600 ? "l" : "r");
       const flip = face === "l" ? "scale(-1 1)" : "";
       const isGroup = GROUPS.has(c.role);
@@ -143,7 +144,7 @@ export function layoutScene(scene: ParsedScene, seed: number) {
   });
   if (boatProp) {
     // centre the cast in the boat
-    const shift = boatX - (placed.length ? (Math.min(...centres) + Math.max(...centres)) / 2 : 600);
+    const shift = 0;
     placed.forEach((p) => { p.node = <g transform={`translate(${shift} 0)`}>{p.node}</g>; });
     heads.forEach((h) => { h.x += shift; });
     for (let i = 0; i < centres.length; i++) centres[i] += shift;

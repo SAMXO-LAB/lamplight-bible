@@ -25,7 +25,7 @@ const POSE: Record<Pose, PoseSpec> = {
   run: { drop: 0, lean: 12, f: 70, b: -55, anim: "run" },
   kneel: { drop: 42, lean: 4, f: 28, b: 8, anim: "breathe" },
   pray: { drop: 42, lean: -4, f: 150, b: 140, head: -14, anim: "wave" },
-  bow: { drop: 48, lean: 58, f: 70, b: 62, head: 10, anim: "breathe" },
+  bow: { drop: 46, lean: 38, f: 64, b: 56, head: 12, anim: "breathe" },
   sit: { drop: 52, lean: 0, f: 30, b: 12, lap: true, anim: "breathe" },
   lie: { drop: 0, lean: 0, f: 8, b: -4, lie: true },
   sleep: { drop: 0, lean: 0, f: 8, b: -4, lie: true, anim: "breathe" },
@@ -276,7 +276,7 @@ export function Figure({ role, pose, seed, delay = 0 }: FigureProps) {
     return (
       <g>
         <ellipse cx={0} cy={0} rx={92} ry={9} fill="#000" opacity={0.16} />
-        <g transform="translate(-70 -14) rotate(-90)"><g className={animClass} style={style}>
+        <g transform="translate(72 -14) rotate(-90)"><g className={animClass} style={style}>
           <g transform={`scale(${look.scale * 0.9})`}>{body}</g>
         </g></g>
         {pose === "sleep" && <text x={-40} y={-56} fontSize={22} fill="#fff" opacity={0.8} className="c-float" fontFamily="serif">z</text>}
