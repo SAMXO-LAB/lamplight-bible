@@ -13,6 +13,9 @@ import { parseChapterId } from "@/lib/chapters";
 import { getChapterExperienceLive } from "@/lib/chapters-live";
 import { getChapterText } from "@/lib/scripture";
 import { TOPICS } from "@/content/curated";
+import { getChapterStory } from "@/content/storyboards";
+import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
+import { StoryPlayer } from "@/components/story/StoryPlayer";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -54,6 +57,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
   const next = adjacentChapter(book, chapter, 1);
   const e = exp.entry;
   const verses = text?.verses ?? [];
+  const story = getChapterStory(book.id, chapter);
 
   // Theme membership for "related verses".
   const topicsByVerse: Record<number, { slug: string; name: string }[]> = {};
@@ -89,7 +93,9 @@ export default async function ChapterPage({ params }: { params: Params }) {
       {/* Chapter visualization */}
       <section id="chapter-art" data-chrome className="relative isolate overflow-hidden" aria-label={`${label} visualization`}>
         <div className="relative h-[58vh] min-h-[380px] w-full md:h-[68vh]">
-          {exp.art.status === "approved" && exp.art.src ? (
+          {story ? (
+            <CartoonScene scene={story.panels[0].scene} seed={story.panels[0].seed} backdropOnly anchor="bottom" className="absolute inset-0 h-full w-full" title={`The setting of ${label}`} />
+          ) : exp.art.status === "approved" && exp.art.src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={exp.art.src} alt={exp.art.alt ?? e?.title ?? label} className="absolute inset-0 h-full w-full object-cover" />
           ) : (
@@ -103,7 +109,15 @@ export default async function ChapterPage({ params }: { params: Params }) {
             </nav>
             <h1 className="display text-5xl text-ink md:text-7xl">{label}</h1>
             {e && <p className="mt-2 font-display text-2xl italic text-ink/80 md:text-3xl">{e.title}</p>}
-            <div className="mt-5"><ArtStatusBadge status={exp.art.status} artist={exp.art.artist} /></div>
+            <div className="mt-5">
+              {story ? (
+                <a href="#picture-story" className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/60 px-3 py-1 text-[0.7rem] tracking-wide text-muted backdrop-blur hover:text-ink">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Animated picture story · {story.panels.length} scenes
+                </a>
+              ) : (
+                <ArtStatusBadge status={exp.art.status} artist={exp.art.artist} />
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -126,6 +140,19 @@ export default async function ChapterPage({ params }: { params: Params }) {
           )}
           <ChapterJump book={book} chapter={chapter} />
         </section>
+
+        {story && (
+          <section id="picture-story" data-chrome className="mx-auto mb-16 max-w-5xl scroll-mt-24" aria-labelledby="picture-story-h">
+            <div className="mb-5 flex items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow">The story in pictures</p>
+                <h2 id="picture-story-h" className="display mt-2 text-3xl text-ink md:text-4xl">Watch {label} unfold</h2>
+              </div>
+              <p className="hidden max-w-xs text-right text-xs text-muted sm:block">Animated scenes drawn for this chapter. Tap a scene, swipe, or use the arrow keys.</p>
+            </div>
+            <StoryPlayer panels={story.panels} label={label} />
+          </section>
+        )}
 
         <ChapterReader
           bookId={book.id}
