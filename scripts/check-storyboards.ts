@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { BOOK_BY_ID } from "@/lib/bible/books";
 import { STORYBOARDS } from "@/content/storyboards";
 import { parseScene } from "@/components/story/cartoon/parse";
+import { PLACES } from "@/components/story/cartoon/vocab";
 
 let problems = 0, chapters = 0, scenes = 0;
 for (const [id, sb] of Object.entries(STORYBOARDS)) {
@@ -20,6 +21,7 @@ for (const [id, sb] of Object.entries(STORYBOARDS)) {
       if (!a || b < a || b > verseCount) { console.log(`${id} ${c}: bad verses ${v} (chapter has ${verseCount})`); problems++; }
       if (caption.length > 140) { console.log(`${id} ${c}: long caption (${caption.length})`); }
       const p = parseScene(scene);
+      if (!(PLACES as readonly string[]).includes(scene.split(" ")[0])) { console.log(`${id} ${c}: scene should start with a place`); problems++; }
       if (p.unknown.length) { console.log(`${id} ${c}: unknown words ${p.unknown.join(", ")}`); problems++; }
     }
   }

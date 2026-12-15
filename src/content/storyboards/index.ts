@@ -5,11 +5,14 @@ import { EXO } from "./EXO";
 import { LEV } from "./LEV";
 import { NUM } from "./NUM";
 import { DEU } from "./DEU";
+import { JOS } from "./JOS";
+import { JDG } from "./JDG";
+import { RUT } from "./RUT";
 
 export * from "./types";
 
 /** Storyboards by USFM book id. Books are added as they are drawn. */
-export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU };
+export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT };
 
 export interface ChapterStory {
   panels: { verses: string; caption: string; scene: string; seed: number }[];
