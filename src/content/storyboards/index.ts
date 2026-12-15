@@ -65,11 +65,12 @@ import { _1JN } from "./1JN";
 import { _2JN } from "./2JN";
 import { _3JN } from "./3JN";
 import { JUD } from "./JUD";
+import { REV } from "./REV";
 
 export * from "./types";
 
 /** Storyboards by USFM book id. Books are added as they are drawn. */
-export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT, "1SA": _1SA, "2SA": _2SA, "1KI": _1KI, "2KI": _2KI, "1CH": _1CH, "2CH": _2CH, EZR, NEH, EST, JOB, PSA, PRO, ECC, SNG, ISA, JER, LAM, EZK, DAN, HOS, JOL, AMO, OBA, JON, MIC, NAM, HAB, ZEP, HAG, ZEC, MAL, MAT, MRK, LUK, JHN, ACT, ROM, "1CO": _1CO, "2CO": _2CO, GAL, EPH, PHP, COL, "1TH": _1TH, "2TH": _2TH, "1TI": _1TI, "2TI": _2TI, TIT, PHM, HEB, JAS, "1PE": _1PE, "2PE": _2PE, "1JN": _1JN, "2JN": _2JN, "3JN": _3JN, JUD };
+export const STORYBOARDS: Record<string, BookStoryboard> = { GEN, EXO, LEV, NUM, DEU, JOS, JDG, RUT, "1SA": _1SA, "2SA": _2SA, "1KI": _1KI, "2KI": _2KI, "1CH": _1CH, "2CH": _2CH, EZR, NEH, EST, JOB, PSA, PRO, ECC, SNG, ISA, JER, LAM, EZK, DAN, HOS, JOL, AMO, OBA, JON, MIC, NAM, HAB, ZEP, HAG, ZEC, MAL, MAT, MRK, LUK, JHN, ACT, ROM, "1CO": _1CO, "2CO": _2CO, GAL, EPH, PHP, COL, "1TH": _1TH, "2TH": _2TH, "1TI": _1TI, "2TI": _2TI, TIT, PHM, HEB, JAS, "1PE": _1PE, "2PE": _2PE, "1JN": _1JN, "2JN": _2JN, "3JN": _3JN, JUD, REV };
 
 export interface ChapterStory {
   panels: { verses: string; caption: string; scene: string; seed: number }[];
