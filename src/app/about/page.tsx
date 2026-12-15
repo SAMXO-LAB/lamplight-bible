@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getScripture, nkjvConfigured } from "@/lib/scripture";
 import { coverageStats } from "@/lib/chapters";
+import { storyCoverage } from "@/content/storyboards";
 
 export const metadata: Metadata = {
   title: "About & licensing",
@@ -21,6 +22,7 @@ export default function AboutPage() {
   const info = getScripture().info;
   const nkjv = nkjvConfigured();
   const s = coverageStats();
+  const stories = storyCoverage();
   const pct = (n: number) => `${((n / s.total) * 100).toFixed(1)}%`;
 
   return (
@@ -72,11 +74,13 @@ export default function AboutPage() {
       <section id="progress" className="mt-16 scroll-mt-28">
         <h2 className="display text-3xl text-ink">What is finished, and what is not</h2>
         <p className="mt-5 font-serif text-lg leading-relaxed text-ink/85">
-          Every one of the {s.total.toLocaleString()} chapters can be read. The chapter guides and illustrations are being made by hand, a few at a time.
+          Every one of the {s.total.toLocaleString()} chapters can be read, and every chapter has an animated picture story drawn in code.
+          The written chapter guides and the commissioned fine-art illustrations are being made by hand, a few at a time.
           These numbers are counted live from the content library.
         </p>
         <dl className="mt-6">
           <Row label="Chapters readable" value={s.total.toLocaleString()} note="all 66 books" />
+          <Row label="Animated picture stories" value={stories.chapters.toLocaleString()} note={`${stories.scenes.toLocaleString()} scenes · captions are summaries, not Scripture`} />
           <Row label="Chapter guides written" value={s.guides.toString()} note={`${pct(s.guides)} of chapters · drafts awaiting review`} />
           <Row label="Guides reviewed and published" value={s.guidesReviewed.toString()} />
           <Row label="Original illustrations approved" value={s.artApproved.toString()} note={`${s.artInProgress} in progress · ${s.artNeeded.toLocaleString()} still needed`} />

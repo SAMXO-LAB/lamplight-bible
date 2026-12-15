@@ -18,7 +18,7 @@ export default function IllustrationsPage() {
         <p className="eyebrow">Chapter visualizations</p>
         <h1 className="display mt-3 text-5xl text-ink md:text-7xl">Every chapter,<br /><span className="italic text-muted">its own world.</span></h1>
         <p className="mt-6 max-w-3xl font-serif text-lg leading-relaxed text-muted">
-          Each of the {s.total.toLocaleString()} chapters has its own atmospheric scene, generated from the chapter itself so no two are alike. Commissioned fine-art illustrations will replace them chapter by chapter. Today {s.artApproved} are finished and {s.guides} chapters have written guides.{" "}
+          Each of the {s.total.toLocaleString()} chapters has its own atmospheric scene, generated from the chapter itself so no two are alike, and an animated picture story on its chapter page. Commissioned fine-art illustrations will replace them chapter by chapter. Today {s.artApproved} are finished and {s.guides} chapters have written guides.{" "}
           <Link href="/admin/chapters" className="text-ink underline underline-offset-4">See the full status of every chapter</Link>.
         </p>
       </Reveal>
