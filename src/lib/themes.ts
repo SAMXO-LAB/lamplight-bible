@@ -11,7 +11,7 @@ export interface ThemeDef {
 }
 
 export const THEMES: ThemeDef[] = [
-  { id: "christmas", name: "Christmas", mood: "Evergreen, candle gold, falling snow", swatch: ["#0e2a1f", "#f6efe2", "#d9b05c"], dark: true },
+  { id: "christmas", name: "Christmas", mood: "Pine green, holly red, starlight", swatch: ["#0c3526", "#fffaf3", "#d9283e"], dark: true },
   { id: "heavenly", name: "Heavenly Light", mood: "Warm cream, soft gold, peaceful", swatch: ["#f8f3ea", "#2b2219", "#a87b2f"], dark: false },
   { id: "parchment", name: "Parchment Classic", mood: "Vintage parchment, dark brown ink", swatch: ["#efe2c6", "#3b2614", "#8c4a1c"], dark: false },
   { id: "midnight", name: "Midnight Scripture", mood: "Deep black, white type, gold", swatch: ["#0b0b0c", "#ece7dd", "#c9a75a"], dark: true },

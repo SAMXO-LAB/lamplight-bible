@@ -79,12 +79,12 @@ export function Hero({ art, verse, reference, href, abbreviation, gallery, chapt
   const line2 = "one picture at a time.".split(" ");
 
   return (
-    <section ref={ref} className="relative isolate -mt-16 flex min-h-[100svh] items-center overflow-hidden bg-[#0b0818] md:-mt-[72px]">
+    <section ref={ref} className="relative isolate -mt-16 flex min-h-[100svh] items-center overflow-hidden bg-[#070c1c] md:-mt-[72px]">
       <motion.div style={{ y, scale }} className="absolute inset-0 -z-10 origin-bottom">
         {art}
       </motion.div>
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_20%_60%,rgba(8,5,18,.75),transparent_60%)]" />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-bg via-[#0b0818]/60 to-transparent" />
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_20%_60%,rgba(5,9,22,.7),transparent_60%)]" />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-bg via-[#070c1c]/60 to-transparent" />
       {!reduce && (
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
           {Array.from({ length: 22 }).map((_, i) => (
@@ -113,7 +113,7 @@ export function Hero({ art, verse, reference, href, abbreviation, gallery, chapt
             Read all 66 books free, with no account needed, and watch every chapter come alive as an animated picture story.
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 1.15 }} className="mt-9 flex flex-wrap items-center gap-3">
-            <Link href="/bible" className="btn-shine group inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-[#f7d68e] via-[#f0c06a] to-[#d99b45] px-7 py-3.5 text-[0.95rem] font-semibold text-[#2a1a08] shadow-[0_10px_40px_-10px_rgba(240,180,90,.8)] transition hover:scale-[1.03]">
+            <Link href="/bible" className={`btn-shine group inline-flex items-center gap-3 rounded-full px-7 py-3.5 text-[0.95rem] font-semibold shadow-[0_10px_40px_-10px_rgba(240,180,90,.8)] transition hover:scale-[1.03] ${christmas ? "hero-cta-xmas" : ""} bg-gradient-to-r from-[#f7d68e] via-[#f0c06a] to-[#d99b45] text-[#2a1a08]`}>
               Start reading <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
             </Link>
             <Link href="/illustrations" className="inline-flex items-center gap-3 rounded-full border border-[#fbf3e2]/35 bg-white/[0.06] px-7 py-3.5 text-[0.95rem] text-[#fbf3e2] backdrop-blur-md transition hover:bg-white/15">

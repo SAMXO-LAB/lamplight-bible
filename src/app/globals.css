@@ -132,25 +132,28 @@
 }
 
 [data-theme="christmas"] {
-  --bg: #0e2a1f;
-  --surface: #12332a;
-  --raised: #173d31;
-  --ink: #f6efe2;
-  --muted: #cfd8c9;
-  --faint: #8fa597;
-  --accent: #d9b05c;
-  --accent-ink: #0e2a1f;
-  --line: color-mix(in oklab, #d9b05c 20%, transparent);
-  --mark: rgba(217, 176, 92, 0.3);
-  --texture: radial-gradient(ellipse at 50% -10%, rgba(196, 45, 52, 0.22), transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(217, 176, 92, 0.1), transparent 50%);
-  --sky-a: #173d31;
-  --sky-b: #0e2a1f;
-  --hill-a: #1f4a3b;
-  --hill-b: #173d31;
-  --hill-c: #0f2d22;
-  --glow: #f1cf83;
+  /* red, white and green: pine-green pages, snow-white type, holly-red accents */
+  --bg: #0c3526;
+  --surface: #103f2e;
+  --raised: #154a37;
+  --ink: #fffaf3;
+  --muted: #d5e4da;
+  --faint: #93b8a5;
+  --accent: #d9283e;
+  --accent-ink: #ffffff;
+  --line: color-mix(in oklab, #fffaf3 16%, transparent);
+  --mark: rgba(217, 40, 62, 0.34);
+  --texture: radial-gradient(ellipse at 50% -10%, rgba(217, 40, 62, 0.26), transparent 55%), radial-gradient(ellipse at 100% 100%, rgba(255, 255, 255, 0.05), transparent 50%);
+  --sky-a: #154a37;
+  --sky-b: #0c3526;
+  --hill-a: #1b5a43;
+  --hill-b: #154a37;
+  --hill-c: #0d3a29;
+  --glow: #fff1d0;
   color-scheme: dark;
 }
+/* holly red is for buttons and fills; as text on green it takes a lighter tint so it stays readable */
+[data-theme="christmas"] .text-accent { color: #ff8a95; }
 
 [data-theme="ocean"] {
   --bg: #e6ebef;
@@ -260,6 +263,10 @@
 /* ───────────────────────── Base ───────────────────────── */
 
 html {
+  /* the theme's own text colours, kept so panels can restore them under the header's over-art override */
+  --ink-theme: var(--ink);
+  --muted-theme: var(--muted);
+  --line-theme: var(--line);
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -606,31 +613,33 @@ a:hover .brand-star { animation: brand-star 1.6s ease-in-out; }
   background-repeat: repeat; will-change: transform;
   animation: snow-fall linear infinite;
 }
-.snowfall i:nth-child(1) {
+.snowfall i {
   background-image:
-    radial-gradient(circle at 20px 30px, #fff 2.6px, transparent 3.6px), radial-gradient(circle at 120px 90px, #fff 2px, transparent 3px),
-    radial-gradient(circle at 220px 160px, #fff 3px, transparent 4.2px), radial-gradient(circle at 70px 220px, #fff 2.2px, transparent 3.2px),
-    radial-gradient(circle at 270px 280px, #fff 2.6px, transparent 3.6px), radial-gradient(circle at 170px 250px, #fff 1.8px, transparent 2.8px);
-  background-size: 320px 320px; opacity: 0.6; animation-duration: 14s;
+    radial-gradient(circle at 30px 40px, #fff 2.2px, transparent 3.2px), radial-gradient(circle at 250px 150px, #fff 1.6px, transparent 2.6px),
+    radial-gradient(circle at 140px 300px, #fff 2px, transparent 3px), radial-gradient(circle at 380px 230px, #fff 1.4px, transparent 2.4px);
+  background-size: 440px 400px; opacity: 0.45; animation-duration: 18s;
 }
-.snowfall i:nth-child(2) {
-  background-image:
-    radial-gradient(circle at 40px 60px, #fff 1.6px, transparent 2.4px), radial-gradient(circle at 150px 20px, #fff 1.4px, transparent 2.2px),
-    radial-gradient(circle at 90px 140px, #fff 1.8px, transparent 2.6px), radial-gradient(circle at 200px 200px, #fff 1.3px, transparent 2px),
-    radial-gradient(circle at 10px 260px, #fff 1.5px, transparent 2.3px);
-  background-size: 240px 320px; opacity: 0.4; animation-duration: 22s;
-}
-@keyframes snow-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-40px, 320px, 0); } }
+@keyframes snow-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-40px, 400px, 0); } }
+.snowfall i { top: -400px; height: calc(100% + 400px); }
+
+/* stars behind the pages: a steady field and a second one that twinkles (opacity only) */
+.xmas-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.xmas-stars i { position: absolute; inset: 0; background: url("/textures/xmas-stars-a.svg"); opacity: 0.75; }
+.xmas-stars i + i { background: url("/textures/xmas-stars-b.svg"); background-position: 130px 90px; animation: star-twinkle 3.6s ease-in-out infinite alternate; will-change: opacity; }
+@keyframes star-twinkle { from { opacity: 0.15; } to { opacity: 0.9; } }
+[data-theme="christmas"] body { background-color: transparent; }
+[data-theme="christmas"] .xmas-hide { display: none; }
+[data-theme="christmas"] .hero-cta-xmas { background-image: linear-gradient(90deg, #e8344a, #c81e34); color: #fff; box-shadow: 0 10px 40px -10px rgba(232, 52, 74, 0.8); }
 
 .xmas-lights { position: absolute; left: 0; right: 0; bottom: -7px; height: 14px; pointer-events: none; }
 .xmas-lights::before, .xmas-lights::after {
   content: ""; position: absolute; inset: 0;
-  background-image: radial-gradient(circle at 18px 7px, #ff4d5e 3.2px, rgba(255, 77, 94, 0.35) 5px, transparent 8px), radial-gradient(circle at 54px 7px, #ffd36b 3.2px, rgba(255, 211, 107, 0.35) 5px, transparent 8px);
+  background-image: radial-gradient(circle at 18px 7px, #ff4d5e 3.2px, rgba(255, 77, 94, 0.35) 5px, transparent 8px), radial-gradient(circle at 54px 7px, #ffffff 3.2px, rgba(255, 255, 255, 0.35) 5px, transparent 8px);
   background-size: 72px 14px; will-change: opacity;
   animation: lights 1.8s ease-in-out infinite alternate;
 }
 .xmas-lights::after {
-  background-image: radial-gradient(circle at 36px 7px, #5be38f 3.2px, rgba(91, 227, 143, 0.35) 5px, transparent 8px), radial-gradient(circle at 0px 7px, #6fb6ff 3.2px, rgba(111, 182, 255, 0.35) 5px, transparent 8px);
+  background-image: radial-gradient(circle at 36px 7px, #5be38f 3.2px, rgba(91, 227, 143, 0.35) 5px, transparent 8px), radial-gradient(circle at 0px 7px, #ffffff 3.2px, rgba(255, 255, 255, 0.35) 5px, transparent 8px);
   animation-delay: -0.9s;
 }
 .xmas-wire { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(20, 40, 30, 0.6); }
@@ -640,7 +649,17 @@ a:hover .brand-star { animation: brand-star 1.6s ease-in-out; }
 
 @media (prefers-reduced-motion: reduce) {
   .snowfall { display: none !important; }
+  .xmas-stars i + i { animation: none; }
   .xmas-lights::before, .xmas-lights::after { animation: none; }
 }
 
 html[data-notice-off] .translation-notice { display: none; }
+
+/* Popovers opened from the header sit on the theme's own surface, so they use the theme's
+   text colours, not the light text the header wears over the homepage art. */
+[data-over-art] [role="dialog"] {
+  --ink: var(--ink-theme);
+  --muted: var(--muted-theme);
+  --line: var(--line-theme);
+  color: var(--ink);
+}
