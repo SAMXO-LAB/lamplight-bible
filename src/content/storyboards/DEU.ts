@@ -1,0 +1,203 @@
+import type { BookStoryboard } from "./types";
+
+export const DEU: BookStoryboard = {
+  chapters: {
+    1: [
+      ["1-8", "Beyond the Jordan, Moses speaks to all Israel: go in and possess the land.", "river day prophet:teach> crowd:look<"],
+      ["9-18", "Moses recalls appointing wise judges over the people.", "camp day prophet:point> man:stand< man:stand<"],
+      ["19-33", "He remembers how the spies' report made the people afraid to go in.", "camp dusk man:carry> crowd:weep< vine"],
+      ["34-46", "That generation wandered, and only Caleb and Joshua would enter.", "desert dusk crowd:walk< man:stand@75 man:stand@85"],
+    ],
+    2: [
+      ["1-8", "Israel passes peacefully by the land of Esau's descendants in Seir.", "mountain day crowd:walk> tent@15"],
+      ["9-23", "God tells them not to fight Moab or Ammon, the children of Lot.", "hills day prophet:point> crowd:walk> city@85"],
+      ["24-37", "Sihon king of Heshbon comes out to fight, and God gives him into Israel's hand.", "hills day army:fight> king:run< chariot@80"],
+    ],
+    3: [
+      ["1-11", "Og king of Bashan, the last of the giants, is defeated; his iron bed is nine cubits long.", "hills day army:fight> giant:fight<@75 bed@25"],
+      ["12-22", "The land east of the Jordan is given to Reuben, Gad and half of Manasseh.", "field day man:cheer man:cheer sheep*3@85 house@15"],
+      ["23-27", "Moses pleads to cross over; God tells him to look from the top of Pisgah instead.", "mountain dusk prophet:pray> rays"],
+      ["28-29", "Moses is told to encourage and strengthen Joshua.", "camp dusk prophet:reach> man:kneel<"],
+    ],
+    4: [
+      ["1-14", "Keep God's statutes and teach them to your children; do not add to them or take from them.", "camp day prophet:teach> crowd:look< tablets"],
+      ["15-24", "You saw no form at Horeb, so make no carved image.", "mountain storm crowd:look smoke idol@80"],
+      ["25-40", "If you are scattered, you will seek the Lord and find Him, if you seek with all your heart.", "road dusk man:pray> rays"],
+      ["41-49", "Moses sets apart three cities of refuge east of the Jordan.", "river day prophet:point> city@20 city@80"],
+    ],
+    5: [
+      ["1-5", "Moses reminds Israel of the covenant God made with them at Horeb.", "camp day prophet:teach> crowd:look< tent@85"],
+      ["6-21", "He repeats the Ten Commandments.", "camp day prophet:carry> tablets crowd:look<"],
+      ["22-27", "Afraid of the fire, the people asked Moses to listen to God for them.", "mountain storm crowd:weep< prophet:walk> fire@70 smoke"],
+      ["28-33", "Walk in all the ways God commands, that it may go well with you.", "road day crowd:walk> sun"],
+    ],
+    6: [
+      ["1-9", "\"Hear, O Israel: the Lord our God, the Lord is one. You shall love the Lord your God with all your heart.\"", "house dusk man:teach> boy:sit< girl:sit< lamp"],
+      ["10-15", "When you live in houses you did not build, do not forget the Lord.", "city day man:sit> table house@80 vine@20"],
+      ["16-19", "Do not test the Lord your God.", "wilderness day prophet:teach> crowd:look< rock"],
+      ["20-25", "When your son asks why, tell him how God brought you out of Egypt.", "house night elder:teach> boy:sit< lamp"],
+    ],
+    7: [
+      ["1-6", "You are a holy people; break down the altars of the idols.", "hills day man:fight> idol@60 altar@80"],
+      ["7-11", "God chose Israel not because they were many, but because He loved them.", "camp day prophet:teach> crowd:look< rays"],
+      ["12-16", "God will bless your children, your fields and your flocks.", "field day farmer:cheer woman:carry< baby@40 grain sheep*3@85"],
+      ["17-26", "Do not be afraid; God will drive out the nations little by little.", "hills day army:walk> soldier:run<@85"],
+    ],
+    8: [
+      ["1-6", "God humbled you with manna, to teach that man does not live by bread alone.", "camp dawn woman:kneel> basket snow"],
+      ["7-10", "He is bringing you into a good land of wheat, vines, figs and olives.", "field day farmer:carry> grain vine@20 fig@75 olive@90"],
+      ["11-18", "Beware of forgetting: it is God who gives you power to get wealth.", "city day man:sit> coins house@80"],
+      ["19-20", "If you forget Him and follow other gods, you will perish.", "hills dusk idol@60 ruins@85"],
+    ],
+    9: [
+      ["1-6", "Not because of your righteousness, but because of the nations' wickedness, does God give you the land.", "hills day prophet:teach> walls@80"],
+      ["7-21", "Moses recalls the golden calf and how he broke the tablets.", "mountain day prophet:throw> tablets@45 calf@75"],
+      ["22-24", "At Taberah, Massah and Kibroth Hattaavah they provoked the Lord.", "wilderness dusk crowd:point fire@80"],
+      ["25-29", "Moses lay before the Lord forty days and nights, praying for them.", "mountain night prophet:bow stars"],
+    ],
+    10: [
+      ["1-5", "God writes the commandments again, and Moses puts the tablets in the ark.", "camp day prophet:carry> tablets ark-covenant@70"],
+      ["6-11", "The tribe of Levi is set apart to carry the ark and to bless in His name.", "desert day priest:carry> priest:carry> ark-covenant@50"],
+      ["12-16", "What does the Lord require? To fear Him, walk in His ways, love Him and serve Him.", "camp dusk prophet:teach> crowd:look< rays"],
+      ["17-22", "God loves the stranger; love the stranger, for you were strangers in Egypt.", "road day man:reach> man:walk< bread"],
+    ],
+    11: [
+      ["1-9", "Remember God's mighty acts in Egypt and the wilderness.", "camp day elder:teach> boy:sit< seawall"],
+      ["10-17", "The land drinks rain from heaven, and God's eyes are on it all year.", "field day farmer:look grain rain"],
+      ["18-25", "Lay up these words in your heart; bind them on your hand; write them on your doorposts.", "house day man:reach> scroll house@50"],
+      ["26-32", "A blessing and a curse: blessing proclaimed from Gerizim, curse from Ebal.", "valley day crowd:look prophet:teach>"],
+    ],
+    12: [
+      ["1-4", "Destroy the high places where the nations served their gods.", "hills day man:fight> idol@60 altar@80"],
+      ["5-14", "Bring your offerings to the place the Lord chooses, and rejoice there.", "road day crowd:walk> lamb@20 tabernacle@85"],
+      ["15-28", "You may eat meat in your towns, but not the blood.", "house day man:eat> woman:eat< table"],
+      ["29-32", "Do not ask how the nations served their gods.", "hills dusk prophet:teach> idol@80"],
+    ],
+    13: [
+      ["1-5", "Even if a prophet's sign comes true, do not follow him to other gods.", "city day prophet:point> crowd:look< idol@85"],
+      ["6-11", "Do not listen even to family who secretly entice you to serve other gods.", "house dusk man:point> man:stand< idol@80"],
+      ["12-18", "A city that turns to idols must be dealt with.", "city storm walls@50 smoke"],
+    ],
+    14: [
+      ["1-2", "You are the children of the Lord your God, a holy people.", "camp day crowd:stand rays"],
+      ["3-21", "Clean and unclean foods: cattle, sheep and goats may be eaten.", "field day prophet:teach> cow@20 sheep@40 goat@60 pig@90"],
+      ["22-27", "Bring your tithe and feast before the Lord with joy.", "camp day man:eat> woman:eat< child:eat table"],
+      ["28-29", "Every third year, the tithe feeds the Levite, the stranger, the fatherless and the widow.", "city day man:carry> oldwoman:reach< child:reach< basket"],
+    ],
+    15: [
+      ["1-6", "Every seventh year debts are released.", "city day man:reach> man:cheer< scroll"],
+      ["7-11", "Open your hand wide to your poor brother.", "city day man:reach> leper:kneel< bread coins"],
+      ["12-18", "When a servant goes free, send him away with gifts from your flock and harvest.", "field day man:reach> servant:carry< sheep@85 sacks"],
+      ["19-23", "The firstborn of the herd and flock belong to the Lord.", "field day shepherd:carry> lamb priest:stand<"],
+    ],
+    16: [
+      ["1-8", "Keep the Passover in the month of Abib.", "house night man:eat woman:eat boy:eat table lamp"],
+      ["9-12", "Keep the Feast of Weeks with a freewill offering, rejoicing.", "field day farmer:carry> sheaves crowd:dance"],
+      ["13-17", "Keep the Feast of Tabernacles seven days, and you shall surely rejoice.", "camp dusk crowd:dance palm@20 palm@85"],
+      ["18-22", "Appoint judges who judge justly and take no bribe.", "city day elder:sit> man:reach< coins"],
+    ],
+    17: [
+      ["1-7", "A matter is established by the word of two or three witnesses.", "city day elder:sit> man:point< man:point<"],
+      ["8-13", "Hard cases are brought to the priests and the judge.", "camp day priest:teach> man:stand< man:stand<"],
+      ["14-17", "A king must not multiply horses, wives or gold.", "palace day king:stand> horse@80 coins"],
+      ["18-20", "The king must write his own copy of the law and read it all his life.", "palace night king:sit> scroll lamp"],
+    ],
+    18: [
+      ["1-8", "The priests and Levites have no land; the Lord is their inheritance.", "camp day priest:stand> priest:stand< rays"],
+      ["9-14", "Do not practise divination or sorcery like the nations.", "hills night prophet:point> fire@70 idol@85"],
+      ["15-19", "\"The Lord your God will raise up for you a Prophet like me. Him you shall hear.\"", "camp day prophet:teach> crowd:look< rays"],
+      ["20-22", "If a prophet's word does not come to pass, the Lord has not spoken it.", "city day prophet:teach> crowd:look<"],
+    ],
+    19: [
+      ["1-13", "Cities of refuge protect someone who kills another by accident.", "road day man:run> gate@80"],
+      ["14", "Do not move your neighbour's boundary stone.", "field day farmer:point> stone"],
+      ["15-21", "One witness is not enough; a false witness receives what he intended for another.", "city day elder:sit> man:point< man:stand<"],
+    ],
+    20: [
+      ["1-4", "When you go to battle, do not be afraid, for the Lord goes with you.", "hills day priest:teach> army:stand<"],
+      ["5-9", "Those with a new house, a new vineyard, a bride-to-be, or a fearful heart go home.", "hills day soldier:walk< house@15 vine@30 army@80"],
+      ["10-18", "Offer peace to a city before attacking it.", "city day man:teach> soldier:stand gate@80"],
+      ["19-20", "Do not cut down the fruit trees during a siege.", "field day soldier:point> tree-fruit@60"],
+    ],
+    21: [
+      ["1-9", "When a murder is unsolved, the elders of the nearest city wash their hands and pray.", "valley day elder:kneel> elder:kneel> bowl"],
+      ["10-17", "Laws to protect a captive wife and the rights of the firstborn son.", "house day elder:teach> woman:stand< youth:stand<"],
+      ["18-21", "A stubborn, rebellious son is brought before the elders at the gate.", "city day elder:sit> man:point< youth:stand<"],
+      ["22-23", "Anyone hanged on a tree is under God's curse; the body must be buried that day.", "hills dusk tree@50 tomb@80"],
+    ],
+    22: [
+      ["1-4", "If you find your neighbour's ox or sheep straying, bring it back.", "field day man:lead> sheep@60 farmer:cheer<"],
+      ["5-12", "Do not take a mother bird with her young; build a railing around your roof.", "city day man:build> house@60 birds"],
+      ["13-30", "Laws that protect marriage and the honour of women.", "city day elder:sit> man:stand< woman:stand<"],
+    ],
+    23: [
+      ["1-8", "Laws about who may enter the assembly of the Lord.", "camp day priest:teach> crowd:look<"],
+      ["9-14", "Keep the camp clean, for the Lord walks in the midst of it.", "camp day man:build> tent@20 tent@85"],
+      ["15-16", "An escaped slave who flees to you is not to be handed back.", "city day man:reach> servant:run<"],
+      ["17-25", "Keep your vows; you may eat grapes from your neighbour's vineyard as you pass.", "vineyard day man:eat> vine@50"],
+    ],
+    24: [
+      ["1-5", "A newly married man stays home a year to bring joy to his wife.", "house day man:hug> woman:hug<"],
+      ["6-13", "Return a poor man's cloak before sunset so he can sleep in it.", "city dusk man:reach> leper:reach< coat"],
+      ["14-15", "Pay a hired worker his wages each day before sunset.", "field dusk farmer:reach> man:reach< coins"],
+      ["16-22", "Leave forgotten sheaves and olives for the stranger, the fatherless and the widow.", "field day oldwoman:plant> child:carry> sheaves olive@85"],
+    ],
+    25: [
+      ["1-3", "Punishment must be limited and just.", "city day elder:sit> man:stand<"],
+      ["4", "Do not muzzle an ox while it treads out the grain.", "field day ox@50 grain farmer:stand<"],
+      ["5-12", "A brother is to raise up a name for his brother who died childless.", "city day elder:sit> woman:point< man:stand<"],
+      ["13-19", "Use honest weights and measures; remember what Amalek did.", "city day man:sit> coins money"],
+    ],
+    26: [
+      ["1-11", "Bring a basket of firstfruits and say, \"My father was a wandering Aramean,\" and rejoice.", "camp day farmer:carry> basket priest:stand< altar@85"],
+      ["12-15", "The third-year tithe is given to those in need, and God's blessing is asked.", "city day man:carry> oldwoman:reach< child:reach< basket"],
+      ["16-19", "Israel declares the Lord its God, and God declares Israel His special people.", "camp day crowd:pray rays"],
+    ],
+    27: [
+      ["1-8", "When they cross the Jordan, they will set up large plastered stones and write the law on them.", "hills day man:build> man:build< stone tablets"],
+      ["9-10", "\"This day you have become the people of the Lord your God.\"", "camp day prophet:teach> crowd:look<"],
+      ["11-26", "The Levites call out the curses from Mount Ebal, and all the people answer, \"Amen.\"", "valley day priest:teach> crowd:cheer<"],
+    ],
+    28: [
+      ["1-14", "Blessed in the city and the field, in your going out and your coming in.", "field day farmer:cheer woman:carry< basket grain sheep*3@85 rays"],
+      ["15-44", "But if they disobey, curses will come: drought, disease and defeat.", "field storm farmer:weep grain lightning"],
+      ["45-57", "Enemies will besiege their cities.", "city storm army:fight> walls@50 smoke"],
+      ["58-68", "And they will be scattered among the nations.", "road dusk crowd:walk< chains"],
+    ],
+    29: [
+      ["1-9", "Forty years God led them; their clothes did not wear out.", "desert day crowd:walk> cloudpillar@80"],
+      ["10-15", "All Israel stands before the Lord to enter His covenant, with those not yet born.", "camp day crowd:stand child:stand elder:stand rays"],
+      ["16-28", "Beware a root that bears bitterness and turns the heart from God.", "hills dusk thorns idol@80"],
+      ["29", "\"The secret things belong to the Lord our God, but those things which are revealed belong to us.\"", "camp night prophet:look> stars"],
+    ],
+    30: [
+      ["1-10", "If they return to the Lord, He will gather them and circumcise their hearts to love Him.", "road dawn crowd:walk> rays"],
+      ["11-14", "\"The word is very near you, in your mouth and in your heart, that you may do it.\"", "camp day prophet:teach> man:look< sparkles"],
+      ["15-20", "\"I have set before you life and death, blessing and cursing; therefore choose life.\"", "road day prophet:point> man:look< tree-fruit@85 thorns@15"],
+    ],
+    31: [
+      ["1-8", "Moses, now 120, tells Joshua: \"Be strong and of good courage; the Lord goes before you.\"", "camp day elder:reach> man:kneel< crowd@85"],
+      ["9-13", "Every seven years the law is to be read to all the people, children included.", "camp day priest:teach> crowd:look< child:sit< scroll"],
+      ["14-23", "At the tent of meeting God commissions Joshua in the pillar of cloud.", "camp day man:kneel> tabernacle@65 cloudpillar@67"],
+      ["24-30", "The book of the law is placed beside the ark, and Moses teaches Israel a song.", "camp dusk elder:teach> book ark-covenant@75"],
+    ],
+    32: [
+      ["1-14", "Moses sings: God is the Rock; like an eagle He stirred up His nest and carried Israel on His wings.", "mountain day elder:cheer> eagle rocks"],
+      ["15-35", "Yet Israel grew fat and forsook the God who made them.", "city day crowd:eat idol@75 table"],
+      ["36-43", "God will have compassion on His servants: \"I kill and I make alive.\"", "hills dawn elder:pray> rays"],
+      ["44-52", "God tells Moses to climb Mount Nebo and view the land before he dies.", "mountain dusk elder:walk> staff"],
+    ],
+    33: [
+      ["1-5", "Moses blesses the tribes of Israel before his death.", "camp dusk elder:pray> crowd:kneel<"],
+      ["6-17", "Blessings on Reuben, Judah, Levi, Benjamin and Joseph.", "camp day elder:reach> man:kneel< priest:kneel< youth:kneel<"],
+      ["18-25", "Blessings on Zebulun, Issachar, Gad, Dan, Naphtali and Asher.", "camp day elder:reach> man:kneel< man:kneel< man:kneel<"],
+      ["26-29", "\"The eternal God is your refuge, and underneath are the everlasting arms.\"", "hills dusk crowd:look rays"],
+    ],
+    34: [
+      ["1-4", "From Mount Nebo the Lord shows Moses the whole promised land.", "mountain dawn elder:look> staff rays"],
+      ["5-8", "Moses dies there, and God buries him; Israel weeps for thirty days.", "camp dusk crowd:weep tent@20"],
+      ["9", "Joshua is full of the spirit of wisdom, and Israel follows him.", "camp day man:teach> crowd:look< rays"],
+      ["10-12", "There has never been a prophet like Moses, whom the Lord knew face to face.", "mountain night elder:stand stars glow"],
+    ],
+  },
+};
