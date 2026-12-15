@@ -6,11 +6,22 @@ import { LogOut } from "lucide-react";
 import { useAuth } from "@/components/providers/AppProviders";
 import { ReadingJourney } from "@/components/home/ReadingJourney";
 import { ThemeSwatches } from "@/components/ui/ThemePicker";
-import { BOOKS } from "@/lib/bible/books";
+import { BOOKS, BOOK_BY_ID } from "@/lib/bible/books";
 import { live, useLibrary } from "@/lib/library/store";
 
 function fmt(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function ago(t: number) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
+  const d = Math.round(h / 24);
+  if (d < 30) return `${d} day${d === 1 ? "" : "s"} ago`;
+  return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function ProfileView() {
@@ -19,6 +30,7 @@ export function ProfileView() {
   const completed = useLibrary((s) => s.completed);
   const highlights = useLibrary((s) => s.highlights);
   const notes = useLibrary((s) => s.notes);
+  const history = useLibrary((s) => s.history);
 
   const grid = useMemo(() => {
     const set = new Set(days);
@@ -63,6 +75,31 @@ export function ProfileView() {
           <div><dt className="eyebrow">Notes</dt><dd className="font-display text-4xl text-ink">{live(notes).length}</dd></div>
           <div><dt className="eyebrow">Books begun</dt><dd className="font-display text-4xl text-ink">{books.length}</dd></div>
         </dl>
+      </section>
+
+      <section aria-labelledby="history-h">
+        <div className="mb-4 flex items-baseline justify-between gap-4">
+          <p id="history-h" className="eyebrow">Reading history</p>
+          <p className="text-xs text-faint">{user ? "Synced to your account" : "Saved on this device. Sign in to keep it everywhere."}</p>
+        </div>
+        {history.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-line p-6 text-sm text-muted">Chapters you open will appear here. <Link href="/bible" className="text-ink underline underline-offset-4">Start reading</Link></p>
+        ) : (
+          <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
+            {history.slice(0, 30).map((h, i) => {
+              const b = BOOK_BY_ID.get(h.bookId);
+              if (!b) return null;
+              return (
+                <li key={`${h.bookId}.${h.chapter}`} className="history-row" style={{ animationDelay: `${Math.min(i, 12) * 0.04}s` }}>
+                  <Link href={`/bible/${b.slug}/${h.chapter}`} className="flex items-center justify-between gap-4 px-5 py-3.5 transition hover:bg-surface">
+                    <span className="font-display text-xl text-ink">{b.name} {h.chapter}</span>
+                    <time dateTime={new Date(h.at).toISOString()} className="text-xs text-muted">{ago(h.at)}</time>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </section>
 
       {books.length > 0 && (

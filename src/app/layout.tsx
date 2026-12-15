@@ -13,15 +13,16 @@ import { AppProviders } from "@/components/providers/AppProviders";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { TranslationNotice } from "@/components/layout/TranslationNotice";
 import { getScripture } from "@/lib/scripture";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Lamplight · Experience every chapter of the Bible", template: "%s · Lamplight" },
+  title: { default: "Bible Gallery · Experience every chapter of the Bible", template: "%s · Bible Gallery" },
   description: "A peaceful, beautifully designed Bible: read all 66 books, explore illustrated chapters and stories, and keep your own highlights, notes and reading journey.",
-  openGraph: { type: "website", siteName: "Lamplight", locale: "en" },
+  openGraph: { type: "website", siteName: "Bible Gallery", locale: "en" },
   twitter: { card: "summary_large_image" },
 };
 
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">Skip to content</a>
         <AppProviders>
+          <ScrollProgress />
           <TranslationNotice />
           <SiteHeader />
           <main id="main">{children}</main>

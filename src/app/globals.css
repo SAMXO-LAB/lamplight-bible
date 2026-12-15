@@ -477,3 +477,106 @@ html[data-focus="true"] [data-chrome] {
 @media (prefers-reduced-motion: reduce) {
   .film-grain { animation: none; }
 }
+
+/* ── Homepage wallpaper (HeroWallpaper.tsx) ─────────────────────────── */
+.hero-wallpaper [class*="hw-"] { transform-box: fill-box; }
+.hero-wallpaper g[style*="--mx"] { transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.hero-wallpaper .hw-twinkle { animation: twinkle 4s ease-in-out infinite; }
+.hero-wallpaper .hw-sparkle { transform-origin: 50% 50%; animation: hw-sparkle 5s ease-in-out infinite; }
+.hero-wallpaper .hw-nebula { animation: hw-nebula 26s ease-in-out infinite alternate; }
+.hero-wallpaper .hw-shooting { animation: hw-shooting 11s ease-in 3s infinite; opacity: 0; }
+.hero-wallpaper .hw-rays { animation: hw-spin 220s linear infinite; }
+.hero-wallpaper .hw-breathe { transform-origin: 50% 50%; animation: hw-breathe 7s ease-in-out infinite; }
+.hero-wallpaper .hw-sun { transform-origin: 50% 50%; animation: hw-sun 7s ease-in-out infinite; }
+.hero-wallpaper .hw-cloud { animation: hw-cloud 40s ease-in-out infinite alternate; }
+.hero-wallpaper .hw-glint { transform-origin: 50% 50%; animation: hw-glint 2.6s ease-in-out infinite; }
+.hero-wallpaper .hw-ripple { animation: hw-ripple 6s ease-in-out infinite; }
+.hero-wallpaper .hw-window { animation: hw-window 3s ease-in-out infinite alternate; }
+.hero-wallpaper .hw-birds { animation: hw-birds 46s linear infinite; }
+.hero-wallpaper .hw-flap { transform-origin: 50% 50%; animation: c-flapbird 0.6s ease-in-out infinite; }
+.hero-wallpaper .hw-sway { transform-origin: 50% 100%; animation: c-sway 7s ease-in-out infinite; }
+.hero-wallpaper .hw-graze { transform-origin: 50% 100%; animation: c-graze 7s ease-in-out infinite; }
+.hero-wallpaper .hw-grass { transform-origin: 50% 100%; animation: c-sway 4s ease-in-out infinite; }
+@keyframes hw-sparkle { 0%, 100% { transform: scale(0.55) rotate(0deg); opacity: 0.5; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@keyframes hw-nebula { from { transform: translateX(-30px); opacity: 0.85; } to { transform: translateX(40px); opacity: 1; } }
+@keyframes hw-shooting {
+  0% { transform: translate(1500px, 60px); opacity: 0; }
+  2% { opacity: 1; }
+  9% { transform: translate(900px, 250px); opacity: 0; }
+  100% { transform: translate(900px, 250px); opacity: 0; }
+}
+@keyframes hw-spin { to { transform: rotate(360deg); } }
+@keyframes hw-breathe { 50% { transform: scale(1.06); opacity: 0.88; } }
+@keyframes hw-sun { 50% { transform: scale(1.04); } }
+@keyframes hw-cloud { from { transform: translateX(-36px); } to { transform: translateX(44px); } }
+@keyframes hw-glint { 0%, 100% { transform: scaleX(0.55); opacity: 0.35; } 50% { transform: scaleX(1.1); opacity: 0.95; } }
+@keyframes hw-ripple { 0%, 100% { transform: translateX(-10px); opacity: 0.4; } 50% { transform: translateX(10px); opacity: 1; } }
+@keyframes hw-window { from { opacity: 0.45; } to { opacity: 1; } }
+@keyframes hw-birds { from { transform: translateX(-200px); } to { transform: translateX(1800px); } }
+
+/* ── Brand ─────────────────────────────────────────────────────────── */
+.brand-gallery {
+  background: linear-gradient(100deg, #b07a2c 0%, #d19a40 30%, #f0c873 45%, #d19a40 60%, #b07a2c 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 7s ease-in-out infinite;
+}
+[data-over-art] .brand-gallery { background-image: linear-gradient(100deg, #d9a74c 0%, #f1cf83 30%, #fff1c2 45%, #f1cf83 60%, #d9a74c 100%); }
+.brand-star { transform-box: fill-box; transform-origin: 50% 50%; animation: brand-star 4s ease-in-out infinite; }
+.brand-glow { transform-box: fill-box; transform-origin: 50% 50%; animation: hw-breathe 4s ease-in-out infinite; }
+@keyframes brand-star { 0%, 100% { transform: scale(0.85) rotate(0deg); } 50% { transform: scale(1.12) rotate(45deg); } }
+@keyframes shine { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
+
+/* Gold text for hero headlines */
+.text-gold-shine {
+  background: linear-gradient(100deg, #f1c86f 0%, #ffe7a8 25%, #fffaf0 40%, #ffd88a 55%, #e9a94e 80%, #f1c86f 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 6s ease-in-out infinite;
+}
+
+/* A light sweep across primary buttons */
+.btn-shine { position: relative; overflow: hidden; isolation: isolate; }
+.btn-shine::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.65) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: btn-shine 4.5s ease-in-out 1.5s infinite;
+}
+@keyframes btn-shine { 0% { transform: translateX(-120%); } 35%, 100% { transform: translateX(120%); } }
+
+/* Gallery frames floating in the hero */
+@keyframes frame-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+.frame-float { animation: frame-float 7s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-wallpaper [class*="hw-"], .brand-gallery, .brand-star, .brand-glow, .text-gold-shine, .btn-shine::after, .frame-float { animation: none !important; }
+}
+
+/* Page entrance and card sheen */
+.page-in { animation: page-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
+.sheen::before {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 240, 200, 0.32) 50%, transparent 65%);
+  transform: translateX(-130%);
+  transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sheen:hover::before, .group:hover > .sheen::before, .group:focus-visible .sheen::before { transform: translateX(130%); }
+@media (prefers-reduced-motion: reduce) {
+  .page-in { animation: none; }
+  .sheen::before { display: none; }
+}
+
+/* Sign-in page entrance */
+.auth-art { animation: auth-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.auth-form { animation: auth-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both; }
+.auth-perk { animation: auth-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes auth-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .auth-art, .auth-form, .auth-perk { animation: none; } }
+.history-row { animation: auth-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .history-row { animation: none; } }

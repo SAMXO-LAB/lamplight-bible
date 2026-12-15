@@ -1,4 +1,4 @@
--- Lamplight Bible — initial schema
+-- Bible Gallery: initial schema
 -- Public content tables are world-readable; personal tables are owner-only via RLS.
 
 create extension if not exists pg_trgm;

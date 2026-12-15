@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bookmark, Search, UserRound } from "lucide-react";
 import { motion } from "framer-motion";
-import { LampMark } from "@/components/ui/Logo";
+import { BrandMark, Wordmark } from "@/components/ui/Logo";
 import { ThemePicker } from "@/components/ui/ThemePicker";
 import { useAuth } from "@/components/providers/AppProviders";
 
@@ -38,10 +38,10 @@ export function SiteHeader() {
 
   return (
     <header data-chrome data-over-art={overArt || undefined} className={`group/header sticky top-0 z-40 ${overArt ? "[--ink:#fbf3e2] [--muted:rgba(251,243,226,.78)] [--line:rgba(251,243,226,.25)]" : ""} transition-[background-color,backdrop-filter,border-color] duration-500 ${scrolled ? "border-b border-line bg-bg/80 backdrop-blur-xl" : "border-b border-transparent"}`}>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-5 md:h-[72px] md:px-8">
-        <Link href="/" className="flex items-center gap-2.5 text-ink" aria-label="Lamplight home">
-          <LampMark className="h-7 w-7" />
-          <span className="font-display text-[1.45rem] font-semibold tracking-tight">Lamplight</span>
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-5 md:h-[72px] md:px-8">
+        <Link href="/" className="group/logo flex items-center gap-2.5 text-ink" aria-label="Bible Gallery home">
+          <BrandMark animated className="h-8 w-8 transition-transform duration-500 group-hover/logo:-rotate-6 group-hover/logo:scale-110" />
+          <Wordmark className="whitespace-nowrap text-[1.25rem] sm:text-[1.45rem]" />
         </Link>
 
         <nav aria-label="Primary" className="ml-6 hidden items-center gap-1 lg:flex">
@@ -69,7 +69,7 @@ export function SiteHeader() {
               {(user.user_metadata?.full_name ?? user.email ?? "?").slice(0, 1).toUpperCase()}
             </Link>
           ) : (
-            <Link href="/auth/sign-in" className="ml-1 hidden items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-ink transition hover:border-ink/30 sm:flex">
+            <Link href="/auth/sign-in" className="ml-1 flex items-center gap-2 whitespace-nowrap rounded-full border border-line px-3 py-2 text-sm text-ink transition hover:border-ink/30 sm:px-4">
               <UserRound className="h-4 w-4" strokeWidth={1.6} /> Sign in
             </Link>
           )}

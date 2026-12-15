@@ -226,7 +226,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
                 </div>
               </div>
             )}
-            <p className="mt-10 text-xs text-faint">Chapter guide: editorial draft written for Lamplight{exp.contentStatus === "draft" ? ", awaiting pastoral review" : ""}. Guides summarise the chapter and are not Scripture.</p>
+            <p className="mt-10 text-xs text-faint">Chapter guide: editorial draft written for Bible Gallery{exp.contentStatus === "draft" ? ", awaiting pastoral review" : ""}. Guides summarise the chapter and are not Scripture.</p>
           </section>
         )}
 

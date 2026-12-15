@@ -15,7 +15,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ book: string }> }): Promise<Metadata> {
   const book = getBook((await params).book);
   if (!book) return {};
-  return { title: book.name, description: book.intro, openGraph: { title: `${book.name} · Lamplight`, description: book.intro } };
+  return { title: book.name, description: book.intro, openGraph: { title: `${book.name} · Bible Gallery`, description: book.intro } };
 }
 
 export default async function BookPage({ params }: { params: Promise<{ book: string }> }) {
