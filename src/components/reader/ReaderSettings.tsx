@@ -30,7 +30,7 @@ function Seg<T extends string | boolean>({ value, options, onChange }: { value: 
 export function ReaderSettings() {
   const r = useLibrary((s) => s.reader);
   return (
-    <div className="w-[min(92vw,24rem)] space-y-6 rounded-2xl border border-line bg-raised p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]">
+    <div className="no-scrollbar max-h-[min(70dvh,40rem)] w-[min(calc(100vw-1rem),24rem)] space-y-6 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-raised p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]">
       <Row label="Theme">
         <ThemeSwatches compact />
       </Row>

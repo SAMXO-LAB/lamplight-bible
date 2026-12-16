@@ -12,13 +12,13 @@ export interface ThemeDef {
 
 export const THEMES: ThemeDef[] = [
   { id: "christmas", name: "Christmas", mood: "Pine green, holly red, starlight", swatch: ["#0c3526", "#fffaf3", "#d9283e"], dark: true },
-  { id: "heavenly", name: "Heavenly Light", mood: "Warm cream, soft gold, peaceful", swatch: ["#f8f3ea", "#2b2219", "#a87b2f"], dark: false },
+  { id: "heavenly", name: "Heavenly Light", mood: "Warm cream, soft gold, peaceful", swatch: ["#f8f3ea", "#2b2219", "#946a22"], dark: false },
   { id: "parchment", name: "Parchment Classic", mood: "Vintage parchment, dark brown ink", swatch: ["#efe2c6", "#3b2614", "#8c4a1c"], dark: false },
   { id: "midnight", name: "Midnight Scripture", mood: "Deep black, white type, gold", swatch: ["#0b0b0c", "#ece7dd", "#c9a75a"], dark: true },
-  { id: "olive", name: "Olive Garden", mood: "Soft olive, earthy, botanical", swatch: ["#e9ead9", "#26301d", "#6b7d3a"], dark: false },
+  { id: "olive", name: "Olive Garden", mood: "Soft olive, earthy, botanical", swatch: ["#e9ead9", "#26301d", "#5a6c2c"], dark: false },
   { id: "burgundy", name: "Royal Burgundy", mood: "Deep burgundy, antique gold", swatch: ["#2a0f14", "#f2e6d6", "#d1ab62"], dark: true },
-  { id: "ocean", name: "Ocean of Peace", mood: "Muted blue, soft grey, calm", swatch: ["#e6ebef", "#1f2b36", "#4a6f8f"], dark: false },
-  { id: "rosewater", name: "Rosewater", mood: "Soft blush, warm ivory", swatch: ["#f7ede9", "#3b2a2c", "#b0646e"], dark: false },
+  { id: "ocean", name: "Ocean of Peace", mood: "Muted blue, soft grey, calm", swatch: ["#e6ebef", "#1f2b36", "#3f6383"], dark: false },
+  { id: "rosewater", name: "Rosewater", mood: "Soft blush, warm ivory", swatch: ["#f7ede9", "#3b2a2c", "#9c4f5a"], dark: false },
   { id: "minimal", name: "Minimal White", mood: "Pure white, distraction-free", swatch: ["#ffffff", "#161616", "#161616"], dark: false },
   { id: "vintage", name: "Vintage Bible", mood: "Old book, antique paper", swatch: ["#e8dcc3", "#2e2116", "#7a2e1f"], dark: false },
   { id: "celestial", name: "Celestial", mood: "Deep navy, stars, gold type", swatch: ["#0c1330", "#ebe6d6", "#e0c27a"], dark: true },

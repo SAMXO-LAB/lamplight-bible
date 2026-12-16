@@ -6,6 +6,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { getState, subscribe } from "@/lib/library/store";
 import { initialSync, startLiveSync } from "@/lib/library/sync";
 import { ToastProvider } from "@/components/ui/Toast";
+import { BookOpenerProvider } from "@/components/bible/BookOpener";
 
 type SyncState = "local" | "syncing" | "synced" | "error";
 interface AuthCtx {
@@ -90,7 +91,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <Ctx.Provider value={value}>
       <ToastProvider>
         <ThemeController />
-        {children}
+        <BookOpenerProvider>{children}</BookOpenerProvider>
       </ToastProvider>
     </Ctx.Provider>
   );

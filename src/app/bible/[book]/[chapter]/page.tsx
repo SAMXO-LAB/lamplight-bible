@@ -92,7 +92,9 @@ export default async function ChapterPage({ params }: { params: Params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {/* Chapter visualization */}
       <section id="chapter-art" data-chrome className="relative isolate overflow-hidden" aria-label={`${label} visualization`}>
-        <div className="relative h-[58vh] min-h-[380px] w-full md:h-[68vh]">
+        {/* Phones show the whole scene as a wide picture with the title beneath it; larger screens
+            lay the title over a tall banner. A tall crop of a wide scene on a phone shows only a sliver. */}
+        <div className="relative aspect-[4/3] w-full min-[480px]:aspect-[16/9] md:aspect-auto md:h-[68vh] md:min-h-[380px]">
           {story ? (
             <CartoonScene scene={story.panels[0].scene} seed={story.panels[0].seed} still backdropOnly anchor="bottom" className="absolute inset-0 h-full w-full" title={`The setting of ${label}`} />
           ) : exp.art.status === "approved" && exp.art.src ? (
@@ -101,14 +103,17 @@ export default async function ChapterPage({ params }: { params: Params }) {
           ) : (
             <SceneArt scene={exp.scene} seed={exp.seed} animated anchor="bottom" className="absolute inset-0 h-full w-full" title={e ? `Atmospheric scene: ${e.title}` : `Atmospheric landscape for ${label}`} />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-bg from-[4%] via-bg/40 via-[22%] to-transparent to-[55%]" />
-          <div className="absolute inset-x-0 bottom-0 mx-auto max-w-5xl px-5 pb-8 md:px-8">
-            <nav aria-label="Breadcrumb" className="mb-4 text-xs uppercase tracking-[0.25em] text-ink/70">
+          <div className="absolute inset-0 bg-gradient-to-t from-bg from-[2%] via-bg/30 via-[18%] to-transparent to-[45%] md:from-[4%] md:via-bg/40 md:via-[22%] md:to-[55%]" />
+          <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/25 to-transparent md:hidden" />
+        </div>
+        <div className="relative z-[1] -mt-12 md:absolute md:inset-x-0 md:bottom-0 md:mt-0">
+          <div className="mx-auto max-w-5xl px-5 pb-6 md:px-8 md:pb-8">
+            <nav aria-label="Breadcrumb" className="mb-3 text-[0.68rem] uppercase tracking-[0.25em] text-ink/70 md:mb-4 md:text-xs">
               <Link href="/bible" className="hover:text-ink">Bible</Link><span className="mx-2">/</span>
               <Link href={`/bible/${book.slug}`} className="hover:text-ink">{book.name}</Link>
             </nav>
-            <h1 className="display text-5xl text-ink md:text-7xl">{label}</h1>
-            {e && <p className="mt-2 font-display text-2xl italic text-ink/80 md:text-3xl">{e.title}</p>}
+            <h1 className="display text-[2.9rem] text-ink md:text-7xl">{label}</h1>
+            {e && <p className="mt-1 font-display text-[1.45rem] italic leading-snug text-ink/80 md:mt-2 md:text-3xl">{e.title}</p>}
             <div className="mt-5">
               {story ? (
                 <a href="#picture-story" className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/60 px-3 py-1 text-[0.7rem] tracking-wide text-muted backdrop-blur hover:text-ink">

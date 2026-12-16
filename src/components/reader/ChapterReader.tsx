@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/Toast";
 import { CollectionPicker } from "@/components/verse/CollectionPicker";
 import { shareOrCopy } from "@/components/verse/VerseActions";
 import { ReaderSettings } from "./ReaderSettings";
+import { copyText } from "@/lib/clipboard";
 
 export interface ReaderVerse {
   n: number;
@@ -301,7 +302,7 @@ export function ChapterReader(p: Props) {
                 )}
               </div>
               <ActionBtn icon={Bookmark} label={sel.length === 1 && bookmarkFor(sel[0]) ? "Unbookmark" : "Bookmark"} onClick={() => { sel.forEach((n) => actions.toggleBookmark(p.bookId, p.chapter, n)); toast("Bookmarks updated"); setSelected([]); }} />
-              <ActionBtn icon={Copy} label="Copy" onClick={async () => { await navigator.clipboard.writeText(quote); toast("Copied"); }} />
+              <ActionBtn icon={Copy} label="Copy" onClick={async () => { toast((await copyText(quote)) ? "Copied" : "Could not copy on this device"); }} />
               <ActionBtn icon={Share2} label="Share" onClick={() => shareOrCopy(quote, permalink, toast)} />
               {contiguous && <ActionBtn icon={ImageDown} label="Image" href={`/verse-card?ref=${encodeURIComponent(selRef)}`} />}
               <ActionBtn icon={FolderPlus} label="Collect" onClick={() => setSheet("collection")} />
