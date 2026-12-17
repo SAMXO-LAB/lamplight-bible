@@ -59,7 +59,15 @@ export interface ReaderPrefs {
   verseNumbers: boolean;
   paragraphs: boolean; // paragraph mode vs verse-per-line
   dropCap: boolean;
+  /** "default" is the site's main text (KJV, or NKJV once licensed); the others are public-domain modern translations. */
+  translation: TranslationChoice;
 }
+
+export type TranslationChoice = "default" | "bsb" | "web";
+export const ALT_TRANSLATIONS = [
+  { id: "bsb", abbreviation: "BSB", name: "Berean Standard Bible" },
+  { id: "web", abbreviation: "WEB", name: "World English Bible" },
+] as const;
 
 export const DEFAULT_READER: ReaderPrefs = {
   font: "eb-garamond",
@@ -72,6 +80,7 @@ export const DEFAULT_READER: ReaderPrefs = {
   verseNumbers: true,
   paragraphs: true,
   dropCap: true,
+  translation: "default",
 };
 
 export const HIGHLIGHT_COLORS = [

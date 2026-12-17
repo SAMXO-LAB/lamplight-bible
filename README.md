@@ -12,6 +12,7 @@ Built with Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Framer Motion an
 | --- | --- |
 | Scripture text | Public-domain **KJV** until a licensed NKJV key is configured. The site says so on every page. |
 | NKJV | Ready to switch on via API.Bible (see below). Not displayed without a license. |
+| BSB and WEB | Public-domain modern translations bundled in `data/bsb` and `data/web`. Readers switch on every chapter; KJV stays the default. |
 | Chapters readable | 1,189 of 1,189 |
 | Chapter guides | ~80 written as drafts, awaiting review. The rest are marked "missing" and listed in `/admin/chapters`. |
 | Illustrations | 0 commissioned. Every chapter shows a generated atmospheric scene that is labelled as such. |
