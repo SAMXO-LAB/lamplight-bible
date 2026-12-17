@@ -11,10 +11,10 @@ export interface ThemeDef {
 }
 
 export const THEMES: ThemeDef[] = [
+  { id: "midnight", name: "Midnight Scripture", mood: "Deep black, white type, gold", swatch: ["#0b0b0c", "#ece7dd", "#c9a75a"], dark: true },
   { id: "christmas", name: "Christmas", mood: "Pine green, holly red, starlight", swatch: ["#0c3526", "#fffaf3", "#d9283e"], dark: true },
   { id: "heavenly", name: "Heavenly Light", mood: "Warm cream, soft gold, peaceful", swatch: ["#f8f3ea", "#2b2219", "#946a22"], dark: false },
   { id: "parchment", name: "Parchment Classic", mood: "Vintage parchment, dark brown ink", swatch: ["#efe2c6", "#3b2614", "#8c4a1c"], dark: false },
-  { id: "midnight", name: "Midnight Scripture", mood: "Deep black, white type, gold", swatch: ["#0b0b0c", "#ece7dd", "#c9a75a"], dark: true },
   { id: "olive", name: "Olive Garden", mood: "Soft olive, earthy, botanical", swatch: ["#e9ead9", "#26301d", "#5a6c2c"], dark: false },
   { id: "burgundy", name: "Royal Burgundy", mood: "Deep burgundy, antique gold", swatch: ["#2a0f14", "#f2e6d6", "#d1ab62"], dark: true },
   { id: "ocean", name: "Ocean of Peace", mood: "Muted blue, soft grey, calm", swatch: ["#e6ebef", "#1f2b36", "#3f6383"], dark: false },
@@ -24,16 +24,16 @@ export const THEMES: ThemeDef[] = [
   { id: "celestial", name: "Celestial", mood: "Deep navy, stars, gold type", swatch: ["#0c1330", "#ebe6d6", "#e0c27a"], dark: true },
 ];
 
-export const DEFAULT_THEME: ThemeId = "heavenly";
+export const DEFAULT_THEME: ThemeId = "midnight";
 
 /** True from 1 December to 6 January (Epiphany). */
 export function isChristmasSeason(d = new Date()) {
   return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
 }
 
-/** The theme for someone who has never picked one: Christmas during the season. */
-export function seasonalTheme(d = new Date()): ThemeId {
-  return isChristmasSeason(d) ? "christmas" : DEFAULT_THEME;
+/** The theme for someone who has never picked one. Midnight all year; Christmas is one tap away in the picker. */
+export function seasonalTheme(): ThemeId {
+  return DEFAULT_THEME;
 }
 
 export const READER_FONTS = [
