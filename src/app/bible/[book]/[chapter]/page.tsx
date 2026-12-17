@@ -173,7 +173,6 @@ export default async function ChapterPage({ params }: { params: Params }) {
 
         <p className="mx-auto mt-10 max-w-[62ch] text-center text-xs leading-relaxed text-faint">
           {text?.translation.name} ({text?.translation.abbreviation}). {text?.translation.copyright}
-          {text && !text.translation.isNKJV && <> NKJV text will appear here once a licensed source is connected.</>}
         </p>
         {text?.fumsToken && <Fums token={text.fumsToken} />}
 

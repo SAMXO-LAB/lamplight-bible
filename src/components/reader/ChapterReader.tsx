@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bookmark, BookmarkCheck, Check, CircleCheck, Copy, FolderPlus, Highlighter, ImageDown, Maximize2, Minimize2,
-  NotebookPen, Share2, Sparkles, Type, X, Eraser, Search, ExternalLink,
+  NotebookPen, Share2, Sparkles, Type, X, Eraser, Search,
 } from "lucide-react";
 import { actions, useLibrary } from "@/lib/library/store";
 import { ALT_TRANSLATIONS, HIGHLIGHT_COLORS, READER_FONTS, type TranslationChoice } from "@/lib/themes";
@@ -228,10 +228,6 @@ export function ChapterReader(p: Props) {
             );
           })}
         </div>
-        <a href={`https://www.biblegateway.com/passage/?search=${encodeURIComponent(p.chapterLabel)}&version=NKJV`} target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-muted underline decoration-line underline-offset-4 transition hover:text-ink">
-          Read in NKJV <ExternalLink className="h-3 w-3" strokeWidth={1.8} aria-hidden />
-        </a>
       </div>
       {altFailed && <p className="mx-auto mb-6 text-center text-sm text-muted">That translation could not be loaded, so the {p.abbreviation} is shown.</p>}
 
