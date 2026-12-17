@@ -61,7 +61,7 @@ export function SiteIntro() {
               <span className="si-paper" />
               <span className="si-gutter" />
               <span className="si-title-inner">
-                <BrandMark className="si-title-mark" />
+                <BrandMark large className="si-title-mark" />
                 <span className="si-title-name">
                   Bible <i>Gallery</i>
                 </span>
@@ -84,7 +84,7 @@ export function SiteIntro() {
               <span className="si-face si-cover-front">
                 <span className="si-tooling" />
                 <span className="si-cover-inner">
-                  <BrandMark className="si-cover-mark" />
+                  <BrandMark large priority className="si-cover-mark" />
                   <span className="si-cover-title">Holy Bible</span>
                 </span>
                 <span className="si-spine-edge" />
