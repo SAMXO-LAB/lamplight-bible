@@ -1,3 +1,4 @@
+import { SiteIntro } from "@/components/layout/SiteIntro";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/cormorant-garamond";
 import "@fontsource-variable/cormorant-garamond/wght-italic.css";
@@ -33,7 +34,7 @@ export const viewport: Viewport = {
 };
 
 // Applies the saved theme before first paint to avoid a flash of the default theme.
-const themeInit = `try{var s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");if(s&&s.theme&&s.prefsUpdatedAt)document.documentElement.dataset.theme=s.theme;if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle;if(localStorage.getItem("bg:notice-off"))document.documentElement.setAttribute("data-notice-off","")}catch(e){}`;
+const themeInit = `try{var s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");if(s&&s.theme&&s.prefsUpdatedAt)document.documentElement.dataset.theme=s.theme;if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle;if(localStorage.getItem("bg:notice-off"))document.documentElement.setAttribute("data-notice-off","")}catch(e){}try{if(sessionStorage.getItem("bg:intro")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.intro="done"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const scripture = getScripture().info;
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-bg">Skip to content</a>
+        <SiteIntro />
         <AppProviders>
           <ScrollProgress />
           <AnimationGovernor />

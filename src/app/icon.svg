@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc9a"/><stop offset="0.5" stop-color="#d4a24c"/><stop offset="1" stop-color="#9c6a22"/></linearGradient>
-    <radialGradient id="l" cx="0.5" cy="0.42" r="0.5"><stop offset="0" stop-color="#ffe7a6" stop-opacity="0.9"/><stop offset="1" stop-color="#ffe7a6" stop-opacity="0"/></radialGradient>
-  </defs>
-  <path d="M5 29.5V13.5a11 11 0 0 1 22 0v16Z" fill="url(#g)"/>
-  <path d="M8 27V13.8a8 8 0 0 1 16 0V27Z" fill="#1d1530"/>
-  <circle cx="16" cy="15" r="8" fill="url(#l)"/>
-  <path d="M16 8.6l1.05 4.2 4.2 1.05-4.2 1.05L16 19.1l-1.05-4.2-4.2-1.05 4.2-1.05Z" fill="#fff4cf"/>
-  <path d="M9.6 25.4c2.3-1.2 4.4-1.2 6.4.2 2-1.4 4.1-1.4 6.4-.2v-3.6c-2.3-1.2-4.4-1.2-6.4.2-2-1.4-4.1-1.4-6.4-.2Z" fill="url(#g)"/>
-  <path d="M16 22v3.6" stroke="#1d1530" stroke-width="0.7"/>
-</svg>
+<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc9c"/><stop offset=".5" stop-color="#d6a24a"/><stop offset="1" stop-color="#9a6420"/></linearGradient><radialGradient id="ih" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><linearGradient id="if" x1=".5" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".5" stop-color="#f0b452"/><stop offset="1" stop-color="#c06a1f"/></linearGradient><linearGradient id="ic" x1=".5" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#ffe3a0"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="#14110d"/><rect x=".75" y=".75" width="46.5" height="46.5" rx="10.3" fill="none" stroke="url(#ig)" stroke-width="1.2" opacity=".55"/><g transform="translate(4.8 4.2) scale(.8)"><ellipse cx="24" cy="21" rx="13" ry="14" fill="url(#ih)"/><path d="M24.6 3.5c-1.2 3.6-.6 6.6 1.6 9.4 2.6 3.3 6.1 5.9 6.1 11a8.3 8.3 0 0 1-16.6 0c0-3.4 1.6-5.6 3.4-7.6.2 2.2 1.1 3.6 2.5 4.4-.9-4.9.1-9.5 3-17.2Z" fill="url(#if)"/><path d="M24 17.6c1.6 2.4 3.4 3.9 3.4 6.6a3.4 3.4 0 0 1-6.8 0c0-2.3 1.8-3.9 3.4-6.6Z" fill="url(#ic)"/><path d="M4.5 34.2c7-3.7 13.5-3.5 19.5 1 6-4.5 12.5-4.7 19.5-1v1.6c-7-3.4-13.5-3.2-19.5 1.3-6-4.5-12.5-4.7-19.5-1.3Z" fill="url(#ig)" opacity=".55"/><path d="M4.5 36.4c7-3.6 13.5-3.4 19.5 1.1 6-4.5 12.5-4.7 19.5-1.1v5.4c-7-3.5-13.5-3.3-19.5 1.2-6-4.5-12.5-4.7-19.5-1.2Z" fill="url(#ig)"/><path d="M24 37.5V43" stroke="#2a1a08" stroke-width=".9" stroke-linecap="round" opacity=".45"/></g></svg>

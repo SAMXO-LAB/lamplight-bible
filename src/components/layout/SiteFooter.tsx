@@ -7,7 +7,7 @@ export function SiteFooter({ copyright }: { copyright: string }) {
       <div className="mx-auto grid max-w-7xl gap-12 px-5 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-8">
         <div>
           <div className="flex items-center gap-2.5">
-            <BrandMark className="h-8 w-8" />
+            <BrandMark className="h-9 w-9" />
             <Wordmark className="text-2xl" />
           </div>
           <p className="mt-4 max-w-sm font-serif text-lg italic leading-relaxed text-muted">Not just reading the Bible. Experiencing every chapter.</p>

@@ -41,7 +41,7 @@ export function SiteHeader() {
       <div aria-hidden className="xmas-only pointer-events-none absolute inset-x-0 bottom-0"><span className="xmas-wire" /><span className="xmas-lights" /></div>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-5 md:h-[72px] md:px-8">
         <Link href="/" className="group/logo flex items-center gap-2.5 text-ink" aria-label="Bible Gallery home">
-          <BrandMark animated className="h-8 w-8 transition-transform duration-500 group-hover/logo:-rotate-6 group-hover/logo:scale-110" />
+          <BrandMark animated className="h-9 w-9 -my-0.5 transition-transform duration-500 group-hover/logo:scale-110" />
           <Wordmark className="whitespace-nowrap text-[1.2rem] min-[380px]:text-[1.3rem] sm:text-[1.45rem]" />
         </Link>
 
