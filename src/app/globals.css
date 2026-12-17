@@ -539,6 +539,11 @@ a:hover .brand-gallery { animation: shine 1.6s ease-in-out; }
 [data-over-art] .brand-gallery { background-image: linear-gradient(100deg, #d9a74c 0%, #f1cf83 30%, #fff1c2 45%, #f1cf83 60%, #d9a74c 100%); }
 .brand-mark { filter: drop-shadow(0 1px 1px rgba(60, 35, 5, 0.35)); transition: filter 0.5s ease, transform 0.5s var(--ease-soft); }
 a:hover .brand-mark { filter: drop-shadow(0 0 10px rgba(255, 205, 110, 0.55)) brightness(1.08); }
+/* Logo metal by theme: silver for the cool and monochrome themes, gold for the warm ones. */
+.brand-silver { display: none; }
+:is([data-theme="midnight"], [data-theme="ocean"], [data-theme="minimal"]) .brand-gold { display: none; }
+:is([data-theme="midnight"], [data-theme="ocean"], [data-theme="minimal"]) .brand-silver { display: block; }
+a:hover .brand-silver { filter: drop-shadow(0 0 10px rgba(225, 232, 245, 0.6)) brightness(1.08); }
 @keyframes shine { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
 
 /* Gold text for hero headlines */
@@ -744,6 +749,7 @@ html[data-intro="done"] .site-intro { display: none; }
   opacity: 0; animation: si-fade 0.7s ease 1.45s forwards;
 }
 .si-title-mark { width: 92%; height: auto; }
+.si-title-mark.brand-silver { filter: brightness(0.82) contrast(1.25); }
 .si-title-name { margin-top: 0.45em; font-family: var(--font-display); font-weight: 600; font-size: calc(var(--w) * 0.135); line-height: 1; white-space: nowrap; }
 .si-title-name i { color: #9a6420; }
 .si-rule { margin: 0.7em 0; width: 26%; height: 1px; background: var(--gold); }
@@ -781,6 +787,7 @@ html[data-intro="done"] .site-intro { display: none; }
 .si-tooling { position: absolute; inset: 7%; border: 1px solid rgba(214, 162, 74, 0.7); border-radius: 3px; box-shadow: inset 0 0 0 4px transparent, inset 0 0 0 5px rgba(214, 162, 74, 0.35); }
 .si-cover-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9em; }
 .si-cover-mark { width: 82%; height: auto; filter: drop-shadow(0 0 14px rgba(255, 200, 110, 0.4)); }
+.si-cover-mark.brand-silver { filter: drop-shadow(0 0 14px rgba(225, 232, 245, 0.35)); }
 .si-cover-title {
   font-family: var(--font-display); font-weight: 600; font-size: calc(var(--w) * 0.088); letter-spacing: 0.32em; text-transform: uppercase; padding-left: 0.32em;
   background: linear-gradient(100deg, #b07a2c, #f0c873 45%, #b07a2c); -webkit-background-clip: text; background-clip: text; color: transparent;
