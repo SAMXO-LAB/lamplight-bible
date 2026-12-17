@@ -15,7 +15,7 @@ const ITEMS = [
   { href: "/plans", title: "Reading plans", text: "Seven days, thirty days, ninety days or the whole Bible in a year.", icon: CalendarRange },
   { href: "/daily", title: "Daily reading", text: "Today's chapter with its illustration and overview.", icon: Sparkles },
   { href: "/illustrations", title: "Chapter illustrations", text: "Every chapter's visual experience, and which are finished.", icon: ImageIcon },
-  { href: "/about#audio", title: "Audio Bible", text: "Not available yet: needs a licensed NKJV audio source.", icon: Headphones, muted: true },
+  { href: "/about#audio", title: "Audio Bible", text: "Not available yet: needs a licensed audio recording.", icon: Headphones, muted: true },
 ];
 
 export default function ExplorePage() {

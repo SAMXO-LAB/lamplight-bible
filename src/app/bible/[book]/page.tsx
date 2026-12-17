@@ -37,7 +37,7 @@ export default async function BookPage({ params }: { params: Promise<{ book: str
       </nav>
       <div className="grid gap-12 md:grid-cols-[280px_1fr] md:gap-16">
         <Reveal className="mx-auto w-48 md:w-full">
-          <BookCover book={book} size="lg" />
+          <BookCover book={book} size="lg" href={`/bible/${book.slug}/1`} />
         </Reveal>
         <Reveal delay={0.1}>
           <p className="eyebrow">{book.testament === "OT" ? "Old Testament" : "New Testament"} · {book.section}</p>

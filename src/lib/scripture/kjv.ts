@@ -2,7 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { BOOKS, BOOK_BY_ID } from "@/lib/bible/books";
-import type { ChapterText, ScriptureProvider, SearchHit, SearchResult, TranslationInfo, Verse } from "./types";
+import type { ChapterText, ScriptureProvider, SearchHit, SearchResult, TranslationInfo } from "./types";
 
 /**
  * King James Version (1769 Oxford edition). Public domain in most of the world.
@@ -17,28 +17,54 @@ export const KJV_INFO: TranslationInfo = {
   copyright: "King James Version (1769). Public domain.",
 };
 
+/** Berean Standard Bible. Dedicated to the public domain in 2023. Source data: scrollmapper/bible_databases. */
+export const BSB_INFO: TranslationInfo = {
+  abbreviation: "BSB",
+  name: "Berean Standard Bible",
+  isNKJV: false,
+  publicDomain: true,
+  copyright: "The Holy Bible, Berean Standard Bible (BSB). Public domain.",
+};
+
+/** World English Bible. Public domain. Source data: npm package `world-english-bible`. */
+export const WEB_INFO: TranslationInfo = {
+  abbreviation: "WEB",
+  name: "World English Bible",
+  isNKJV: false,
+  publicDomain: true,
+  copyright: "World English Bible (WEB). Public domain.",
+};
+
+export const LOCAL_TRANSLATIONS = { kjv: KJV_INFO, bsb: BSB_INFO, web: WEB_INFO } as const;
+export type LocalCode = keyof typeof LOCAL_TRANSLATIONS;
+
 type RawBook = { id: string; chapters: { n: number; t: string; p?: 1 }[][] };
 const cache = new Map<string, Promise<RawBook>>();
 
-function loadBook(bookId: string): Promise<RawBook> {
-  let p = cache.get(bookId);
+function loadBook(bookId: string, code: LocalCode = "kjv"): Promise<RawBook> {
+  const key = `${code}/${bookId}`;
+  let p = cache.get(key);
   if (!p) {
-    p = readFile(path.join(process.cwd(), "data", "kjv", `${bookId}.json`), "utf8").then((s) => JSON.parse(s) as RawBook);
-    cache.set(bookId, p);
+    p = readFile(path.join(process.cwd(), "data", code, `${bookId}.json`), "utf8").then((s) => JSON.parse(s) as RawBook);
+    cache.set(key, p);
   }
   return p;
+}
+
+/** A chapter from one of the bundled public-domain translations. */
+export async function getLocalChapter(code: LocalCode, bookId: string, chapter: number): Promise<ChapterText | null> {
+  if (!BOOK_BY_ID.has(bookId) || !(code in LOCAL_TRANSLATIONS)) return null;
+  const book = await loadBook(bookId, code);
+  const raw = book.chapters[chapter - 1];
+  if (!raw) return null;
+  return { translation: LOCAL_TRANSLATIONS[code], bookId, chapter, verses: raw.map((v) => ({ n: v.n, text: v.t, paragraph: v.p === 1 })) };
 }
 
 export class KjvProvider implements ScriptureProvider {
   readonly info = KJV_INFO;
 
   async getChapter(bookId: string, chapter: number): Promise<ChapterText | null> {
-    if (!BOOK_BY_ID.has(bookId)) return null;
-    const book = await loadBook(bookId);
-    const raw = book.chapters[chapter - 1];
-    if (!raw) return null;
-    const verses: Verse[] = raw.map((v) => ({ n: v.n, text: v.t, paragraph: v.p === 1 }));
-    return { translation: KJV_INFO, bookId, chapter, verses };
+    return getLocalChapter("kjv", bookId, chapter);
   }
 
   async search(query: string, opts: { limit?: number; offset?: number; bookIds?: string[] } = {}): Promise<SearchResult> {

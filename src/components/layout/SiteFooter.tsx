@@ -3,7 +3,7 @@ import { BrandMark, Wordmark } from "@/components/ui/Logo";
 
 export function SiteFooter({ copyright }: { copyright: string }) {
   return (
-    <footer data-chrome className="mt-32 border-t border-line pb-28 pt-16 lg:pb-16">
+    <footer data-chrome className="mt-24 border-t border-line pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-16 md:mt-32 lg:pb-16">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-8">
         <div>
           <div className="flex items-center gap-2.5">

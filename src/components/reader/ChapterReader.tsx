@@ -8,7 +8,7 @@ import {
   NotebookPen, Share2, Sparkles, Type, X, Eraser, Search,
 } from "lucide-react";
 import { actions, useLibrary } from "@/lib/library/store";
-import { HIGHLIGHT_COLORS, READER_FONTS } from "@/lib/themes";
+import { ALT_TRANSLATIONS, HIGHLIGHT_COLORS, READER_FONTS, type TranslationChoice } from "@/lib/themes";
 import { verseKey } from "@/lib/library/types";
 import { Popover } from "@/components/ui/Popover";
 import { Sheet } from "@/components/ui/Sheet";
@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/Toast";
 import { CollectionPicker } from "@/components/verse/CollectionPicker";
 import { shareOrCopy } from "@/components/verse/VerseActions";
 import { ReaderSettings } from "./ReaderSettings";
+import { copyText } from "@/lib/clipboard";
 
 export interface ReaderVerse {
   n: number;
@@ -69,6 +70,27 @@ export function ChapterReader(p: Props) {
   const [sheet, setSheet] = useState<null | "note" | "collection" | "related">(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [focus, setFocus] = useState(false);
+
+  // Other translations are fetched on demand; the page itself is rendered with the main text.
+  const choice: TranslationChoice = reader.translation ?? "default";
+  const wantKey = choice === "default" ? null : `${choice}/${p.bookId}/${p.chapter}`;
+  const [alt, setAlt] = useState<{ key: string; verses: ReaderVerse[]; abbreviation: string; name: string; copyright: string } | { key: string; failed: true } | null>(null);
+  useEffect(() => {
+    if (!wantKey) return;
+    let live = true;
+    fetch(`/api/chapter/${wantKey}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d: { verses: ReaderVerse[]; translation: { abbreviation: string; name: string; copyright: string } }) => {
+        if (live) setAlt({ key: wantKey, verses: d.verses, ...d.translation });
+      })
+      .catch(() => live && setAlt({ key: wantKey, failed: true }));
+    return () => { live = false; };
+  }, [wantKey]);
+  const current = alt && alt.key === wantKey && !("failed" in alt) ? alt : null;
+  const loadingAlt = Boolean(wantKey) && (!alt || alt.key !== wantKey);
+  const altFailed = Boolean(wantKey) && alt?.key === wantKey && "failed" in alt;
+  const verses = current?.verses ?? p.verses;
+  const abbreviation = current?.abbreviation ?? p.abbreviation;
 
   const hlMap = useMemo(() => {
     const m = new Map<number, string>();
@@ -142,8 +164,8 @@ export function ChapterReader(p: Props) {
   const selLabel = sel.length ? `${p.chapterLabel}:${rangeLabel(sel)}` : "";
   const contiguous = sel.length > 0 && sel[sel.length - 1] - sel[0] === sel.length - 1;
   const selRef = sel.length ? `${p.bookId}.${p.chapter}.${sel[0]}${sel.length > 1 && contiguous ? `-${sel[sel.length - 1]}` : ""}` : "";
-  const selText = sel.map((n) => plain(p.verses.find((v) => v.n === n)?.text ?? "")).join(" ");
-  const quote = `“${selText}” — ${selLabel} (${p.abbreviation})`;
+  const selText = sel.map((n) => plain(verses.find((v) => v.n === n)?.text ?? "")).join(" ");
+  const quote = `“${selText}” — ${selLabel} (${abbreviation})`;
   const permalink = typeof window !== "undefined" ? `${window.location.origin}/bible/${window.location.pathname.split("/")[2]}/${p.chapter}#v${sel[0]}` : "";
 
   const fontCss = READER_FONTS.find((f) => f.id === reader.font)?.css;
@@ -157,20 +179,20 @@ export function ChapterReader(p: Props) {
 
   const chapterBookmark = bookmarkFor(null);
   const paragraphs = useMemo(() => {
-    if (!reader.paragraphs) return p.verses.map((v) => [v]);
+    if (!reader.paragraphs) return verses.map((v) => [v]);
     const out: ReaderVerse[][] = [];
-    p.verses.forEach((v, i) => {
+    verses.forEach((v, i) => {
       if (i === 0 || v.paragraph || !out.length) out.push([v]);
       else out[out.length - 1].push(v);
     });
     // Sources without paragraph markers: group in fives for readability.
-    if (out.length === 1 && p.verses.length > 8) {
+    if (out.length === 1 && verses.length > 8) {
       const g: ReaderVerse[][] = [];
-      for (let i = 0; i < p.verses.length; i += 5) g.push(p.verses.slice(i, i + 5));
+      for (let i = 0; i < verses.length; i += 5) g.push(verses.slice(i, i + 5));
       return g;
     }
     return out;
-  }, [p.verses, reader.paragraphs]);
+  }, [verses, reader.paragraphs]);
 
   return (
     <div className="relative" style={reader.customBg ? { background: reader.customBg, borderRadius: 24 } : undefined}>
@@ -191,8 +213,26 @@ export function ChapterReader(p: Props) {
         </div>
       </div>
 
+      {/* Translation */}
+      <div data-chrome className="mx-auto -mt-4 mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2" style={{ maxWidth: style.maxWidth }}>
+        <div role="radiogroup" aria-label="Translation" className="inline-flex rounded-full border border-line p-0.5">
+          {([{ id: "default", abbreviation: p.abbreviation || "KJV", name: "" }, ...ALT_TRANSLATIONS] as const).map((t) => {
+            const on = choice === t.id;
+            return (
+              <button key={t.id} type="button" role="radio" aria-checked={on} title={t.name || undefined}
+                onClick={() => actions.setReader({ translation: t.id as TranslationChoice })}
+                className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium tracking-wide transition ${on ? "text-bg" : "text-muted hover:text-ink"}`}>
+                {on && <motion.span layoutId="translation-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                <span className="relative">{t.abbreviation}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {altFailed && <p className="mx-auto mb-6 text-center text-sm text-muted">That translation could not be loaded, so the {p.abbreviation} is shown.</p>}
+
       {/* Scripture */}
-      <article className="scripture mx-auto" style={style} aria-label={`${p.chapterLabel} text`} data-hl={reader.highlightStyle}>
+      <article className={`scripture mx-auto transition-opacity duration-300 ${loadingAlt ? "opacity-40" : "opacity-100"}`} aria-busy={loadingAlt} style={style} aria-label={`${p.chapterLabel} text`} data-hl={reader.highlightStyle}>
         {paragraphs.map((para, pi) => (
           <p key={pi} className={`${reader.paragraphs ? "mb-[0.9em] indent-0" : "mb-[0.35em]"} ${pi === 0 && reader.dropCap ? "dropcap" : ""}`}>
             {para.map((v) => {
@@ -235,8 +275,9 @@ export function ChapterReader(p: Props) {
             })}
           </p>
         ))}
-        {p.verses.length === 0 && <p className="text-muted">This chapter could not be loaded right now.</p>}
+        {verses.length === 0 && <p className="text-muted">This chapter could not be loaded right now.</p>}
       </article>
+      {current && <p className="mx-auto mt-8 text-center text-xs text-faint">{current.name} ({current.abbreviation}). {current.copyright}</p>}
 
       {/* Your notes in this chapter */}
       {notesByVerse.size > 0 && (
@@ -301,7 +342,7 @@ export function ChapterReader(p: Props) {
                 )}
               </div>
               <ActionBtn icon={Bookmark} label={sel.length === 1 && bookmarkFor(sel[0]) ? "Unbookmark" : "Bookmark"} onClick={() => { sel.forEach((n) => actions.toggleBookmark(p.bookId, p.chapter, n)); toast("Bookmarks updated"); setSelected([]); }} />
-              <ActionBtn icon={Copy} label="Copy" onClick={async () => { await navigator.clipboard.writeText(quote); toast("Copied"); }} />
+              <ActionBtn icon={Copy} label="Copy" onClick={async () => { toast((await copyText(quote)) ? "Copied" : "Could not copy on this device"); }} />
               <ActionBtn icon={Share2} label="Share" onClick={() => shareOrCopy(quote, permalink, toast)} />
               {contiguous && <ActionBtn icon={ImageDown} label="Image" href={`/verse-card?ref=${encodeURIComponent(selRef)}`} />}
               <ActionBtn icon={FolderPlus} label="Collect" onClick={() => setSheet("collection")} />

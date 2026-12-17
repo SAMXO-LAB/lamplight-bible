@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getScripture, nkjvConfigured } from "@/lib/scripture";
+import { getScripture } from "@/lib/scripture";
 import { coverageStats } from "@/lib/chapters";
 import { storyCoverage } from "@/content/storyboards";
 
@@ -20,7 +20,6 @@ function Row({ label, value, note }: { label: string; value: string; note?: stri
 
 export default function AboutPage() {
   const info = getScripture().info;
-  const nkjv = nkjvConfigured();
   const s = coverageStats();
   const stories = storyCoverage();
   const pct = (n: number) => `${((n / s.total) * 100).toFixed(1)}%`;
@@ -42,31 +41,22 @@ export default function AboutPage() {
             and the translation in use is named wherever text appears.
           </p>
           <p>
-            The New King James Version (NKJV) is copyrighted by Thomas Nelson. It is not in the public domain, so it can only be shown here through a licensed source,
-            such as an approved API.Bible key for the NKJV.
+            Every chapter can be read in three translations, all in the public domain: the King James Version (KJV, 1769), the Berean Standard Bible (BSB)
+            and the World English Bible (WEB). Choose one with the switch above each chapter; your choice is remembered.
           </p>
           <div className="rounded-2xl border border-line bg-surface/60 p-5 font-sans text-base">
             <p className="eyebrow">Current status</p>
-            {nkjv ? (
-              <p className="mt-2 text-ink">The licensed NKJV is connected. {info.copyright}</p>
-            ) : (
-              <p className="mt-2 text-ink">
-                NKJV text is not yet available. Scripture is currently shown in the <strong>{info.name} ({info.abbreviation})</strong>
-                {info.publicDomain ? ", which is in the public domain" : ""}. {info.copyright}
-              </p>
-            )}
+            <p className="mt-2 text-ink">
+              The main text is the <strong>{info.name} ({info.abbreviation})</strong>. {info.copyright} Search, daily verses and verse cards use it too.
+            </p>
           </div>
-          <p>
-            When the NKJV license is in place, the whole site switches to it automatically, including the reader, search, daily verses and verse cards,
-            and the required copyright notice is shown on every chapter.
-          </p>
         </div>
       </section>
 
       <section id="audio" className="mt-16 scroll-mt-28">
         <h2 className="display text-3xl text-ink">Audio</h2>
         <p className="mt-5 font-serif text-lg leading-relaxed text-ink/85">
-          Audio Bible recordings are copyrighted separately from the text. Bible Gallery does not play audio yet, because no licensed NKJV audio source is connected.
+          Audio Bible recordings are copyrighted separately from the text. Bible Gallery does not play audio yet, because no licensed recording is connected.
           Rather than offer a button that does nothing, the listen feature will appear once an authorised recording is available.
         </p>
       </section>

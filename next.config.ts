@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // KJV fallback text is read from disk at request time; make sure it ships with serverless functions.
+  // Bundled public-domain texts (KJV, BSB, WEB) are read from disk at request time; make sure it ships with serverless functions.
   outputFileTracingIncludes: {
-    "/**": ["./data/kjv/**/*"],
+    "/**": ["./data/kjv/**/*", "./data/bsb/**/*", "./data/web/**/*"],
   },
   turbopack: {
     rules: {

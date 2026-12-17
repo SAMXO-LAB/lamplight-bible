@@ -42,7 +42,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-5 md:h-[72px] md:px-8">
         <Link href="/" className="group/logo flex items-center gap-2.5 text-ink" aria-label="Bible Gallery home">
           <BrandMark animated className="h-8 w-8 transition-transform duration-500 group-hover/logo:-rotate-6 group-hover/logo:scale-110" />
-          <Wordmark className="whitespace-nowrap text-[1.25rem] sm:text-[1.45rem]" />
+          <Wordmark className="whitespace-nowrap text-[1.2rem] min-[380px]:text-[1.3rem] sm:text-[1.45rem]" />
         </Link>
 
         <nav aria-label="Primary" className="ml-6 hidden items-center gap-1 lg:flex">
@@ -57,7 +57,7 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
           <Link href="/search" aria-label="Search" className="grid h-10 w-10 place-items-center rounded-full text-ink/80 hover:bg-ink/5 hover:text-ink lg:hidden">
             <Search className="h-[18px] w-[18px]" strokeWidth={1.6} />
           </Link>
@@ -70,8 +70,8 @@ export function SiteHeader() {
               {(user.user_metadata?.full_name ?? user.email ?? "?").slice(0, 1).toUpperCase()}
             </Link>
           ) : (
-            <Link href="/auth/sign-in" className="ml-1 flex items-center gap-2 whitespace-nowrap rounded-full border border-line px-3 py-2 text-sm text-ink transition hover:border-ink/30 sm:px-4">
-              <UserRound className="h-4 w-4" strokeWidth={1.6} /> Sign in
+            <Link href="/auth/sign-in" className="ml-1 flex h-10 items-center gap-2 whitespace-nowrap rounded-full border border-line px-3.5 text-sm text-ink transition hover:border-ink/30 max-[359px]:w-10 max-[359px]:justify-center max-[359px]:px-0 sm:px-4">
+              <UserRound className="h-4 w-4" strokeWidth={1.6} /> <span className="max-[359px]:sr-only">Sign in</span>
             </Link>
           )}
         </div>

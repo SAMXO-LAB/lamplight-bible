@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Copy, Heart, ImageDown, Share2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { useSavedVerse } from "./useSaveVerse";
+import { copyText } from "@/lib/clipboard";
 
 export async function shareOrCopy(text: string, url: string, toast: (t: string) => void) {
   if (typeof navigator !== "undefined" && navigator.share) {
@@ -15,8 +16,7 @@ export async function shareOrCopy(text: string, url: string, toast: (t: string) 
       return;
     }
   }
-  await navigator.clipboard.writeText(`${text}\n${url}`);
-  toast("Link copied to clipboard");
+  toast((await copyText(`${text}\n${url}`)) ? "Link copied to clipboard" : "Could not copy on this device");
 }
 
 export function VerseActions({ refId, reference, text, abbreviation, href, tone = "ink" }: { refId: string; reference: string; text: string; abbreviation: string; href: string; tone?: "ink" | "light" }) {
@@ -30,7 +30,7 @@ export function VerseActions({ refId, reference, text, abbreviation, href, tone 
       <button type="button" className={btn} onClick={() => shareOrCopy(full, new URL(href, window.location.origin).toString(), toast)}>
         <Share2 className="h-4 w-4" strokeWidth={1.5} /> Share
       </button>
-      <button type="button" className={btn} onClick={async () => { await navigator.clipboard.writeText(full); toast("Verse copied"); }}>
+      <button type="button" className={btn} onClick={async () => { toast((await copyText(full)) ? "Verse copied" : "Could not copy on this device"); }}>
         <Copy className="h-4 w-4" strokeWidth={1.5} /> Copy
       </button>
       <button type="button" className={btn} aria-pressed={saved} onClick={() => toast(toggle() ? "Saved to your library" : "Removed from saved verses")}>

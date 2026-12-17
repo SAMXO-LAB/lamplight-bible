@@ -29,19 +29,16 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f3ea" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0c" },
-  ],
+  themeColor: "#0b0b0c",
 };
 
 // Applies the saved theme before first paint to avoid a flash of the default theme.
-const themeInit = `try{var s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");var d=new Date(),x=d.getMonth()==11||(d.getMonth()==0&&d.getDate()<=6);if(s&&s.theme&&s.prefsUpdatedAt)document.documentElement.dataset.theme=s.theme;else if(x)document.documentElement.dataset.theme="christmas";if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle;if(localStorage.getItem("bg:notice-off"))document.documentElement.setAttribute("data-notice-off","")}catch(e){}`;
+const themeInit = `try{var s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");if(s&&s.theme&&s.prefsUpdatedAt)document.documentElement.dataset.theme=s.theme;if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle;if(localStorage.getItem("bg:notice-off"))document.documentElement.setAttribute("data-notice-off","")}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const scripture = getScripture().info;
   return (
-    <html lang="en" data-theme="heavenly" suppressHydrationWarning>
+    <html lang="en" data-theme="midnight" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
