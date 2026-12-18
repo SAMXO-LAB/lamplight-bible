@@ -815,3 +815,178 @@ html[data-intro="done"] .site-intro { display: none; }
   position: absolute; bottom: calc(1.6rem + env(safe-area-inset-bottom)); font-size: 0.7rem; letter-spacing: 0.24em; text-transform: uppercase;
   color: var(--faint); opacity: 0; animation: si-fade 0.6s ease 1.2s forwards;
 }
+
+/* ───────────────── Chapter guide (the chapter experience) ─────────────────
+   Every colour comes from the theme's tokens, so each theme gets its own version. */
+.cx, .cx-theme-sm, .cx-nav { --cx-a: var(--accent); }
+[data-theme="christmas"] :is(.cx, .cx-theme-sm, .cx-nav) { --cx-a: #ff8a95; }
+.cx-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--cx-a);
+}
+.cx-orn { display: flex; align-items: center; justify-content: center; gap: 0.9rem; margin-top: 1.1rem; color: var(--cx-a); }
+.cx-orn span { height: 1px; width: min(28vw, 9rem); background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--cx-a) 70%, transparent)); }
+.cx-orn span:last-child { transform: scaleX(-1); }
+.cx-orn i { font-style: normal; font-size: 0.8rem; }
+.cx-subhead { text-align: center; }
+
+.cx-label {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-family: var(--font-sans); font-size: 0.68rem; font-weight: 600;
+  letter-spacing: 0.24em; text-transform: uppercase; color: var(--cx-a);
+}
+
+/* Panels: a raised card with a soft light of the theme's accent in one corner. */
+.cx-card, .cx-verse, .cx-related, .cx-nav {
+  position: relative;
+  border: 1px solid color-mix(in oklab, var(--cx-a) 16%, var(--line));
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--cx-a) 12%, transparent), transparent 60%),
+    color-mix(in oklab, var(--raised) 72%, transparent);
+  box-shadow: 0 1px 0 color-mix(in oklab, #fff 40%, transparent) inset, 0 18px 40px -28px color-mix(in oklab, var(--cx-a) 45%, transparent);
+}
+.cx-card { border-radius: 1.6rem; padding: 1.75rem 1.6rem; }
+
+/* Main events: numbered medallions joined by a thread. */
+.cx-timeline { list-style: none; padding: 0; }
+.cx-timeline li { position: relative; display: flex; gap: 0.95rem; padding-bottom: 1.1rem; }
+.cx-timeline li:last-child { padding-bottom: 0; }
+.cx-timeline li:not(:last-child)::before {
+  content: ""; position: absolute; left: 0.95rem; top: 2.1rem; bottom: 0.15rem; width: 1px;
+  background: linear-gradient(var(--cx-a), color-mix(in oklab, var(--cx-a) 15%, transparent));
+  opacity: 0.55;
+}
+.cx-step {
+  flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-top: -0.1rem;
+  border-radius: 999px; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; line-height: 1;
+  color: var(--accent-ink);
+  background: linear-gradient(145deg, color-mix(in oklab, var(--accent) 80%, #fff 20%), var(--accent));
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 14%, transparent), 0 6px 16px -6px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+
+/* Characters: a pill with a lettered medallion. Themes: tinted tags. */
+.cx-person {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  padding: 0.3rem 0.95rem 0.3rem 0.3rem; border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--cx-a) 22%, var(--line));
+  background: color-mix(in oklab, var(--raised) 85%, transparent);
+  font-size: 0.9rem; color: var(--ink);
+}
+.cx-avatar {
+  display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 999px;
+  font-family: var(--font-display); font-size: 1rem; font-weight: 600; line-height: 1;
+  color: var(--accent-ink);
+  background: linear-gradient(145deg, color-mix(in oklab, var(--accent) 75%, #fff 25%), var(--accent));
+}
+.cx-theme {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.4rem 0.9rem; border-radius: 999px; font-size: 0.875rem; color: var(--ink);
+  background: color-mix(in oklab, var(--cx-a) 11%, transparent);
+  border: 1px solid color-mix(in oklab, var(--cx-a) 20%, transparent);
+}
+.cx-theme::before { content: ""; width: 0.38rem; height: 0.38rem; border-radius: 999px; background: var(--cx-a); }
+.cx-theme-sm { padding: 0.3rem 0.8rem; font-size: 0.75rem; }
+
+/* Reflection: a card in the theme's accent colour, with a large quotation mark. */
+.cx-reflect {
+  position: relative; overflow: hidden; margin: 0;
+  border-radius: 1.6rem; padding: 1.9rem 1.75rem 2.1rem;
+  color: var(--accent-ink);
+  background:
+    radial-gradient(90% 70% at 100% 0%, color-mix(in oklab, #fff 22%, transparent), transparent 60%),
+    radial-gradient(80% 80% at 0% 100%, color-mix(in oklab, #000 22%, transparent), transparent 70%),
+    var(--accent);
+  box-shadow: 0 28px 60px -30px color-mix(in oklab, var(--accent) 85%, transparent);
+}
+.cx-reflect-quote {
+  position: absolute; right: 0.9rem; top: -1.4rem;
+  font-family: var(--font-display); font-size: 9rem; line-height: 1; opacity: 0.16; pointer-events: none;
+}
+.cx-label-on { color: inherit; opacity: 0.8; }
+
+/* Key verses: lifted cards with a gilt edge. */
+.cx-verse {
+  display: block; overflow: hidden; border-radius: 1.4rem; padding: 1.6rem 1.6rem 1.3rem 1.9rem;
+  transition: transform 350ms var(--ease-soft), box-shadow 350ms var(--ease-soft), border-color 350ms var(--ease-soft);
+}
+.cx-verse::before {
+  content: ""; position: absolute; left: 0; top: 1.2rem; bottom: 1.2rem; width: 3px; border-radius: 0 3px 3px 0;
+  background: linear-gradient(var(--cx-a), color-mix(in oklab, var(--cx-a) 25%, transparent));
+}
+.cx-verse:hover, .cx-verse:focus-visible {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--cx-a) 45%, transparent);
+  box-shadow: 0 26px 50px -26px color-mix(in oklab, var(--cx-a) 65%, transparent);
+}
+.cx-verse-quote {
+  position: absolute; right: 1rem; top: -1.1rem;
+  font-family: var(--font-display); font-size: 6.5rem; line-height: 1; color: var(--cx-a); opacity: 0.14; pointer-events: none;
+}
+.cx-verse-wide { padding: 2rem 2.2rem 1.6rem 2.4rem; }
+.cx-verse-wide .cx-verse-quote { font-size: 9rem; top: -1.6rem; }
+.cx-ref {
+  margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; color: var(--cx-a);
+}
+.cx-dot { width: 3px; height: 3px; border-radius: 999px; background: currentColor; opacity: 0.6; }
+.cx-ref-go {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem;
+  font-weight: 500; letter-spacing: 0; opacity: 0; transform: translateX(-4px);
+  transition: opacity 300ms ease, transform 300ms var(--ease-soft);
+}
+.cx-verse:hover .cx-ref-go, .cx-verse:focus-visible .cx-ref-go { opacity: 1; transform: none; }
+@media (hover: none) { .cx-ref-go { opacity: 0.8; transform: none; } }
+
+/* Related chapters */
+.cx-related {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem;
+  border-radius: 1.2rem; padding: 1rem 1.1rem 1.1rem;
+  transition: transform 350ms var(--ease-soft), border-color 350ms var(--ease-soft), box-shadow 350ms var(--ease-soft);
+}
+.cx-related-icon {
+  display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 0.75rem;
+  color: var(--cx-a); background: color-mix(in oklab, var(--cx-a) 13%, transparent);
+}
+.cx-related-arrow { position: absolute; right: 1rem; top: 1.3rem; color: var(--cx-a); opacity: 0.5; transition: transform 300ms var(--ease-soft), opacity 300ms ease; }
+.cx-related:hover { transform: translateY(-3px); border-color: color-mix(in oklab, var(--cx-a) 45%, transparent); }
+.cx-related:hover .cx-related-arrow { opacity: 1; transform: translateX(3px); }
+
+/* Previous / next */
+.cx-nav {
+  display: flex; align-items: center; gap: 1rem; border-radius: 1.4rem; padding: 1.3rem 1.4rem;
+  transition: transform 350ms var(--ease-soft), border-color 350ms var(--ease-soft), box-shadow 350ms var(--ease-soft);
+}
+.cx-nav-next { justify-content: flex-end; }
+.cx-nav-next { background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in oklab, var(--cx-a) 9%, transparent), transparent 60%),
+    color-mix(in oklab, var(--raised) 72%, transparent); }
+.cx-nav:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--cx-a) 45%, transparent); }
+.cx-nav-arrow {
+  flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 999px;
+  color: var(--cx-a); border: 1px solid color-mix(in oklab, var(--cx-a) 35%, transparent);
+  background: color-mix(in oklab, var(--cx-a) 8%, transparent);
+  transition: background-color 300ms ease, color 300ms ease;
+}
+.cx-nav:hover .cx-nav-arrow { background: var(--accent); color: var(--accent-ink); }
+
+/* Sections ease in as they scroll into view, where the browser supports scroll-driven animation. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cx-reveal {
+      animation: cx-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+@keyframes cx-rise {
+  from { opacity: 0; translate: 0 22px; }
+  to { opacity: 1; translate: none; }
+}
+[data-theme="midnight"], [data-theme="burgundy"], [data-theme="celestial"], [data-theme="christmas"] {
+  & :is(.cx-card, .cx-verse, .cx-related, .cx-nav) { box-shadow: 0 1px 0 color-mix(in oklab, #fff 6%, transparent) inset, 0 18px 40px -28px color-mix(in oklab, var(--cx-a) 45%, transparent); }
+}
