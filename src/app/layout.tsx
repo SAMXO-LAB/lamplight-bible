@@ -9,6 +9,7 @@ import "@fontsource-variable/literata";
 import "@fontsource-variable/lora";
 import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/inter";
+import "@fontsource/caveat/500.css";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { SiteHeader } from "@/components/layout/SiteHeader";
