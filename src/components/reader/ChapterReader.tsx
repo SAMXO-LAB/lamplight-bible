@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Bookmark, BookmarkCheck, Check, CircleCheck, Copy, FolderPlus, Highlighter, ImageDown, Maximize2, Minimize2,
   NotebookPen, Share2, Sparkles, Type, X, Eraser, Search,
@@ -38,6 +38,8 @@ interface Props {
   topicsByVerse: Record<number, { slug: string; name: string }[]>;
   relatedChapters: { href: string; label: string }[];
   hasGuide: boolean;
+  /** Shown right where the chapter text ends, such as the previous / next chapter links. */
+  endSlot?: ReactNode;
 }
 
 /** Render KJV translator-supplied words ([...]) in italics. */
@@ -310,6 +312,7 @@ export function ChapterReader(p: Props) {
         {verses.length === 0 && <p className="text-muted">This chapter could not be loaded right now.</p>}
       </article>
       {current && <p className="mx-auto mt-8 text-center text-xs text-faint">{current.name} ({current.abbreviation}). {current.copyright}</p>}
+      {p.endSlot}
 
       {/* Your notes in this chapter */}
       {notesByVerse.size > 0 && (

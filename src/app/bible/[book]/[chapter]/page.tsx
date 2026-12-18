@@ -170,12 +170,21 @@ export default async function ChapterPage({ params }: { params: Params }) {
           topicsByVerse={topicsByVerse}
           relatedChapters={relatedOrNearby}
           hasGuide={Boolean(e)}
+          endSlot={
+            // Where the chapter ends: carry straight on to the previous or next one.
+            <div data-chrome className="mx-auto mt-12 max-w-3xl">
+              <div className="cx-orn cx-end" aria-hidden><span /><i>✦</i><span /></div>
+              <p className="mt-3 text-center text-[0.7rem] uppercase tracking-[0.3em] text-muted">End of {label}</p>
+              <ChapterNav prev={prev} next={next} className="mt-7" />
+            </div>
+          }
         />
 
         <p className="mx-auto mt-10 max-w-[62ch] text-center text-xs leading-relaxed text-faint">
           {text?.translation.name} ({text?.translation.abbreviation}). {text?.translation.copyright}
         </p>
         {text?.fumsToken && <Fums token={text.fumsToken} />}
+
 
         {/* Chapter experience */}
         {e && (
@@ -192,28 +201,36 @@ export default async function ChapterPage({ params }: { params: Params }) {
           />
         )}
 
-        {/* Previous / next */}
-        <nav className="mt-24 grid gap-4 border-t border-line pt-10 sm:grid-cols-2" aria-label="Chapter navigation">
-          {prev ? (
-            <Link href={`/bible/${prev.book.slug}/${prev.chapter}`} className="cx-nav group" rel="prev">
-              <span className="cx-nav-arrow" aria-hidden><ArrowLeft className="h-4 w-4 transition group-hover:-translate-x-0.5" /></span>
-              <span className="min-w-0">
-                <span className="block text-[0.7rem] uppercase tracking-[0.22em] text-muted">Previous</span>
-                <span className="mt-1 block truncate font-display text-[1.9rem] leading-tight text-ink">{chapterLabel(prev.book, prev.chapter)}</span>
-              </span>
-            </Link>
-          ) : <span className="hidden sm:block" />}
-          {next && (
-            <Link href={`/bible/${next.book.slug}/${next.chapter}`} className="cx-nav cx-nav-next group" rel="next">
-              <span className="min-w-0 text-right">
-                <span className="block text-[0.7rem] uppercase tracking-[0.22em] text-muted">Next</span>
-                <span className="mt-1 block truncate font-display text-[1.9rem] leading-tight text-ink">{chapterLabel(next.book, next.chapter)}</span>
-              </span>
-              <span className="cx-nav-arrow" aria-hidden><ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
-            </Link>
-          )}
-        </nav>
+        {e && <ChapterNav prev={prev} next={next} className="mt-20 border-t border-line pt-10" ariaLabel="Chapter navigation, end of page" />}
       </div>
     </>
+  );
+}
+
+type Adjacent = ReturnType<typeof adjacentChapter>;
+
+/** Previous / next chapter cards. */
+function ChapterNav({ prev, next, className = "", ariaLabel = "Chapter navigation" }: { prev: Adjacent; next: Adjacent; className?: string; ariaLabel?: string }) {
+  return (
+    <nav className={`grid grid-cols-2 gap-3 sm:gap-4 ${className}`} aria-label={ariaLabel}>
+      {prev ? (
+        <Link href={`/bible/${prev.book.slug}/${prev.chapter}`} className="cx-nav group" rel="prev">
+          <span className="cx-nav-arrow" aria-hidden><ArrowLeft className="h-4 w-4 transition group-hover:-translate-x-0.5" /></span>
+          <span className="min-w-0">
+            <span className="block text-[0.7rem] uppercase tracking-[0.22em] text-muted">Previous</span>
+            <span className="mt-1 block font-display text-[1.45rem] leading-tight text-ink sm:truncate sm:text-[1.9rem]">{chapterLabel(prev.book, prev.chapter)}</span>
+          </span>
+        </Link>
+      ) : <span />}
+      {next && (
+        <Link href={`/bible/${next.book.slug}/${next.chapter}`} className="cx-nav cx-nav-next group" rel="next">
+          <span className="min-w-0 text-right">
+            <span className="block text-[0.7rem] uppercase tracking-[0.22em] text-muted">Next</span>
+            <span className="mt-1 block font-display text-[1.45rem] leading-tight text-ink sm:truncate sm:text-[1.9rem]">{chapterLabel(next.book, next.chapter)}</span>
+          </span>
+          <span className="cx-nav-arrow" aria-hidden><ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+        </Link>
+      )}
+    </nav>
   );
 }
