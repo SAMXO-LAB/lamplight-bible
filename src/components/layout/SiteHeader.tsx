@@ -41,7 +41,7 @@ export function SiteHeader() {
       <div aria-hidden className="xmas-only pointer-events-none absolute inset-x-0 bottom-0"><span className="xmas-wire" /><span className="xmas-lights" /></div>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-5 md:h-[72px] md:px-8">
         {/* Phones stack the artwork over the name like a crest; wider screens set them side by side. */}
-        <Link href="/" className="group/logo flex shrink-0 flex-col items-center gap-0.5 text-ink sm:flex-row sm:gap-3" aria-label="Bible Gallery home">
+        <Link href="/" className="group/logo flex shrink-0 flex-col items-center gap-0.5 text-ink sm:flex-row sm:gap-3" aria-label="Bible Comet home">
           <BrandMark priority className="h-[22px] min-[380px]:h-6 sm:h-10 transition-transform duration-500 group-hover/logo:scale-105" />
           <Wordmark className="whitespace-nowrap text-[0.98rem] leading-none min-[380px]:text-[1.05rem] sm:text-[1.45rem]" />
         </Link>

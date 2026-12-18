@@ -117,7 +117,7 @@ export function ChapterGuide({ label, abbreviation, events, characters, themes, 
       )}
 
       <p className="mx-auto mt-12 max-w-2xl text-center text-xs leading-relaxed text-faint">
-        Chapter guide: editorial draft written for Bible Gallery{draft ? ", awaiting pastoral review" : ""}. Guides summarise the chapter and are not Scripture.
+        Chapter guide: editorial draft written for Bible Comet{draft ? ", awaiting pastoral review" : ""}. Guides summarise the chapter and are not Scripture.
       </p>
     </section>
   );

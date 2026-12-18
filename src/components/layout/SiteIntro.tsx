@@ -63,7 +63,7 @@ export function SiteIntro() {
               <span className="si-title-inner">
                 <BrandMark large className="si-title-mark" />
                 <span className="si-title-name">
-                  Bible <i>Gallery</i>
+                  Bible <i>Comet</i>
                 </span>
                 <span className="si-rule" />
                 <span className="si-title-tag">Not just reading the Bible.<br />Experiencing every chapter.</span>

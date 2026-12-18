@@ -1,7 +1,7 @@
 /**
  * Supabase project for accounts and reading-history sync.
  * The URL and publishable key are public by design (they ship to every browser, and
- * row level security protects the data), so they default to Bible Gallery's project and
+ * row level security protects the data), so they default to Bible Comet's project and
  * the site works on Vercel with no environment variables. Set the env vars to point elsewhere.
  */
 const DEFAULT_URL = "https://lrlnicmzquycjcspkzux.supabase.co";

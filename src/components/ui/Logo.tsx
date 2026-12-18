@@ -11,7 +11,7 @@ const ART = {
 } as const;
 
 /**
- * Bible Gallery mark: the Last Supper relief, in gold or silver to suit the theme.
+ * Bible Comet mark: the Last Supper relief, in gold or silver to suit the theme.
  * Size it by height (for example `h-9`); the width follows the artwork.
  */
 export function BrandMark({ className = "h-8", priority = false, large = false }: { className?: string; priority?: boolean; large?: boolean }) {
@@ -40,7 +40,7 @@ export function BrandMark({ className = "h-8", priority = false, large = false }
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`font-display font-semibold tracking-tight ${className}`}>
-      Bible <span className="brand-gallery italic">Gallery</span>
+      Bible <span className="brand-comet italic">Comet</span>
     </span>
   );
 }
