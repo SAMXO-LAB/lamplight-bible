@@ -15,6 +15,8 @@ export interface Verse {
   text: string;
   /** Starts a new paragraph. */
   paragraph?: boolean;
+  /** Words of Jesus (red letter): true for the whole verse, or [start, end) character ranges into `text`. */
+  jesus?: true | [number, number][];
 }
 
 export interface ChapterText {

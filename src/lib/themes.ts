@@ -61,6 +61,10 @@ export interface ReaderPrefs {
   dropCap: boolean;
   /** "default" is the site's main text (KJV, or NKJV once licensed); the others are public-domain modern translations. */
   translation: TranslationChoice;
+  /** Words of Jesus in red, where the translation marks them (KJV, WEB). */
+  redLetter: boolean;
+  /** Key verses set in gold. */
+  keyVerses: boolean;
 }
 
 export type TranslationChoice = "default" | "bsb" | "web";
@@ -81,6 +85,8 @@ export const DEFAULT_READER: ReaderPrefs = {
   paragraphs: true,
   dropCap: true,
   translation: "default",
+  redLetter: true,
+  keyVerses: true,
 };
 
 export const HIGHLIGHT_COLORS = [

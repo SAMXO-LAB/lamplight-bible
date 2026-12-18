@@ -38,7 +38,7 @@ export const WEB_INFO: TranslationInfo = {
 export const LOCAL_TRANSLATIONS = { kjv: KJV_INFO, bsb: BSB_INFO, web: WEB_INFO } as const;
 export type LocalCode = keyof typeof LOCAL_TRANSLATIONS;
 
-type RawBook = { id: string; chapters: { n: number; t: string; p?: 1 }[][] };
+type RawBook = { id: string; chapters: { n: number; t: string; p?: 1; j?: 1 | [number, number][] }[][] };
 const cache = new Map<string, Promise<RawBook>>();
 
 function loadBook(bookId: string, code: LocalCode = "kjv"): Promise<RawBook> {
@@ -57,7 +57,7 @@ export async function getLocalChapter(code: LocalCode, bookId: string, chapter: 
   const book = await loadBook(bookId, code);
   const raw = book.chapters[chapter - 1];
   if (!raw) return null;
-  return { translation: LOCAL_TRANSLATIONS[code], bookId, chapter, verses: raw.map((v) => ({ n: v.n, text: v.t, paragraph: v.p === 1 })) };
+  return { translation: LOCAL_TRANSLATIONS[code], bookId, chapter, verses: raw.map((v) => ({ n: v.n, text: v.t, paragraph: v.p === 1, ...(v.j ? { jesus: v.j === 1 ? (true as const) : v.j } : {}) })) };
 }
 
 export class KjvProvider implements ScriptureProvider {

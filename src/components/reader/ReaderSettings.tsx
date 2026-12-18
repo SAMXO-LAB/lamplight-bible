@@ -92,6 +92,19 @@ export function ReaderSettings() {
         </div>
       </Row>
 
+      <Row label="Coloured verses">
+        <div className="flex flex-col gap-2 text-sm text-muted">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={r.redLetter ?? true} onChange={(e) => actions.setReader({ redLetter: e.target.checked })} className="accent-[var(--accent)]" />
+            <span>Words of Jesus in <span className="wj font-medium">red</span> <span className="text-faint">(KJV, WEB)</span></span>
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={r.keyVerses ?? true} onChange={(e) => actions.setReader({ keyVerses: e.target.checked })} className="accent-[var(--accent)]" />
+            <span>Key verses in <span className="key-verse font-medium">gold</span></span>
+          </label>
+        </div>
+      </Row>
+
       <div className="flex items-center justify-between border-t border-line pt-4">
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={r.dropCap} onChange={(e) => actions.setReader({ dropCap: e.target.checked })} className="accent-[var(--accent)]" /> Illuminated first letter
