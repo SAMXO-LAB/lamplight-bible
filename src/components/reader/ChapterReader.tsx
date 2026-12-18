@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Bookmark, BookmarkCheck, Check, CircleCheck, Copy, FolderPlus, Highlighter, ImageDown, Maximize2, Minimize2,
-  NotebookPen, Share2, Sparkles, Type, X, Eraser, Search,
+  NotebookPen, Paintbrush, Share2, Sparkles, Type, X, Eraser, Search,
 } from "lucide-react";
 import { actions, useLibrary } from "@/lib/library/store";
-import { ALT_TRANSLATIONS, HIGHLIGHT_COLORS, READER_FONTS, type TranslationChoice } from "@/lib/themes";
+import { ALT_TRANSLATIONS, HIGHLIGHT_COLORS, READER_FONTS, THEMES, type TranslationChoice } from "@/lib/themes";
+import { ArtLayer } from "./art/ArtLayer";
 import { verseKey } from "@/lib/library/types";
 import { Popover } from "@/components/ui/Popover";
 import { Sheet } from "@/components/ui/Sheet";
@@ -99,6 +100,12 @@ export function ChapterReader(p: Props) {
   const [sheet, setSheet] = useState<null | "note" | "collection" | "related">(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [focus, setFocus] = useState(false);
+  const [drawing, setDrawing] = useState(false);
+  const articleRef = useRef<HTMLElement>(null);
+  const theme = useLibrary((s) => s.theme);
+  const darkTheme = THEMES.find((t) => t.id === theme)?.dark ?? false;
+  const closeDrawing = useCallback(() => setDrawing(false), []);
+  const artSaveFailed = useCallback(() => toast("This browser is out of space, so the latest drawing was not saved"), [toast]);
   const keyVerses = useMemo(() => keyVersesOf(p.bookId, p.chapter), [p.bookId, p.chapter]);
   const redLetter = reader.redLetter ?? true;
   const showKey = reader.keyVerses ?? true;
@@ -236,6 +243,10 @@ export function ChapterReader(p: Props) {
             className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5" aria-label={chapterBookmark ? "Remove chapter bookmark" : "Bookmark this chapter"} aria-pressed={Boolean(chapterBookmark)}>
             {chapterBookmark ? <BookmarkCheck className="h-[18px] w-[18px] text-accent" strokeWidth={1.6} /> : <Bookmark className="h-[18px] w-[18px]" strokeWidth={1.6} />}
           </button>
+          <button type="button" onClick={() => { setSelected([]); setDrawing((d) => !d); }}
+            className={`grid h-9 w-9 place-items-center rounded-full hover:bg-ink/5 ${drawing ? "bg-accent text-accent-ink hover:bg-accent" : "text-ink/80"}`} aria-label={drawing ? "Stop drawing" : "Draw, paint and write on this chapter"} aria-pressed={drawing} title="Draw and paint">
+            <Paintbrush className="h-[18px] w-[18px]" strokeWidth={1.6} />
+          </button>
           <Popover label="Reading settings" trigger={() => <span className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5"><Type className="h-[18px] w-[18px]" strokeWidth={1.6} /></span>}>
             {() => <ReaderSettings />}
           </Popover>
@@ -264,7 +275,8 @@ export function ChapterReader(p: Props) {
       {altFailed && <p className="mx-auto mb-6 text-center text-sm text-muted">That translation could not be loaded, so the {p.abbreviation} is shown.</p>}
 
       {/* Scripture */}
-      <article className={`scripture mx-auto transition-opacity duration-300 ${loadingAlt ? "opacity-40" : "opacity-100"}`} aria-busy={loadingAlt} style={style} aria-label={`${p.chapterLabel} text`} data-hl={reader.highlightStyle}>
+      <div className="relative">
+      <article ref={articleRef} className={`scripture mx-auto transition-opacity duration-300 ${loadingAlt ? "opacity-40" : "opacity-100"}`} aria-busy={loadingAlt} style={style} aria-label={`${p.chapterLabel} text`} data-hl={reader.highlightStyle}>
         {paragraphs.map((para, pi) => (
           <p key={pi} className={`${reader.paragraphs ? "mb-[0.9em] indent-0" : "mb-[0.35em]"} ${pi === 0 && reader.dropCap ? "dropcap" : ""}`}>
             {para.map((v) => {
@@ -311,6 +323,8 @@ export function ChapterReader(p: Props) {
         ))}
         {verses.length === 0 && <p className="text-muted">This chapter could not be loaded right now.</p>}
       </article>
+      <ArtLayer key={`${p.bookId}.${p.chapter}.${choice}`} storageKey={`${p.bookId}.${p.chapter}.${choice}`} articleRef={articleRef} active={drawing} onClose={closeDrawing} theme={theme} dark={darkTheme} onSaveFailed={artSaveFailed} />
+      </div>
       {current && <p className="mx-auto mt-8 text-center text-xs text-faint">{current.name} ({current.abbreviation}). {current.copyright}</p>}
       {p.endSlot}
 
