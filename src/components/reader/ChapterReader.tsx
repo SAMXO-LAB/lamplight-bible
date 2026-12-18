@@ -17,11 +17,14 @@ import { CollectionPicker } from "@/components/verse/CollectionPicker";
 import { shareOrCopy } from "@/components/verse/VerseActions";
 import { ReaderSettings } from "./ReaderSettings";
 import { copyText } from "@/lib/clipboard";
+import { keyVersesOf } from "@/lib/scripture/keyVerses";
 
 export interface ReaderVerse {
   n: number;
   text: string;
   paragraph?: boolean;
+  /** Words of Jesus: the whole verse, or [start, end) ranges into `text`. */
+  jesus?: true | [number, number][];
 }
 
 interface Props {
@@ -44,6 +47,30 @@ function renderText(text: string) {
   return parts.map((p, i) => (p.startsWith("[") ? <em key={i} className="supplied">{p.slice(1, -1)}</em> : <Fragment key={i}>{p}</Fragment>));
 }
 const plain = (t: string) => t.replace(/[[\]]/g, "");
+
+/** Verse text with the words of Jesus in red. Range edges never split a [supplied word]. */
+function renderVerse(v: ReaderVerse, redLetter: boolean) {
+  const { text, jesus } = v;
+  if (!redLetter || !jesus) return renderText(text);
+  if (jesus === true) return <span className="wj">{renderText(text)}</span>;
+  const out: React.ReactNode[] = [];
+  let i = 0;
+  for (const [a0, b0] of jesus) {
+    let a = Math.max(a0, i);
+    let b = Math.min(b0, text.length);
+    if (text.lastIndexOf("[", a - 1) > text.lastIndexOf("]", a - 1)) a = text.lastIndexOf("[", a - 1);
+    if (text.lastIndexOf("[", b - 1) > text.lastIndexOf("]", b - 1)) {
+      const c = text.indexOf("]", b);
+      if (c >= 0) b = c + 1;
+    }
+    if (b <= a) continue;
+    if (a > i) out.push(<Fragment key={`t${i}`}>{renderText(text.slice(i, a))}</Fragment>);
+    out.push(<span key={`j${a}`} className="wj">{renderText(text.slice(a, b))}</span>);
+    i = b;
+  }
+  if (i < text.length) out.push(<Fragment key={`t${i}`}>{renderText(text.slice(i))}</Fragment>);
+  return out;
+}
 
 function rangeLabel(ns: number[]) {
   const s = [...ns].sort((a, b) => a - b);
@@ -70,6 +97,9 @@ export function ChapterReader(p: Props) {
   const [sheet, setSheet] = useState<null | "note" | "collection" | "related">(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [focus, setFocus] = useState(false);
+  const keyVerses = useMemo(() => keyVersesOf(p.bookId, p.chapter), [p.bookId, p.chapter]);
+  const redLetter = reader.redLetter ?? true;
+  const showKey = reader.keyVerses ?? true;
 
   // Other translations are fetched on demand; the page itself is rendered with the main text.
   const choice: TranslationChoice = reader.translation ?? "default";
@@ -240,6 +270,7 @@ export function ChapterReader(p: Props) {
               const isSel = selected.includes(v.n);
               const vn = notesByVerse.get(v.n);
               const vb = bookmarkFor(v.n);
+              const isKey = showKey && keyVerses.has(v.n);
               return (
                 <Fragment key={v.n}>
                   <span
@@ -248,7 +279,7 @@ export function ChapterReader(p: Props) {
                     tabIndex={0}
                     data-selected={isSel}
                     aria-pressed={isSel}
-                    aria-label={`Verse ${v.n}`}
+                    aria-label={`Verse ${v.n}${isKey ? ", key verse" : ""}`}
                     onClick={(e) => toggleVerse(v.n, e.shiftKey)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -256,11 +287,12 @@ export function ChapterReader(p: Props) {
                         toggleVerse(v.n, e.shiftKey);
                       }
                     }}
-                    className={`verse scroll-mt-40 focus-visible:outline-none ${hl ? `hl-${reader.highlightStyle}` : ""}`}
+                    className={`verse scroll-mt-40 focus-visible:outline-none ${isKey ? "key-verse" : ""} ${hl ? `hl-${reader.highlightStyle}` : ""}`}
                     style={hl ? ({ "--hl": hl } as React.CSSProperties) : undefined}
                   >
                     {reader.verseNumbers && !(pi === 0 && v.n === para[0].n && reader.dropCap) && <sup className="vnum" aria-hidden>{v.n}</sup>}
-                    {renderText(v.text)}
+                    {isKey && <span className="key-mark" aria-hidden>✦</span>}
+                    {renderVerse(v, redLetter)}
                     {(vn || vb) && (
                       <span className="ml-1 inline-flex translate-y-[-0.15em] gap-0.5 align-middle text-accent" aria-label={`${vn ? "Has a note" : ""} ${vb ? "Bookmarked" : ""}`}>
                         {vb && <Bookmark className="h-3 w-3 fill-current" />}

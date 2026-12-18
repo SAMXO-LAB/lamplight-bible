@@ -361,6 +361,15 @@ body {
   color: var(--accent);
 }
 
+/* Coloured verses: the words of Jesus in red (red-letter editions) and key verses in gold.
+   Both colours keep at least 4.5:1 contrast on every theme's page colour. */
+html { --wj: #a3202c; --key: #83570f; }
+html:is([data-theme="midnight"], [data-theme="christmas"], [data-theme="burgundy"], [data-theme="celestial"]) { --wj: #ff9b9b; --key: #e8c477; }
+.wj { color: var(--wj); }
+.key-verse { color: var(--key); font-weight: 500; background: linear-gradient(transparent 6%, color-mix(in oklab, var(--key) 11%, transparent) 6%, color-mix(in oklab, var(--key) 11%, transparent) 94%, transparent 94%); }
+.key-verse .wj { color: var(--wj); }
+.key-mark { display: inline-block; margin: 0 0.22em 0 0.05em; font-size: 0.62em; line-height: 1; vertical-align: 0.5em; color: var(--key); }
+
 .verse {
   border-radius: 3px;
   transition: background-color 250ms ease, box-shadow 250ms ease;
