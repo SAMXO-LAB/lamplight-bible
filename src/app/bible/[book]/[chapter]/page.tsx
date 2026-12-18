@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Feather, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SceneArt } from "@/components/art/SceneArt";
 import { ArtStatusBadge } from "@/components/art/ArtStatusBadge";
 import { ChapterReader } from "@/components/reader/ChapterReader";
 import { ChapterJump } from "@/components/reader/ChapterJump";
 import { Fums } from "@/components/reader/Fums";
+import { ChapterGuide } from "@/components/reader/ChapterGuide";
 import { adjacentChapter, chapterLabel, getBook } from "@/lib/bible/books";
 import { parseRef } from "@/lib/bible/refs";
 import { parseChapterId } from "@/lib/chapters";
@@ -134,7 +135,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
             <>
               <p className="font-serif text-xl leading-relaxed text-ink/85 md:text-[1.4rem]">{e.overview}</p>
               <div className="mt-5 flex flex-wrap gap-2">
-                {e.themes.map((t) => <span key={t} className="rounded-full bg-ink/5 px-3 py-1 text-xs text-ink">{t}</span>)}
+                {e.themes.map((t) => <span key={t} className="cx-theme cx-theme-sm">{t}</span>)}
               </div>
             </>
           ) : (
@@ -178,74 +179,37 @@ export default async function ChapterPage({ params }: { params: Params }) {
 
         {/* Chapter experience */}
         {e && (
-          <section data-chrome className="mx-auto mt-24 max-w-5xl" aria-labelledby="experience">
-            <div className="mb-10 flex items-center gap-4">
-              <h2 id="experience" className="display text-4xl text-ink">The chapter experience</h2>
-              <span className="h-px flex-1 bg-line" />
-            </div>
-            <div className="grid gap-10 md:grid-cols-3">
-              <div>
-                <p className="eyebrow mb-4 flex items-center gap-2"><Sparkles className="h-3.5 w-3.5" /> Main events</p>
-                <ol className="space-y-3">
-                  {e.events.map((ev, i) => (
-                    <li key={i} className="flex gap-3 font-serif text-lg text-ink/90"><span className="font-display text-accent">{i + 1}</span>{ev}</li>
-                  ))}
-                </ol>
-              </div>
-              <div>
-                <p className="eyebrow mb-4 flex items-center gap-2"><Users className="h-3.5 w-3.5" /> Characters</p>
-                <ul className="flex flex-wrap gap-2">
-                  {e.characters.map((c) => <li key={c} className="rounded-full border border-line px-3 py-1.5 text-sm text-ink">{c}</li>)}
-                </ul>
-                <p className="eyebrow mb-4 mt-8">Themes</p>
-                <ul className="flex flex-wrap gap-2">
-                  {e.themes.map((c) => <li key={c} className="rounded-full bg-ink/5 px-3 py-1.5 text-sm text-ink">{c}</li>)}
-                </ul>
-              </div>
-              <div className="rounded-3xl bg-ink p-7 text-bg">
-                <p className="text-[0.7rem] uppercase tracking-[0.25em] opacity-60 flex items-center gap-2"><Feather className="h-3.5 w-3.5" /> Reflection</p>
-                <p className="mt-4 font-serif text-xl italic leading-relaxed">{e.reflection}</p>
-              </div>
-            </div>
-
-            {keyVerses.length > 0 && (
-              <div className="mt-16">
-                <p className="eyebrow mb-6">Key verses</p>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {keyVerses.map((v) => (
-                    <a key={v.n} href={`#v${v.n}`} className="group rounded-2xl border border-line p-6 transition hover:bg-surface">
-                      <p className="font-serif text-lg leading-relaxed text-ink">{v.text.replace(/[[\]]/g, "")}</p>
-                      <p className="mt-3 text-sm text-muted">{label}:{v.n} · {text?.translation.abbreviation}</p>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {related.length > 0 && (
-              <div className="mt-16">
-                <p className="eyebrow mb-4">Related chapters</p>
-                <div className="flex flex-wrap gap-2">
-                  {related.map((r) => <Link key={r.href} href={r.href} className="rounded-full border border-line px-4 py-2 text-sm text-ink transition hover:bg-ink/5">{r.label}</Link>)}
-                </div>
-              </div>
-            )}
-            <p className="mt-10 text-xs text-faint">Chapter guide: editorial draft written for Bible Gallery{exp.contentStatus === "draft" ? ", awaiting pastoral review" : ""}. Guides summarise the chapter and are not Scripture.</p>
-          </section>
+          <ChapterGuide
+            label={label}
+            abbreviation={text?.translation.abbreviation ?? ""}
+            events={e.events}
+            characters={e.characters}
+            themes={e.themes}
+            reflection={e.reflection}
+            keyVerses={keyVerses}
+            related={related}
+            draft={exp.contentStatus === "draft"}
+          />
         )}
 
         {/* Previous / next */}
         <nav className="mt-24 grid gap-4 border-t border-line pt-10 sm:grid-cols-2" aria-label="Chapter navigation">
           {prev ? (
-            <Link href={`/bible/${prev.book.slug}/${prev.chapter}`} className="group rounded-2xl border border-line p-6 transition hover:bg-surface" rel="prev">
-              <span className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted"><ArrowLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-1" /> Previous</span>
-              <span className="mt-2 block font-display text-3xl text-ink">{chapterLabel(prev.book, prev.chapter)}</span>
+            <Link href={`/bible/${prev.book.slug}/${prev.chapter}`} className="cx-nav group" rel="prev">
+              <span className="cx-nav-arrow" aria-hidden><ArrowLeft className="h-4 w-4 transition group-hover:-translate-x-0.5" /></span>
+              <span className="min-w-0">
+                <span className="block text-[0.7rem] uppercase tracking-[0.22em] text-muted">Previous</span>
+                <span className="mt-1 block truncate font-display text-[1.9rem] leading-tight text-ink">{chapterLabel(prev.book, prev.chapter)}</span>
+              </span>
             </Link>
-          ) : <span />}
+          ) : <span className="hidden sm:block" />}
           {next && (
-            <Link href={`/bible/${next.book.slug}/${next.chapter}`} className="group rounded-2xl border border-line p-6 text-right transition hover:bg-surface" rel="next">
-              <span className="flex items-center justify-end gap-2 text-xs uppercase tracking-[0.2em] text-muted">Next <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" /></span>
-              <span className="mt-2 block font-display text-3xl text-ink">{chapterLabel(next.book, next.chapter)}</span>
+            <Link href={`/bible/${next.book.slug}/${next.chapter}`} className="cx-nav cx-nav-next group" rel="next">
+              <span className="min-w-0 text-right">
+                <span className="block text-[0.7rem] uppercase tracking-[0.22em] text-muted">Next</span>
+                <span className="mt-1 block truncate font-display text-[1.9rem] leading-tight text-ink">{chapterLabel(next.book, next.chapter)}</span>
+              </span>
+              <span className="cx-nav-arrow" aria-hidden><ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
             </Link>
           )}
         </nav>
