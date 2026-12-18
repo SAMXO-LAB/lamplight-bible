@@ -818,8 +818,8 @@ html[data-intro="done"] .site-intro { display: none; }
 
 /* ───────────────── Chapter guide (the chapter experience) ─────────────────
    Every colour comes from the theme's tokens, so each theme gets its own version. */
-.cx, .cx-theme-sm, .cx-nav { --cx-a: var(--accent); }
-[data-theme="christmas"] :is(.cx, .cx-theme-sm, .cx-nav) { --cx-a: #ff8a95; }
+.cx, .cx-theme-sm, .cx-nav, .cx-end { --cx-a: var(--accent); }
+[data-theme="christmas"] :is(.cx, .cx-theme-sm, .cx-nav, .cx-end) { --cx-a: #ff8a95; }
 .cx-kicker {
   font-family: var(--font-sans);
   font-size: 0.68rem;
@@ -989,4 +989,8 @@ html[data-intro="done"] .site-intro { display: none; }
 }
 [data-theme="midnight"], [data-theme="burgundy"], [data-theme="celestial"], [data-theme="christmas"] {
   & :is(.cx-card, .cx-verse, .cx-related, .cx-nav) { box-shadow: 0 1px 0 color-mix(in oklab, #fff 6%, transparent) inset, 0 18px 40px -28px color-mix(in oklab, var(--cx-a) 45%, transparent); }
+}
+@media (max-width: 639px) {
+  .cx-nav { padding: 1rem 1.1rem; border-radius: 1.2rem; }
+  .cx-nav-arrow { display: none; }
 }
