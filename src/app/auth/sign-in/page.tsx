@@ -92,7 +92,7 @@ function SignInForm() {
 
 export default function SignInPage() {
   return (
-    <AuthShell title="Welcome to Bible Gallery" subtitle="Sign in or create a free account to keep your reading history. You never need an account to read.">
+    <AuthShell title="Welcome to Bible Comet" subtitle="Sign in or create a free account to keep your reading history. You never need an account to read.">
       <Suspense><SignInForm /></Suspense>
     </AuthShell>
   );

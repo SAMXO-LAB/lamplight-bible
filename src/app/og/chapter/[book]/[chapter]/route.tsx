@@ -22,7 +22,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ book: string; 
         </div>
         <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", display: "flex", background: "linear-gradient(90deg, rgba(10,8,14,0.78) 0%, rgba(10,8,14,0.45) 55%, rgba(10,8,14,0.05) 100%)" }} />
         <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: "64px 72px", color: "#fbf3e2", width: "100%" }}>
-          <div style={{ fontSize: 22, letterSpacing: 6, textTransform: "uppercase", opacity: 0.8 }}>{`Bible Gallery · ${x.book.name}`}</div>
+          <div style={{ fontSize: 22, letterSpacing: 6, textTransform: "uppercase", opacity: 0.8 }}>{`Bible Comet · ${x.book.name}`}</div>
           <div style={{ fontSize: 104, fontWeight: 600, lineHeight: 1, marginTop: 18 }}>{title}</div>
           {subtitle && <div style={{ fontSize: 44, fontStyle: "italic", fontWeight: 500, marginTop: 14, opacity: 0.9, maxWidth: 900 }}>{subtitle}</div>}
         </div>

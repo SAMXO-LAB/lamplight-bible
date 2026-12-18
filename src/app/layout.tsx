@@ -24,9 +24,9 @@ import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Bible Gallery · Experience every chapter of the Bible", template: "%s · Bible Gallery" },
+  title: { default: "Bible Comet · Experience every chapter of the Bible", template: "%s · Bible Comet" },
   description: "A peaceful, beautifully designed Bible: read all 66 books, explore illustrated chapters and stories, and keep your own highlights, notes and reading journey.",
-  openGraph: { type: "website", siteName: "Bible Gallery", locale: "en" },
+  openGraph: { type: "website", siteName: "Bible Comet", locale: "en" },
   twitter: { card: "summary_large_image" },
 };
 

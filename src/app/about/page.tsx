@@ -6,7 +6,7 @@ import { storyCoverage } from "@/content/storyboards";
 
 export const metadata: Metadata = {
   title: "About & licensing",
-  description: "How Bible Gallery sources Scripture, what is complete, and what is still being made.",
+  description: "How Bible Comet sources Scripture, what is complete, and what is still being made.",
 };
 
 function Row({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -26,10 +26,10 @@ export default function AboutPage() {
 
   return (
     <article className="mx-auto max-w-3xl px-5 pb-10 pt-12 md:pt-16">
-      <p className="eyebrow">About Bible Gallery</p>
+      <p className="eyebrow">About Bible Comet</p>
       <h1 className="display mt-3 text-5xl text-ink md:text-6xl">Not just reading the Bible. Experiencing every chapter.</h1>
       <p className="mt-6 font-serif text-xl leading-relaxed text-ink/85">
-        Bible Gallery is a quiet, beautiful place to read Scripture: a careful reader, a guide to every chapter, and room to highlight, note and remember.
+        Bible Comet is a quiet, beautiful place to read Scripture: a careful reader, a guide to every chapter, and room to highlight, note and remember.
         This page says plainly where the words come from and what is still unfinished.
       </p>
 
@@ -37,7 +37,7 @@ export default function AboutPage() {
         <h2 className="display text-3xl text-ink">Scripture text and licensing</h2>
         <div className="mt-5 space-y-4 font-serif text-lg leading-relaxed text-ink/85">
           <p>
-            Bible Gallery never generates, paraphrases or rewrites Bible verses. Every verse on the site is fetched, word for word, from a scripture source,
+            Bible Comet never generates, paraphrases or rewrites Bible verses. Every verse on the site is fetched, word for word, from a scripture source,
             and the translation in use is named wherever text appears.
           </p>
           <p>
@@ -56,7 +56,7 @@ export default function AboutPage() {
       <section id="audio" className="mt-16 scroll-mt-28">
         <h2 className="display text-3xl text-ink">Audio</h2>
         <p className="mt-5 font-serif text-lg leading-relaxed text-ink/85">
-          Audio Bible recordings are copyrighted separately from the text. Bible Gallery does not play audio yet, because no licensed recording is connected.
+          Audio Bible recordings are copyrighted separately from the text. Bible Comet does not play audio yet, because no licensed recording is connected.
           Rather than offer a button that does nothing, the listen feature will appear once an authorised recording is available.
         </p>
       </section>
