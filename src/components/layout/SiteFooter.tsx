@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandMark, Wordmark } from "@/components/ui/Logo";
+import { DEVELOPER_URL } from "@/lib/site";
 
 export function SiteFooter({ copyright }: { copyright: string }) {
   return (
@@ -31,8 +32,15 @@ export function SiteFooter({ copyright }: { copyright: string }) {
         ))}
       </div>
       <div className="mx-auto mt-14 flex max-w-7xl flex-wrap items-center justify-between gap-3 border-t border-line px-5 pt-6 text-sm text-muted md:px-8">
-        <p>© {new Date().getFullYear()} Bible Comet</p>
-        <p className="font-display text-lg italic text-ink">Developed by <span className="brand-comet not-italic font-semibold">Sam</span></p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <p>© {new Date().getFullYear()} Bible Comet</p>
+          <Link href="/privacy" className="transition hover:text-ink">Privacy Policy</Link>
+          <Link href="/terms" className="transition hover:text-ink">Terms of Use</Link>
+        </div>
+        <p className="font-display text-lg italic text-ink">
+          Developed by{" "}
+          <a href={DEVELOPER_URL} target="_blank" rel="noopener noreferrer" aria-label="Sam on Instagram (opens in a new tab)" className="not-italic underline decoration-[#d19a40]/40 decoration-1 underline-offset-4 transition hover:decoration-[#d19a40]"><span className="brand-comet font-semibold">Sam</span></a>
+        </p>
       </div>
     </footer>
   );
