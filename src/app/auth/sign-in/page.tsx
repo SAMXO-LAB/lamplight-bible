@@ -86,6 +86,10 @@ function SignInForm() {
         </button>
         {mode === "in" && <Link href="/auth/reset" className="text-muted hover:text-ink">Forgot password?</Link>}
       </div>
+      <p className="text-center text-xs leading-relaxed text-faint">
+        By continuing you agree to our <Link href="/terms" className="underline underline-offset-2 hover:text-ink">Terms of Use</Link> and{" "}
+        <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">Privacy Policy</Link>.
+      </p>
     </div>
   );
 }

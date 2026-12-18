@@ -19,5 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...TOPICS.map((t) => u(`/explore/themes/${t.slug}`, 0.5)),
     ...CURATED_COLLECTIONS.map((c) => u(`/explore/collections/${c.slug}`, 0.5)),
     ...PLANS.map((p) => u(`/plans/${p.id}`, 0.4)),
+    u("/privacy", 0.3),
+    u("/terms", 0.3),
   ];
 }

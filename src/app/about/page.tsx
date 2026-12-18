@@ -87,6 +87,10 @@ export default function AboutPage() {
           You can read without an account. Highlights, notes, bookmarks, collections and reading progress are kept on your device.
           If you sign in, they are synced to your private account so they follow you across devices, and only you can read them.
         </p>
+        <p className="mt-4 text-sm text-muted">
+          Read the full <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">Privacy Policy</Link> and{" "}
+          <Link href="/terms" className="underline underline-offset-4 hover:text-ink">Terms of Use</Link>.
+        </p>
       </section>
     </article>
   );

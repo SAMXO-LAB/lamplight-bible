@@ -1054,3 +1054,9 @@ html[data-drawing] nav[aria-label="Mobile"] { display: none; }
   .art-swatch { width: 1.45rem; height: 1.45rem; }
   .art-sep { display: none; }
 }
+
+/* Privacy / Terms pages */
+.legal-body ul { list-style: none; padding: 0; display: grid; gap: .7rem; }
+.legal-body li { position: relative; padding-left: 1.4rem; }
+.legal-body li::before { content: "✦"; position: absolute; left: 0; top: .1em; font-size: .7em; color: var(--accent); }
+.legal-body strong { color: var(--ink); font-weight: 600; }
