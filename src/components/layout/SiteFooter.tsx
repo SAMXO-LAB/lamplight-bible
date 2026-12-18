@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandMark, Wordmark } from "@/components/ui/Logo";
+import { DEVELOPER_URL } from "@/lib/site";
 
 export function SiteFooter({ copyright }: { copyright: string }) {
   return (
@@ -36,7 +37,10 @@ export function SiteFooter({ copyright }: { copyright: string }) {
           <Link href="/privacy" className="transition hover:text-ink">Privacy Policy</Link>
           <Link href="/terms" className="transition hover:text-ink">Terms of Use</Link>
         </div>
-        <p className="font-display text-lg italic text-ink">Developed by <span className="brand-comet not-italic font-semibold">Sam</span></p>
+        <p className="font-display text-lg italic text-ink">
+          Developed by{" "}
+          <a href={DEVELOPER_URL} target="_blank" rel="noopener noreferrer" aria-label="Sam on Instagram (opens in a new tab)" className="not-italic underline decoration-[#d19a40]/40 decoration-1 underline-offset-4 transition hover:decoration-[#d19a40]"><span className="brand-comet font-semibold">Sam</span></a>
+        </p>
       </div>
     </footer>
   );
