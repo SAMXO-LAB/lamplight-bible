@@ -34,14 +34,27 @@ export const viewport: Viewport = {
   themeColor: "#0b0b0c",
 };
 
+/** Page colour per theme, painted before the stylesheet arrives so the first frame is never a white flash. */
+const THEME_BG: Record<string, string> = {
+  midnight: "#0b0b0c", christmas: "#0c3526", burgundy: "#2a0f14", celestial: "#0c1330",
+  heavenly: "#f8f3ea", parchment: "#efe2c6", olive: "#e9ead9", ocean: "#e6ebef", rosewater: "#f7ede9", minimal: "#ffffff", vintage: "#e8dcc3",
+};
+const DARK_THEMES = ["midnight", "christmas", "burgundy", "celestial"];
+
+const firstPaintCss = Object.entries(THEME_BG)
+  .map(([id, bg]) => `:where(html[data-theme="${id}"]){background-color:${bg}}`)
+  .join("");
+
 // Applies the saved theme before first paint to avoid a flash of the default theme.
-const themeInit = `try{var s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");if(s&&s.theme&&s.prefsUpdatedAt)document.documentElement.dataset.theme=s.theme;if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle;if(localStorage.getItem("bg:notice-off"))document.documentElement.setAttribute("data-notice-off","")}catch(e){}try{if(sessionStorage.getItem("bg:intro")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.intro="done"}catch(e){}`;
+const themeInit = `try{var d=document.documentElement,B=${JSON.stringify(THEME_BG)},D=${JSON.stringify(DARK_THEMES)},s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");if(s&&s.theme&&s.prefsUpdatedAt&&B[s.theme]){d.dataset.theme=s.theme;if(D.indexOf(s.theme)<0){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light"}}if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle;if(localStorage.getItem("bg:notice-off"))document.documentElement.setAttribute("data-notice-off","")}catch(e){}try{if(sessionStorage.getItem("bg:intro")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.intro="done"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const scripture = getScripture().info;
   return (
     <html lang="en" data-theme="midnight" suppressHydrationWarning>
       <head>
+        <meta name="color-scheme" content="dark" />
+        <style dangerouslySetInnerHTML={{ __html: firstPaintCss }} />
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
       <body>
