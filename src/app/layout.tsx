@@ -28,6 +28,8 @@ export const metadata: Metadata = {
   description: "A peaceful, beautifully designed Bible: read all 66 books, explore illustrated chapters and stories, and keep your own highlights, notes and reading journey.",
   openGraph: { type: "website", siteName: "Bible Comet", locale: "en" },
   twitter: { card: "summary_large_image" },
+  // Google Search Console ownership check (needed for Google sign-in branding verification).
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = {
