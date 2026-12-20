@@ -1,19 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f6d98f"/><stop offset=".5" stop-color="#e0aa4c"/><stop offset="1" stop-color="#b07a2c"/>
-    </linearGradient>
-    <radialGradient id="glow" cx=".5" cy=".36" r=".5">
-      <stop offset="0" stop-color="#d19a40" stop-opacity=".45"/><stop offset="1" stop-color="#d19a40" stop-opacity="0"/>
+    <radialGradient id="bg" cx=".5" cy=".38" r=".75">
+      <stop offset="0" stop-color="#3a2a14"/><stop offset=".55" stop-color="#17110b"/><stop offset="1" stop-color="#0b0b0c"/>
     </radialGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffe7a8" stop-opacity=".95"/><stop offset=".35" stop-color="#f2c66b" stop-opacity=".45"/><stop offset="1" stop-color="#d19a40" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c58a2e"/><stop offset=".35" stop-color="#ffe29a"/><stop offset=".55" stop-color="#f3c262"/><stop offset="1" stop-color="#b8792a"/>
+    </linearGradient>
+    <linearGradient id="goldv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe7a6"/><stop offset=".5" stop-color="#eab456"/><stop offset="1" stop-color="#c2842e"/>
+    </linearGradient>
+    <linearGradient id="pageL" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#e9d6ae"/><stop offset=".25" stop-color="#fbf1dc"/><stop offset="1" stop-color="#fffaf0"/>
+    </linearGradient>
+    <linearGradient id="pageR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9d6ae"/><stop offset=".25" stop-color="#fbf1dc"/><stop offset="1" stop-color="#fffaf0"/>
+    </linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a2b2b"/><stop offset="1" stop-color="#4e1414"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+    <radialGradient id="pagelight" cx=".5" cy="0" r=".8"><stop offset="0" stop-color="#ffd27a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".55"/></filter>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#0b0b0c"/>
-  <rect width="64" height="64" rx="14" fill="url(#glow)"/>
+  <clipPath id="rr"><rect width="512" height="512" rx="110"/></clipPath><g clip-path="url(#rr)"><rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="168" r="150" fill="url(#halo)"/>
   <!-- cross -->
-  <rect x="28.5" y="7" width="7" height="34" rx="1.6" fill="url(#g)"/>
-  <rect x="19" y="15" width="26" height="6.5" rx="1.6" fill="url(#g)"/>
-  <!-- open book -->
-  <path d="M32 45.5 C26 41.5 17 40.5 9 42 V55 C17 53.5 26 54.5 32 58.5 Z" fill="url(#g)"/>
-  <path d="M32 45.5 C38 41.5 47 40.5 55 42 V55 C47 53.5 38 54.5 32 58.5 Z" fill="url(#g)"/>
-  <path d="M32 45.5 V58.5" stroke="#0b0b0c" stroke-width="1.6"/>
-</svg>
+  <g filter="url(#shadow)">
+    <rect x="228" y="58" width="56" height="244" rx="22" fill="url(#gold)"/>
+    <rect x="238" y="70" width="11" height="220" rx="5.5" fill="#fff6d6" opacity=".5"/>
+    <rect x="160" y="118" width="192" height="54" rx="22" fill="url(#goldv)"/>
+    <rect x="174" y="125" width="164" height="9" rx="4.5" fill="#fff6d6" opacity=".55"/>
+  </g>
+  <!-- book -->
+  <g filter="url(#shadow)">
+    <path d="M44 330 Q150 300 256 342 Q362 300 468 330 L468 452 Q362 424 256 462 Q150 424 44 452 Z" fill="url(#cover)"/>
+    <path d="M54 326 Q158 296 250 340 L250 452 Q158 418 54 446 Z" fill="#e6d3a8"/>
+    <path d="M458 326 Q354 296 262 340 L262 452 Q354 418 458 446 Z" fill="#e6d3a8"/>
+    <path d="M58 321 Q159 291 250 335 L250 449 Q159 414 58 441 Z" fill="#f3e6c6"/>
+    <path d="M454 321 Q353 291 262 335 L262 449 Q353 414 454 441 Z" fill="#f3e6c6"/>
+    <path d="M62 316 Q160 286 250 330 L250 446 Q160 410 62 436 Z" fill="url(#pageL)"/>
+    <path d="M450 316 Q352 286 262 330 L262 446 Q352 410 450 436 Z" fill="url(#pageR)"/>
+    <!-- page edges -->
+    <path d="M62 436 Q160 410 250 446 L250 452 Q160 418 60 444 Z" fill="#d9c08e"/>
+    <path d="M450 436 Q352 410 262 446 L262 452 Q352 418 452 444 Z" fill="#d9c08e"/>
+    <!-- text lines -->
+    <g stroke="#c9ad7a" stroke-width="5" stroke-linecap="round" opacity=".7" fill="none">
+      <path d="M92 340 Q150 324 220 346"/><path d="M92 362 Q150 346 220 368"/><path d="M92 384 Q150 368 220 390"/><path d="M92 406 Q140 392 190 408"/>
+      <path d="M292 346 Q362 324 420 340"/><path d="M292 368 Q362 346 420 362"/><path d="M292 390 Q362 368 420 384"/><path d="M322 408 Q372 392 420 406"/>
+    </g>
+    <path d="M62 316 Q160 286 250 330 L262 330 Q352 286 450 316 L450 436 Q352 410 262 446 L250 446 Q160 410 62 436 Z" fill="url(#pagelight)"/>
+    <!-- spine -->
+    <path d="M250 330 Q256 336 262 330 L262 452 Q256 458 250 452 Z" fill="#b99a62"/>
+    <!-- ribbon -->
+    <path d="M300 440 L300 486 L312 474 L324 486 L324 436 Z" fill="#c0392b"/>
+  </g>
+</g></svg>
