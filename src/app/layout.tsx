@@ -21,6 +21,8 @@ import { Snowfall } from "@/components/ui/Snowfall";
 import { TranslationNotice } from "@/components/layout/TranslationNotice";
 import { getScripture } from "@/lib/scripture";
 import { SITE_URL } from "@/lib/site";
+import { APP_BG, DARK_THEMES, THEME_BG } from "@/lib/theme-colors";
+import { PwaSupport } from "@/components/pwa/PwaSupport";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -28,27 +30,25 @@ export const metadata: Metadata = {
   description: "A peaceful, beautifully designed Bible: read all 66 books, explore illustrated chapters and stories, and keep your own highlights, notes and reading journey.",
   openGraph: { type: "website", siteName: "Bible Comet", locale: "en" },
   twitter: { card: "summary_large_image" },
+  applicationName: "Bible Comet",
+  // iPhone and iPad "Add to Home Screen": open full screen with the Bible Comet name.
+  appleWebApp: { capable: true, title: "Bible Comet", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
   // Google Search Console ownership check (needed for Google sign-in branding verification).
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0c",
+  themeColor: APP_BG,
+  viewportFit: "cover",
 };
-
-/** Page colour per theme, painted before the stylesheet arrives so the first frame is never a white flash. */
-const THEME_BG: Record<string, string> = {
-  midnight: "#0b0b0c", christmas: "#0c3526", burgundy: "#2a0f14", celestial: "#0c1330",
-  heavenly: "#f8f3ea", parchment: "#efe2c6", olive: "#e9ead9", ocean: "#e6ebef", rosewater: "#f7ede9", minimal: "#ffffff", vintage: "#e8dcc3",
-};
-const DARK_THEMES = ["midnight", "christmas", "burgundy", "celestial"];
 
 const firstPaintCss = Object.entries(THEME_BG)
   .map(([id, bg]) => `:where(html[data-theme="${id}"]){background-color:${bg}}`)
   .join("");
 
 // Applies the saved theme before first paint to avoid a flash of the default theme.
-const themeInit = `try{var d=document.documentElement,B=${JSON.stringify(THEME_BG)},D=${JSON.stringify(DARK_THEMES)},s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");if(s&&s.theme&&s.prefsUpdatedAt&&B[s.theme]){d.dataset.theme=s.theme;if(D.indexOf(s.theme)<0){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light"}}if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle;if(localStorage.getItem("bg:notice-off"))document.documentElement.setAttribute("data-notice-off","")}catch(e){}try{if(sessionStorage.getItem("bg:intro")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.intro="done"}catch(e){}`;
+const themeInit = `try{var d=document.documentElement,B=${JSON.stringify(THEME_BG)},D=${JSON.stringify(DARK_THEMES)},s=JSON.parse(localStorage.getItem("lamplight:library:v1")||"null");if(s&&s.theme&&s.prefsUpdatedAt&&B[s.theme]){d.dataset.theme=s.theme;var t=document.querySelector('meta[name="theme-color"]');if(t)t.content=B[s.theme];if(D.indexOf(s.theme)<0){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content="light"}}if(s&&s.reader)document.documentElement.dataset.hl=s.reader.highlightStyle;if(localStorage.getItem("bg:notice-off"))document.documentElement.setAttribute("data-notice-off","")}catch(e){}try{if(sessionStorage.getItem("bg:intro")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.intro="done"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const scripture = getScripture().info;
@@ -71,6 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main id="main">{children}</main>
           <SiteFooter copyright={scripture.copyright} />
           <MobileNav />
+          <PwaSupport />
         </AppProviders>
       </body>
     </html>
