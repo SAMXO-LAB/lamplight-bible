@@ -236,7 +236,7 @@ export function ChapterReader(p: Props) {
   return (
     <div className="relative" style={reader.customBg ? { background: reader.customBg, borderRadius: 24 } : undefined}>
       {/* Toolbar */}
-      <div className="sticky top-16 z-30 -mx-5 mb-10 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-5 py-2.5 backdrop-blur-xl md:top-[72px] md:mx-0 md:rounded-full md:border md:px-3 [html[data-focus=true]_&]:top-0" style={reader.customBg ? { background: `${reader.customBg}dd` } : undefined}>
+      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 -mx-5 mb-10 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-5 py-2.5 backdrop-blur-xl md:top-[calc(72px+env(safe-area-inset-top))] md:mx-0 md:rounded-full md:border md:px-3 [html[data-focus=true]_&]:top-[env(safe-area-inset-top)]" style={reader.customBg ? { background: `${reader.customBg}dd` } : undefined}>
         <p className="truncate pl-1 font-display text-lg text-ink">{p.chapterLabel}</p>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => { const added = actions.toggleBookmark(p.bookId, p.chapter, null); toast(added ? "Chapter bookmarked" : "Bookmark removed"); }}

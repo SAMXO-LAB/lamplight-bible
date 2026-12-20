@@ -13,7 +13,7 @@ export default function StoriesPage() {
         <p className="eyebrow">Bible stories</p>
         <h1 className="display mt-3 text-5xl text-ink md:text-7xl">The great story,<br /><span className="italic text-muted">told in scenes.</span></h1>
       </Reveal>
-      <nav aria-label="Story categories" className="no-scrollbar sticky top-16 z-20 -mx-5 mt-10 flex gap-2 overflow-x-auto bg-bg/80 px-5 py-3 backdrop-blur-xl md:top-[72px]">
+      <nav aria-label="Story categories" className="no-scrollbar sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-5 mt-10 flex gap-2 overflow-x-auto bg-bg/80 px-5 py-3 backdrop-blur-xl md:top-[calc(72px+env(safe-area-inset-top))]">
         {cats.map((c) => <a key={c} href={`#${c.toLowerCase().replace(/\s+/g, "-")}`} className="shrink-0 rounded-full border border-line px-4 py-2 text-sm text-ink hover:bg-ink/5">{c}</a>)}
       </nav>
       {cats.map((c) => (

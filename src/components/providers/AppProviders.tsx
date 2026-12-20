@@ -7,6 +7,7 @@ import { getState, subscribe } from "@/lib/library/store";
 import { initialSync, startLiveSync } from "@/lib/library/sync";
 import { ToastProvider } from "@/components/ui/Toast";
 import { BookOpenerProvider } from "@/components/bible/BookOpener";
+import { THEME_BG } from "@/lib/theme-colors";
 
 type SyncState = "local" | "syncing" | "synced" | "error";
 interface AuthCtx {
@@ -26,6 +27,11 @@ function ThemeController() {
       const root = document.documentElement;
       if (root.dataset.theme !== theme) root.dataset.theme = theme;
       root.dataset.hl = reader.highlightStyle;
+      // Browser and installed-app status bar follow the page colour.
+      const bar = THEME_BG[theme];
+      document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+        if (bar && m.content !== bar) m.content = bar;
+      });
     };
     apply();
     return subscribe(apply);
