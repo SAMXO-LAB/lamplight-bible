@@ -57,6 +57,7 @@ Personal data (highlights, notes, bookmarks, collections, progress, plans, prefe
 
 ## Chapter content and artwork
 
+- **Chapter films.** Every chapter page has a short film (`src/components/film/`): a title card, each storyboard scene as a slow camera shot with its verse on screen and a quiet generated music bed, then the Bible Comet end card leading to the next chapter. To use a real video for a chapter instead, add the MP4 and a poster to `public/videos/` and list it in `src/content/chapter-videos.ts` (Genesis 1 uses the creation film).
 - Guides live in `src/content/chapters/{ot,nt}.ts`, one typed entry per chapter, each with a `status` (`draft`, `reviewed`, `published`). Verse numbers are stored, never verse text.
 - `src/lib/chapters.ts` resolves every chapter to a `ChapterExperience`. Chapters without a guide are marked `missing`, with art `needed`, and get an auto-written illustration brief.
 - `/admin/chapters` shows the status of all 1,189 chapters, filters and CSV export. Users with `profiles.role = 'editor'` or `'admin'` can edit guides and upload artwork to the `illustrations` storage bucket. Database entries override the code.

@@ -514,6 +514,12 @@ html[data-focus="true"] [data-chrome] {
   .film-grain { animation: none; }
 }
 
+/* ── Chapter film (components/film/ChapterFilm.tsx) ── */
+.cf-in { animation: cf-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0s); }
+@keyframes cf-in { from { opacity: 0; filter: blur(8px); transform: translateY(12px); } to { opacity: 1; filter: blur(0); transform: none; } }
+.cf-paused .cf-in, .cf-paused .cartoon, .cf-paused .cartoon * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .cf-in { animation: none; } }
+
 /* ── Homepage wallpaper (HeroWallpaper.tsx) ───────────────────────────
    Only whole layers move or fade (transform/opacity), so the GPU composites them
    without repainting any SVG. */
