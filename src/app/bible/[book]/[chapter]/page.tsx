@@ -164,6 +164,8 @@ export default async function ChapterPage({ params }: { params: Params }) {
               </p>
             </div>
             <ChapterFilm
+              bookId={book.id}
+              chapter={chapter}
               sections={story.panels}
               verses={filmVerses}
               label={label}

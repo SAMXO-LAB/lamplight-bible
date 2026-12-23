@@ -52,7 +52,11 @@ function stage(s: FilmSection): Stage {
 /** Head and shoulders of a character, framed for a close-up. */
 const face = (h: { x: number; y: number }) => ({ x: h.x, y: h.y + 70 });
 
-export function planShots(beats: Beat[], sections: FilmSection[]): Shot[][] {
+/**
+ * `hints` gives the English text of each verse, so a film in another language is cut the same way
+ * (the cues for dialogue and drama are English words).
+ */
+export function planShots(beats: Beat[], sections: FilmSection[], hints?: Map<number, string>): Shot[][] {
   const stages = sections.map(stage);
   const plans: Shot[][] = [];
   let last: Shot["kind"] = "card";
@@ -95,7 +99,7 @@ export function planShots(beats: Beat[], sections: FilmSection[]): Shot[][] {
     };
 
     let kind: Shot["kind"];
-    const text = b.text ?? "";
+    const text = (b.n !== undefined ? hints?.get(b.n) : undefined) ?? b.text ?? "";
     if (b.kind === "caption") kind = b.sec % 2 === 0 ? "sky" : "wide";
     else if (SPEECH.test(text) && st.heads.length && !(last === "close" && st.heads.length < 2)) kind = "close";
     else if (DRAMA.test(text) || (st.dramatic && r() < 0.35)) kind = "low";

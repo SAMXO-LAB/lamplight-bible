@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { Maximize, Mic, MicOff, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Languages, Maximize, Mic, MicOff, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
+import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter } from "./languages";
 import { Narrator } from "./narrator";
 import { FilmScore } from "./score";
 import { camAt, camCss, planShots, type Shot } from "./shots";
@@ -19,6 +20,9 @@ export interface FilmVideo {
 }
 
 interface Props {
+  /** USFM book id and chapter, to load the chapter in other languages. */
+  bookId: string;
+  chapter: number;
   sections: FilmSection[];
   /** Every verse of the chapter; the film tells them all. */
   verses: FilmVerse[];
@@ -36,6 +40,9 @@ type LayerRefs = { wrap?: HTMLDivElement; back?: HTMLDivElement; front?: HTMLDiv
 const GOLD = "bg-[linear-gradient(180deg,#f6dc9a,#d6a64e_60%,#b5822f)] bg-clip-text text-transparent";
 const SOUND_KEY = "bc-film-sound";
 const VOICE_KEY = "bc-film-voice";
+const LANG_KEY = "bc-film-lang";
+/** Shown first on the poster; the rest are a tap away. */
+const QUICK_LANGUAGES = ["en", "te", "hi", "ml"];
 const range = (v: string) => v.replace("-", "–");
 const css = (d: string) => ({ "--d": d }) as React.CSSProperties;
 
@@ -43,7 +50,8 @@ const setOpacity = (el: HTMLElement, v: number) => { el.style.opacity = String(v
 
 /** Split a long verse into subtitle lines of a comfortable length, keeping where each starts. */
 function subtitleLines(text: string) {
-  const parts = text.split(/(?<=[;:.?!])\s+/);
+  // sentence ends in English, Indian scripts (danda ।) and Urdu (۔)
+  const parts = text.split(/(?<=[;:.?!।॥۔؟])\s+/);
   const out: { text: string; at: number }[] = [];
   let at = 0;
   for (const part of parts) {
@@ -71,11 +79,20 @@ export function ChapterFilm(props: Props) {
   return <DrawnFilm {...props} />;
 }
 
-function DrawnFilm({ sections, verses, label, title, next }: Props) {
+function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Props) {
   const reduce = useReducedMotion();
   const n = sections.length;
-  const { beats, total, sectionStarts } = useMemo(() => buildTimeline(sections, verses), [sections, verses]);
-  const plans = useMemo(() => planShots(beats, sections), [beats, sections]);
+  const [lang, setLang] = useState("en");
+  const [localVerses, setLocalVerses] = useState<FilmVerse[] | null>(null);
+  const [langBusy, setLangBusy] = useState(false);
+  const [langMenu, setLangMenu] = useState(false);
+  const [langNote, setLangNote] = useState("");
+  const L = languageOf(lang);
+  const english = lang === "en" || !localVerses;
+  const activeVerses = english ? verses : localVerses;
+  const hints = useMemo(() => new Map(verses.map((v) => [v.n, v.text])), [verses]);
+  const { beats, total, sectionStarts } = useMemo(() => buildTimeline(sections, activeVerses, !english), [sections, activeVerses, english]);
+  const plans = useMemo(() => planShots(beats, sections, english ? undefined : hints), [beats, sections, english, hints]);
   const lines = useMemo(() => beats.map((b) => (b.kind === "verse" && b.text ? subtitleLines(b.text) : null)), [beats]);
 
   const [started, setStarted] = useState(false);
@@ -106,6 +123,8 @@ function DrawnFilm({ sections, verses, label, title, next }: Props) {
   const score = useRef<FilmScore | null>(null);
   const narrator = useRef<Narrator | null>(null);
   const speech = useRef({ beat: -1, done: true, char: -1 });
+  const speechLang = useRef("en");
+  const playRef = useRef<() => void>(() => {});
   const idleTimer = useRef<number | undefined>(undefined);
 
   const register = useCallback<Register>((k, part, el) => {
@@ -118,7 +137,10 @@ function DrawnFilm({ sections, verses, label, title, next }: Props) {
   const narrate = useCallback((b: Beat) => {
     if (!voiceRef.current || !playingRef.current || !Narrator.available()) { speech.current = { beat: b.i, done: true, char: -1 }; return; }
     narrator.current ??= new Narrator();
-    const text = b.kind === "title" ? `${label}.${title ? ` ${title}.` : ""}` : b.kind === "end" ? "" : b.text ?? "";
+    narrator.current.setLang(speechLang.current);
+    const inEnglish = speechLang.current === "en";
+    // in another language only the verses are read: the titles and part explanations are written in English
+    const text = b.kind === "verse" ? b.text ?? "" : !inEnglish ? "" : b.kind === "title" ? `${label}.${title ? ` ${title}.` : ""}` : b.kind === "caption" ? b.text ?? "" : "";
     if (!text) { speech.current = { beat: b.i, done: true, char: -1 }; narrator.current.stop(); return; }
     speech.current = { beat: b.i, done: false, char: -1 };
     narrator.current.say(
@@ -279,6 +301,35 @@ function DrawnFilm({ sections, verses, label, title, next }: Props) {
     else if (playingRef.current) { beatRef.current = -1; t.current = beatAt(beats, t.current).start; apply(); }
   }, [beats, apply]);
 
+  /** Switch the film's language, keeping the viewer in the same part of the chapter. */
+  const chooseLanguage = useCallback(async (code: string) => {
+    setLangMenu(false);
+    const wasPlaying = playingRef.current;
+    if (wasPlaying) pause();
+    const sec = Math.max(0, Math.min(n - 1, beatAt(beats, t.current).sec));
+    const startedAlready = t.current > 0;
+    localStorage.setItem(LANG_KEY, code);
+    const lg = languageOf(code);
+    let vs: FilmVerse[] | null = null;
+    if (code !== "en") {
+      setLangBusy(true);
+      try { vs = await loadChapter(code, bookId, chapter); } catch { vs = null; }
+      setLangBusy(false);
+      if (!vs?.length) { setLangNote(`${lg.english} isn't available for this chapter yet.`); return; }
+    }
+    speechLang.current = lg.speech;
+    narrator.current?.setLang(lg.speech);
+    setLangNote(code !== "en" && Narrator.available() && !Narrator.hasVoice(lg.speech) ? `This device has no ${lg.english} voice, so the film shows ${lg.english} subtitles without narration.` : "");
+    // land at the start of the same part in the new timeline
+    const next = buildTimeline(sections, vs ?? verses, code !== "en");
+    t.current = startedAlready ? next.sectionStarts[sec] : 0;
+    beatRef.current = -1;
+    cut.current.key = -1;
+    setLocalVerses(vs);
+    setLang(code);
+    if (wasPlaying) window.setTimeout(() => playRef.current(), 60);
+  }, [pause, n, beats, bookId, chapter, sections, verses]);
+
   const toggleFull = useCallback(() => {
     const el = root.current;
     if (!el) return;
@@ -299,6 +350,17 @@ function DrawnFilm({ sections, verses, label, title, next }: Props) {
     const target = dir > 0 ? beats[Math.min(beats.length - 1, b.i + 1)] : t.current - b.start > 1.5 ? b : beats[Math.max(0, b.i - 1)];
     seek(target.start + 0.01);
   }, [beats, seek]);
+
+  useEffect(() => { playRef.current = play; }, [play]);
+
+  // Pick up the language chosen last time.
+  useEffect(() => {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (!saved || saved === "en" || !FILM_LANGUAGES.some((l) => l.code === saved)) return;
+    const id = window.setTimeout(() => void chooseLanguage(saved), 0);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const onFs = () => setFull(document.fullscreenElement === root.current);
@@ -395,16 +457,18 @@ function DrawnFilm({ sections, verses, label, title, next }: Props) {
             {beat.kind === "caption" ? (
               /* each part opens like an episode segment: a title that wipes in */
               <div key={`part${sec}`} className="pointer-events-none absolute inset-x-[5cqw] bottom-[clamp(4.2rem,11cqw,7rem)]">
-                <p className="cf-part cf-sub text-[clamp(0.65rem,1.6cqw,1rem)] font-semibold uppercase tracking-[0.3em] text-[#f0d48e]">Part {sec + 1} of {n}</p>
+                <p lang={L.code} className={`cf-part cf-sub text-[clamp(0.65rem,1.6cqw,1rem)] font-semibold text-[#f0d48e] ${english ? "uppercase tracking-[0.3em]" : "tracking-[0.04em]"}`}>
+                  {english ? `Part ${sec + 1} of ${n}` : `${L.part} ${sec + 1} / ${n} · ${range(sections[sec].verses)}`}
+                </p>
                 <div className="cf-part mt-[0.6cqw] h-[3px] w-[clamp(3rem,12cqw,8rem)] bg-[linear-gradient(90deg,#f3d48c,transparent)]" style={{ animationDelay: "0.1s" }} />
-                <p className="cf-part cf-sub mt-[1cqw] max-w-[30ch] font-display text-[clamp(1.4rem,4.4cqw,3.3rem)] font-semibold leading-[1.08]" style={{ animationDelay: "0.18s" }}>
+                <p className={`cf-part cf-sub mt-[1cqw] max-w-[30ch] font-display font-semibold leading-[1.08] ${english ? "text-[clamp(1.4rem,4.4cqw,3.3rem)]" : "text-[clamp(1.05rem,3cqw,2.2rem)] opacity-85"}`} style={{ animationDelay: "0.18s" }} lang="en">
                   {beat.text}
                 </p>
               </div>
             ) : (
               ls && (
                 <div className="pointer-events-none absolute inset-x-[clamp(1rem,7cqw,6rem)] bottom-[clamp(3.6rem,8.5cqw,5.2rem)] text-center">
-                  <p key={`${beat.i}-${line}`} className="cf-in cf-sub mx-auto max-w-[46ch] font-serif text-[clamp(1rem,2.5cqw,1.75rem)] font-medium leading-snug" style={css("0s")}>
+                  <p key={`${beat.i}-${line}`} lang={L.code} dir={L.rtl ? "rtl" : undefined} className="cf-in cf-sub mx-auto max-w-[46ch] font-serif text-[clamp(1rem,2.5cqw,1.75rem)] font-medium leading-snug" style={css("0s")}>
                     {ls[Math.min(line, ls.length - 1)].text}
                   </p>
                 </div>
@@ -428,9 +492,52 @@ function DrawnFilm({ sections, verses, label, title, next }: Props) {
         )}
         {!started && (
           <p className="pointer-events-none absolute inset-x-0 top-[calc(64%+clamp(2.6rem,6cqw,4rem))] px-4 text-center text-[clamp(0.7rem,1.6cqw,0.9rem)] tracking-[0.12em] text-[#f1e6cf]/85">
-            {clock(total)} · the whole chapter, {verses.length} verses · narrated, with music
+            {clock(total)} · the whole chapter, {activeVerses.length} verses · narrated, with music
           </p>
         )}
+        {!started && (
+          <div className="absolute inset-x-0 bottom-[5%] flex flex-wrap items-center justify-center gap-1.5 px-4" aria-label="Film language">
+            {QUICK_LANGUAGES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => void chooseLanguage(c)}
+                aria-pressed={lang === c}
+                className={`rounded-full px-3 py-1 text-[clamp(0.72rem,1.6cqw,0.9rem)] backdrop-blur transition ${lang === c ? "bg-[#f3d48c] font-semibold text-[#1b140a]" : "bg-black/40 text-white hover:bg-black/60"}`}
+              >
+                {languageOf(c).name}
+              </button>
+            ))}
+            <button type="button" onClick={() => setLangMenu(true)} className="rounded-full bg-black/40 px-3 py-1 text-[clamp(0.72rem,1.6cqw,0.9rem)] text-white backdrop-blur hover:bg-black/60">
+              {QUICK_LANGUAGES.includes(lang) ? "More languages" : L.name} ▾
+            </button>
+          </div>
+        )}
+
+        {/* language menu */}
+        {langMenu && (
+          <div data-controls className="absolute inset-0 z-10 grid place-items-center bg-black/55 p-4 backdrop-blur-sm" onClick={(e) => { if (e.target === e.currentTarget) setLangMenu(false); }}>
+            <div role="dialog" aria-label="Choose the film's language" className="w-full max-w-md rounded-2xl bg-[#14110d]/95 p-4 text-white shadow-2xl ring-1 ring-white/10">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#f0d48e]">Watch in</p>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                {FILM_LANGUAGES.map((l) => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    onClick={() => void chooseLanguage(l.code)}
+                    aria-pressed={lang === l.code}
+                    className={`rounded-xl px-3 py-2 text-left transition ${lang === l.code ? "bg-[#f3d48c] text-[#1b140a]" : "bg-white/5 hover:bg-white/12"}`}
+                  >
+                    <span className="block text-base leading-tight" lang={l.code}>{l.name}</span>
+                    <span className="block text-[0.68rem] opacity-70">{l.english}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-[0.68rem] leading-snug text-white/60">Indian languages: {IRV_CREDIT}. Narration uses your device&apos;s voices.</p>
+            </div>
+          </div>
+        )}
+        {langBusy && <p className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs text-white">Loading {L.english === "English" ? "" : L.english}…</p>}
 
         {/* Controls. */}
         <div
@@ -470,6 +577,9 @@ function DrawnFilm({ sections, verses, label, title, next }: Props) {
             <CtlButton label={muted ? "Turn music on" : "Turn music off"} onClick={toggleSound}>
               {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </CtlButton>
+            <button type="button" onClick={() => setLangMenu(true)} aria-label={`Language: ${L.english}. Change language`} title="Language" className="flex h-9 items-center gap-1 rounded-full px-2 text-xs font-semibold hover:bg-white/15">
+              <Languages className="h-4 w-4" /> <span lang={L.code}>{L.code === "en" ? "EN" : L.name}</span>
+            </button>
             <span ref={time} className="ml-1 font-sans text-xs tabular-nums text-white/85">0:00 / {clock(total)}</span>
             <span className="ml-auto hidden truncate text-xs text-white/70 sm:block">
               {sec < 0 ? label : sec >= n ? "Bible Comet" : `Part ${sec + 1} of ${n} · ${sections[sec].caption}`}
@@ -502,6 +612,12 @@ function DrawnFilm({ sections, verses, label, title, next }: Props) {
             );
           })}
         </ol>
+      )}
+      {(langNote || !english) && (
+        <p className="mt-3 text-xs leading-relaxed text-muted">
+          {langNote && <span className="block text-ink/80">{langNote}</span>}
+          {!english && <span className="block">{L.english} text: {IRV_CREDIT}. Part titles are in English.</span>}
+        </p>
       )}
       <p className="sr-only" aria-live="polite">
         {started && beat.kind === "caption" ? `Part ${sec + 1} of ${n}: ${beat.text}` : ""}

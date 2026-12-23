@@ -47,7 +47,8 @@ export function readSeconds(text: string) {
 /** KJV marks words the translators supplied with [brackets]; they are read and shown as plain words. */
 export const cleanVerse = (s: string) => s.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim();
 
-export function buildTimeline(sections: FilmSection[], verses: FilmVerse[]): Timeline {
+/** `silentCaptions`: the part explanations are not narrated (a film in a language they are not written in). */
+export function buildTimeline(sections: FilmSection[], verses: FilmVerse[], silentCaptions = false): Timeline {
   const starts = sections.map((s) => parseInt(s.verses, 10) || 1);
   // every verse belongs to the last section that starts at or before it
   const bySection: FilmVerse[][] = sections.map(() => []);
@@ -63,7 +64,7 @@ export function buildTimeline(sections: FilmSection[], verses: FilmVerse[]): Tim
   const sectionStarts: number[] = [];
   sections.forEach((s, k) => {
     sectionStarts.push(t);
-    push({ kind: "caption", sec: k, text: s.caption, dur: Math.max(4.2, readSeconds(s.caption) + 0.6) });
+    push({ kind: "caption", sec: k, text: s.caption, dur: silentCaptions ? 3.6 : Math.max(4.2, readSeconds(s.caption) + 0.6) });
     for (const v of bySection[k]) {
       const text = cleanVerse(v.text);
       push({ kind: "verse", sec: k, text, n: v.n, dur: readSeconds(text) });

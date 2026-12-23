@@ -9,9 +9,14 @@ const PREFERRED = [
   /Google UK English Male/i, /Daniel/i, /Arthur/i, /Google US English/i, /Samantha/i, /Aria/i, /Guy/i,
 ];
 
-function pickVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices().filter((v) => /^en(-|_|$)/i.test(v.lang));
+function pickVoice(lang: string): SpeechSynthesisVoice | null {
+  const base = lang.split("-")[0].toLowerCase();
+  const all = window.speechSynthesis.getVoices();
+  const voices = all.filter((v) => v.lang.replace("_", "-").toLowerCase().split("-")[0] === base);
   if (!voices.length) return null;
+  // for Indian languages, an Indian voice first
+  const exact = voices.filter((v) => v.lang.replace("_", "-").toLowerCase() === lang.toLowerCase());
+  if (base !== "en" && exact.length) return exact.find((v) => /google|natural|neural/i.test(v.name)) ?? exact[0];
   for (const re of PREFERRED) {
     const v = voices.find((x) => re.test(x.name));
     if (v) return v;
@@ -21,6 +26,7 @@ function pickVoice(): SpeechSynthesisVoice | null {
 
 export class Narrator {
   private voice: SpeechSynthesisVoice | null = null;
+  private lang = "en";
   private token = 0;
   /** True while a line is being read. */
   speaking = false;
@@ -31,9 +37,22 @@ export class Narrator {
 
   constructor() {
     if (!Narrator.available()) return;
-    this.voice = pickVoice();
+    this.voice = pickVoice(this.lang);
     // Chrome loads its voices a moment after the page does.
-    window.speechSynthesis.addEventListener?.("voiceschanged", () => { this.voice = pickVoice(); });
+    window.speechSynthesis.addEventListener?.("voiceschanged", () => { this.voice = pickVoice(this.lang); });
+  }
+
+  /** Read in another language (a BCP 47 tag such as "te-IN"). */
+  setLang(lang: string) {
+    this.lang = lang;
+    if (Narrator.available()) this.voice = pickVoice(lang);
+  }
+
+  /** Whether this device has a voice for the language. */
+  static hasVoice(lang: string) {
+    if (!Narrator.available()) return false;
+    // before the browser has listed its voices, assume it can
+    return window.speechSynthesis.getVoices().length === 0 || pickVoice(lang) !== null;
   }
 
   /** Read a line; onBoundary reports how far through the line the voice is (a character index). */
@@ -44,7 +63,7 @@ export class Narrator {
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     if (this.voice) u.voice = this.voice;
-    u.lang = this.voice?.lang ?? "en-GB";
+    u.lang = this.voice?.lang ?? (this.lang === "en" ? "en-GB" : this.lang);
     u.rate = 0.96;
     u.pitch = 0.95;
     this.speaking = true;
