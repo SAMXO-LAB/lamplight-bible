@@ -144,7 +144,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(event, STATIC));
     return;
   }
-  if (p.startsWith("/api/chapter/") || p === "/api/passages") {
+  // Chapter text in the Indian languages, so a chapter read once can be read offline too.
+  if (p.startsWith("/api/chapter/") || p === "/api/passages" || p.startsWith("/texts/")) {
     event.respondWith(networkFirst(event, DATA));
     return;
   }
