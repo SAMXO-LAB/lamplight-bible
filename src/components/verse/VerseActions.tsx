@@ -19,11 +19,11 @@ export async function shareOrCopy(text: string, url: string, toast: (t: string) 
   toast((await copyText(`${text}\n${url}`)) ? "Link copied to clipboard" : "Could not copy on this device");
 }
 
-export function VerseActions({ refId, reference, text, abbreviation, href, tone = "ink" }: { refId: string; reference: string; text: string; abbreviation: string; href: string; tone?: "ink" | "light" }) {
+export function VerseActions({ refId, reference, text, abbreviation, href, tone = "ink" }: { refId: string; reference: string; text: string; abbreviation: string; href: string; tone?: "ink" | "light" | "quiet" }) {
   const toast = useToast();
   const { saved, toggle } = useSavedVerse(refId);
   const full = `“${text}” — ${reference} (${abbreviation})`;
-  const base = tone === "light" ? "border-white/25 text-white hover:bg-white/10" : "border-line text-ink hover:bg-ink/5";
+  const base = tone === "light" ? "border-white/25 text-white hover:bg-white/10" : tone === "quiet" ? "border-transparent text-muted hover:bg-ink/5 hover:text-ink" : "border-line text-ink hover:bg-ink/5";
   const btn = `inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition ${base}`;
   return (
     <div className="flex flex-wrap items-center gap-2">

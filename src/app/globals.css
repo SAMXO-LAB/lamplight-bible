@@ -260,6 +260,27 @@
   color-scheme: dark;
 }
 
+[data-theme="space"] {
+  --bg: #080614;
+  --surface: #100d22;
+  --raised: #181430;
+  --ink: #f0ecff;
+  --muted: #b5aed0;
+  --faint: #8a83aa;
+  --accent: #b3a1ff;
+  --accent-ink: #120c2b;
+  --line: color-mix(in oklab, #c9bcff 15%, transparent);
+  --mark: rgba(179, 161, 255, 0.3);
+  --texture: radial-gradient(60% 50% at 88% 4%, rgba(122, 75, 224, 0.26), transparent 70%), radial-gradient(55% 45% at 4% 78%, rgba(47, 143, 214, 0.14), transparent 70%), radial-gradient(45% 40% at 96% 96%, rgba(214, 90, 168, 0.13), transparent 70%);
+  --sky-a: #241a52;
+  --sky-b: #080614;
+  --hill-a: #2a2058;
+  --hill-b: #1b1540;
+  --hill-c: #0f0b26;
+  --glow: #d9c8ff;
+  color-scheme: dark;
+}
+
 /* ───────────────────────── Base ───────────────────────── */
 
 html {
@@ -364,7 +385,7 @@ body {
 /* Coloured verses: the words of Jesus in red (red-letter editions) and key verses in gold.
    Both colours keep at least 4.5:1 contrast on every theme's page colour. */
 html { --wj: #a3202c; --key: #83570f; }
-html:is([data-theme="midnight"], [data-theme="christmas"], [data-theme="burgundy"], [data-theme="celestial"]) { --wj: #ff9b9b; --key: #e8c477; }
+html:is([data-theme="midnight"], [data-theme="christmas"], [data-theme="burgundy"], [data-theme="celestial"], [data-theme="space"]) { --wj: #ff9b9b; --key: #e8c477; }
 .wj { color: var(--wj); }
 .key-verse { color: var(--key); font-weight: 500; background: linear-gradient(transparent 6%, color-mix(in oklab, var(--key) 11%, transparent) 6%, color-mix(in oklab, var(--key) 11%, transparent) 94%, transparent 94%); }
 .key-verse .wj { color: var(--wj); }
@@ -388,7 +409,7 @@ html:is([data-theme="midnight"], [data-theme="christmas"], [data-theme="burgundy
   --hl-mix: color-mix(in oklab, var(--hl) var(--hl-alpha, 80%), transparent);
   background: linear-gradient(transparent 8%, var(--hl-mix) 8%, var(--hl-mix) 92%, transparent 92%);
 }
-[data-theme="midnight"], [data-theme="burgundy"], [data-theme="celestial"], [data-theme="christmas"] {
+[data-theme="midnight"], [data-theme="burgundy"], [data-theme="celestial"], [data-theme="christmas"], [data-theme="space"] {
   --hl-alpha: 30%;
 }
 .hl-underline {
@@ -409,12 +430,6 @@ html:is([data-theme="midnight"], [data-theme="christmas"], [data-theme="burgundy
   scrollbar-width: none;
 }
 
-/* Ambient drift for hero light motes */
-@keyframes drift {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  15% { opacity: 1; }
-  100% { transform: translate3d(var(--dx, 20px), -120px, 0); opacity: 0; }
-}
 @keyframes slow-pan {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
@@ -491,7 +506,17 @@ html[data-focus="true"] [data-chrome] {
 @keyframes c-wind { from { transform: translateX(-200px); opacity: 0; } 30% { opacity: 1; } to { transform: translateX(500px); opacity: 0; } }
 @keyframes c-wavecrest { 50% { transform: translateX(14px); } }
 @keyframes c-quake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 2px); } 75% { transform: translate(3px, -2px); } }
-.cartoon-still *, .cartoon-still { animation-play-state: paused !important; }
+/* Still scenes carry no animation at all, only its first moment. A paused animation keeps a graphics
+   layer for every moving part, and a page of still scenes adds up to hundreds of them on a phone. */
+.cartoon-still *, .cartoon-still { animation: none !important; }
+.cartoon-still :is(.c-flash, .c-rise, .c-wind, .c-mote) { opacity: 0; }
+.cartoon-still .c-beam { opacity: 0.55; }
+.cartoon-still .c-shafts { opacity: 0.7; }
+.cartoon-still .c-pulse { opacity: 0.75; }
+.cartoon-still .c-twinkle { opacity: 0.25; }
+.cartoon-still :is(.c-swing-f, .c-swing-b) { transform: rotate(-14deg); }
+.cartoon-still :is(.c-wave-f, .c-wave-b) { transform: rotate(-8deg); }
+.cartoon-still .c-sway { transform: rotate(-1.4deg); }
 @media (prefers-reduced-motion: reduce) {
   .cartoon * { animation: none !important; }
 }
@@ -514,6 +539,27 @@ html[data-focus="true"] [data-chrome] {
   .film-grain { animation: none; }
 }
 
+/* ── Chapter film (components/film/ChapterFilm.tsx) ── */
+/* Characters blink now and then. */
+.cartoon .c-blink { transform-box: fill-box; transform-origin: center; animation: c-blink 5.2s ease-in-out infinite; }
+@keyframes c-blink { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(0.08); } }
+/* Anime focus lines that burst on a dramatic cut. */
+.cf-focus { animation: cf-focus 0.18s steps(2) infinite; }
+@keyframes cf-focus { 50% { transform: rotate(2.5deg) scale(1.03); } }
+.cf-sub { text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 6px rgba(0,0,0,0.9), 0 2px 10px rgba(0,0,0,0.8); }
+.cf-part { animation: cf-part 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes cf-part { from { opacity: 0; transform: translateX(-40px); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+.cf-in { animation: cf-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0s); }
+@keyframes cf-in { from { opacity: 0; filter: blur(8px); transform: translateY(12px); } to { opacity: 1; filter: blur(0); transform: none; } }
+.cf-paused .cf-in, .cf-paused .cartoon, .cf-paused .cartoon * { animation-play-state: paused !important; }
+/* Phones: the same grain and subtitles without blending or blurring over the moving picture. */
+@media (max-width: 640px), (pointer: coarse) {
+  .film-grain { mix-blend-mode: normal; opacity: 0.05; }
+  .cf-in { animation-name: cf-in-plain; }
+}
+@keyframes cf-in-plain { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cf-in { animation: none; } }
+
 /* ── Homepage wallpaper (HeroWallpaper.tsx) ───────────────────────────
    Only whole layers move or fade (transform/opacity), so the GPU composites them
    without repainting any SVG. */
@@ -524,6 +570,28 @@ html[data-focus="true"] [data-chrome] {
 .hero-wallpaper .hw-clouds { animation: hw-clouds 36s ease-in-out infinite alternate; will-change: transform; }
 .hero-wallpaper .hw-birds { animation: hw-birds 42s linear 2s infinite; will-change: transform; transform: translateX(-200px); }
 .hero-wallpaper .hw-shooting { animation: hw-shooting 12s ease-in 4s infinite; opacity: 0; will-change: transform, opacity; }
+/* Space Universe theme (SpaceWallpaper.tsx): photographs sized by the picture they sit in. */
+.sp-scene { container-type: size; }
+.sp-photo { position: absolute; background: center / 100% 100% no-repeat; }
+.sp-galaxy {
+  right: 5cqw; top: 9cqh; width: min(19cqw, 38cqh); aspect-ratio: 1300 / 741; opacity: 0.7;
+  background-image: url("/space/galaxy.webp"); transform: rotate(-24deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 98%); mask-image: radial-gradient(closest-side, #000 35%, transparent 98%);
+}
+.sp-saturn { right: 16cqw; top: 41cqh; width: min(22cqw, 48cqh); aspect-ratio: 1640 / 670; background-image: url("/space/saturn.webp"); rotate: -14deg; animation: sp-float 18s ease-in-out infinite alternate; will-change: transform; }
+.sp-earth { right: 9cqw; bottom: 17cqh; width: min(2.3cqw, 4.6cqh); aspect-ratio: 1; background-image: url("/space/earth.webp"); }
+@container (max-aspect-ratio: 1) {
+  .sp-galaxy { right: -4cqw; top: 10cqh; width: 52cqw; }
+  .sp-saturn { right: 20cqw; top: 29cqh; width: 54cqw; }
+  .sp-earth { right: auto; left: 15cqw; bottom: auto; top: 21cqh; width: 5.5cqw; }
+}
+/* the sign-in panel: nearly square, with its text in the lower half */
+@container (min-aspect-ratio: 0.65) and (max-aspect-ratio: 1) {
+  .sp-galaxy { top: 5cqh; width: 46cqw; }
+  .sp-saturn { top: 25cqh; width: 48cqw; }
+  .sp-earth { top: 15cqh; width: 5cqw; }
+}
+@keyframes sp-float { from { transform: translateY(-1.5%); } to { transform: translateY(1.5%); } }
 @keyframes hw-pulse { from { opacity: 0.55; } to { opacity: 1; } }
 @keyframes hw-twinkle { from { opacity: 0.25; } to { opacity: 1; } }
 @keyframes hw-clouds { from { transform: translateX(-2.5%); } to { transform: translateX(2.5%); } }
@@ -550,8 +618,8 @@ a:hover .brand-comet { animation: shine 1.6s ease-in-out; }
 a:hover .brand-mark { filter: drop-shadow(0 0 10px rgba(255, 205, 110, 0.55)) brightness(1.08); }
 /* Logo metal by theme: silver for the cool and monochrome themes, gold for the warm ones. */
 .brand-silver { display: none; }
-:is([data-theme="midnight"], [data-theme="ocean"], [data-theme="minimal"]) .brand-gold { display: none; }
-:is([data-theme="midnight"], [data-theme="ocean"], [data-theme="minimal"]) .brand-silver { display: block; }
+:is([data-theme="midnight"], [data-theme="ocean"], [data-theme="minimal"], [data-theme="space"]) .brand-gold { display: none; }
+:is([data-theme="midnight"], [data-theme="ocean"], [data-theme="minimal"], [data-theme="space"]) .brand-silver { display: block; }
 a:hover .brand-silver { filter: drop-shadow(0 0 10px rgba(225, 232, 245, 0.6)) brightness(1.08); }
 @keyframes shine { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
 
@@ -575,16 +643,14 @@ a:hover .brand-silver { filter: drop-shadow(0 0 10px rgba(225, 232, 245, 0.6)) b
 }
 @keyframes btn-shine { 0% { transform: translateX(-120%); } 35%, 100% { transform: translateX(120%); } }
 
-/* Gallery frames floating in the hero */
-@keyframes frame-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-.frame-float { animation: frame-float 7s ease-in-out infinite; }
-
 @media (prefers-reduced-motion: reduce) {
-  .hero-wallpaper *, .brand-comet, .text-gold-shine, .btn-shine::after, .frame-float { animation: none !important; }
+  .hero-wallpaper *, .brand-comet, .text-gold-shine, .btn-shine::after { animation: none !important; }
 }
 
 /* Page entrance and card sheen */
-.page-in { animation: page-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* "backwards", not "both": an animation that stays applied keeps the whole page on one huge
+   layer and traps full-screen elements inside it. */
+.page-in { animation: page-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
 .sheen::before {
   content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
@@ -618,8 +684,9 @@ a:hover .brand-silver { filter: drop-shadow(0 0 10px rgba(225, 232, 245, 0.6)) b
 [data-offscreen] *, [data-offscreen]::before, [data-offscreen]::after { animation-play-state: paused !important; }
 
 /* ── Christmas theme extras: falling snow, header lights, the star ──────────── */
-.xmas-only { display: none; }
-[data-theme="christmas"] .xmas-only { display: block; }
+.xmas-only, .space-only { display: none; }
+[data-theme="christmas"] .xmas-only, [data-theme="space"] .space-only { display: block; }
+[data-theme="space"] .space-hide { display: none; }
 .snowfall { position: fixed; inset: 0; z-index: 35; pointer-events: none; overflow: hidden; }
 .snowfall i {
   position: absolute; left: 0; right: 0; top: -320px; height: calc(100% + 320px);
@@ -640,9 +707,9 @@ a:hover .brand-silver { filter: drop-shadow(0 0 10px rgba(225, 232, 245, 0.6)) b
 .xmas-stars i { position: absolute; inset: 0; background: url("/textures/xmas-stars-a.svg"); opacity: 0.75; }
 .xmas-stars i + i { background: url("/textures/xmas-stars-b.svg"); background-position: 130px 90px; animation: star-twinkle 3.6s ease-in-out infinite alternate; will-change: opacity; }
 @keyframes star-twinkle { from { opacity: 0.15; } to { opacity: 0.9; } }
-[data-theme="christmas"] body { background-color: transparent; }
+:is([data-theme="christmas"], [data-theme="space"]) body { background-color: transparent; }
 [data-theme="christmas"] .xmas-hide { display: none; }
-[data-theme="christmas"] .hero-cta-xmas { background-image: linear-gradient(90deg, #e8344a, #c81e34); color: #fff; box-shadow: 0 10px 40px -10px rgba(232, 52, 74, 0.8); }
+[data-theme="christmas"] .hero-cta { background-image: linear-gradient(90deg, #e8344a, #c81e34); color: #fff; box-shadow: 0 10px 40px -10px rgba(232, 52, 74, 0.8); }
 
 .xmas-lights { position: absolute; left: 0; right: 0; bottom: -7px; height: 14px; pointer-events: none; }
 .xmas-lights::before, .xmas-lights::after {
@@ -667,6 +734,8 @@ a:hover .brand-silver { filter: drop-shadow(0 0 10px rgba(225, 232, 245, 0.6)) b
 }
 
 html[data-notice-off] .translation-notice { display: none; }
+/* the homepage opens straight onto the picture; the footer there still names the translation */
+body:has(.home-hero) .translation-notice { display: none; }
 
 /* Popovers opened from the header sit on the theme's own surface, so they use the theme's
    text colours, not the light text the header wears over the homepage art. */
@@ -712,7 +781,7 @@ html[data-book-opening] { overflow: hidden; }
   display: grid; place-items: center; overflow: hidden;
   background: radial-gradient(120% 90% at 50% 42%, color-mix(in oklab, var(--bg) 88%, var(--accent) 12%), var(--bg) 70%);
   animation: si-out 0.5s cubic-bezier(0.4, 0, 0.2, 1) 3.05s forwards;
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: transparent;
 }
 html[data-intro="done"] .site-intro { display: none; }
 .site-intro.si-skip { animation: si-out 0.36s ease forwards; }
@@ -812,11 +881,6 @@ html[data-intro="done"] .site-intro { display: none; }
     radial-gradient(120% 80% at 20% 10%, rgba(214, 162, 74, 0.33), transparent 55%),
     radial-gradient(90% 70% at 85% 80%, rgba(214, 162, 74, 0.25), transparent 60%),
     repeating-radial-gradient(circle at 30% 40%, #2c1113 0 6px, #3d1f17 6px 7px);
-}
-
-.si-hint {
-  position: absolute; bottom: calc(1.6rem + env(safe-area-inset-bottom)); font-size: 0.7rem; letter-spacing: 0.24em; text-transform: uppercase;
-  color: var(--faint); opacity: 0; animation: si-fade 0.6s ease 1.2s forwards;
 }
 
 /* ───────────────── Chapter guide (the chapter experience) ─────────────────
@@ -990,7 +1054,7 @@ html[data-intro="done"] .site-intro { display: none; }
   from { opacity: 0; translate: 0 22px; }
   to { opacity: 1; translate: none; }
 }
-[data-theme="midnight"], [data-theme="burgundy"], [data-theme="celestial"], [data-theme="christmas"] {
+[data-theme="midnight"], [data-theme="burgundy"], [data-theme="celestial"], [data-theme="christmas"], [data-theme="space"] {
   & :is(.cx-card, .cx-verse, .cx-related, .cx-nav) { box-shadow: 0 1px 0 color-mix(in oklab, #fff 6%, transparent) inset, 0 18px 40px -28px color-mix(in oklab, var(--cx-a) 45%, transparent); }
 }
 @media (max-width: 639px) {

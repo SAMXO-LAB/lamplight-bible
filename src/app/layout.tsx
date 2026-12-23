@@ -31,6 +31,16 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "Bible Comet", locale: "en" },
   twitter: { card: "summary_large_image" },
   applicationName: "Bible Comet",
+  // Fixed addresses in /public, without a changing ?hash: Google Search asks for a favicon URL
+  // that stays the same, and lists the 192px one first because it wants more than 48px.
+  icons: {
+    icon: [
+      { url: "/icon.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+    ],
+    apple: { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
+  },
   // iPhone and iPad "Add to Home Screen": open full screen with the Bible Comet name.
   appleWebApp: { capable: true, title: "Bible Comet", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },

@@ -1,6 +1,6 @@
 export type ThemeId =
   | "parchment" | "heavenly" | "midnight" | "olive" | "burgundy"
-  | "ocean" | "rosewater" | "minimal" | "vintage" | "celestial" | "christmas";
+  | "ocean" | "rosewater" | "minimal" | "vintage" | "celestial" | "christmas" | "space";
 
 export interface ThemeDef {
   id: ThemeId;
@@ -12,6 +12,7 @@ export interface ThemeDef {
 
 export const THEMES: ThemeDef[] = [
   { id: "midnight", name: "Midnight Scripture", mood: "Deep black, white type, gold", swatch: ["#0b0b0c", "#ece7dd", "#c9a75a"], dark: true },
+  { id: "space", name: "Space Universe", mood: "Deep space, nebula violet, starlight", swatch: ["#080614", "#f0ecff", "#b3a1ff"], dark: true },
   { id: "christmas", name: "Christmas", mood: "Pine green, holly red, starlight", swatch: ["#0c3526", "#fffaf3", "#d9283e"], dark: true },
   { id: "heavenly", name: "Heavenly Light", mood: "Warm cream, soft gold, peaceful", swatch: ["#f8f3ea", "#2b2219", "#946a22"], dark: false },
   { id: "parchment", name: "Parchment Classic", mood: "Vintage parchment, dark brown ink", swatch: ["#efe2c6", "#3b2614", "#8c4a1c"], dark: false },
@@ -65,6 +66,10 @@ export interface ReaderPrefs {
   redLetter: boolean;
   /** Key verses set in gold. */
   keyVerses: boolean;
+  /** Language to read in: "en", or an Indian language code ("te", "hi", "ml"…) for the Indian Revised Version. */
+  language?: string;
+  /** With an Indian language, show the English under each verse. */
+  parallel?: boolean;
 }
 
 export type TranslationChoice = "default" | "bsb" | "web";

@@ -16,7 +16,8 @@ import { getChapterText } from "@/lib/scripture";
 import { TOPICS } from "@/content/curated";
 import { getChapterStory } from "@/content/storyboards";
 import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
-import { StoryPlayer } from "@/components/story/StoryPlayer";
+import { ChapterFilm } from "@/components/film/ChapterFilm";
+import { buildTimeline, roughLength } from "@/components/film/timing";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -59,6 +60,8 @@ export default async function ChapterPage({ params }: { params: Params }) {
   const e = exp.entry;
   const verses = text?.verses ?? [];
   const story = getChapterStory(book.id, chapter);
+  const filmVerses = verses.map((v) => ({ n: v.n, text: v.text }));
+  const filmLength = story ? buildTimeline(story.panels, filmVerses).total : 0;
 
   // Theme membership for "related verses".
   const topicsByVerse: Record<number, { slug: string; name: string }[]> = {};
@@ -117,8 +120,8 @@ export default async function ChapterPage({ params }: { params: Params }) {
             {e && <p className="mt-1 font-display text-[1.45rem] italic leading-snug text-ink/80 md:mt-2 md:text-3xl">{e.title}</p>}
             <div className="mt-5">
               {story ? (
-                <a href="#picture-story" className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/60 px-3 py-1 text-[0.7rem] tracking-wide text-muted backdrop-blur hover:text-ink">
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Animated picture story · {story.panels.length} scenes
+                <a href="#chapter-film" className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/60 px-3 py-1 text-[0.7rem] tracking-wide text-muted backdrop-blur hover:text-ink">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Watch the chapter film · {roughLength(filmLength)}
                 </a>
               ) : (
                 <ArtStatusBadge status={exp.art.status} artist={exp.art.artist} />
@@ -148,15 +151,25 @@ export default async function ChapterPage({ params }: { params: Params }) {
         </section>
 
         {story && (
-          <section id="picture-story" data-chrome className="mx-auto mb-16 max-w-5xl scroll-mt-24" aria-labelledby="picture-story-h">
+          <section id="chapter-film" data-chrome className="mx-auto mb-16 max-w-5xl scroll-mt-24" aria-labelledby="chapter-film-h">
             <div className="mb-5 flex items-end justify-between gap-4">
               <div>
-                <p className="eyebrow">The story in pictures</p>
-                <h2 id="picture-story-h" className="display mt-2 text-3xl text-ink md:text-4xl">Watch {label} unfold</h2>
+                <p className="eyebrow">The chapter film</p>
+                <h2 id="chapter-film-h" className="display mt-2 text-3xl text-ink md:text-4xl">Watch {label}</h2>
               </div>
-              <p className="hidden max-w-xs text-right text-xs text-muted sm:block">Animated scenes drawn for this chapter. Tap a scene, swipe, or use the arrow keys.</p>
+              <p className="hidden max-w-xs text-right text-xs text-muted sm:block">
+                The whole chapter as an animated episode, narrated verse by verse with subtitles and music. Tap a part to start there.
+              </p>
             </div>
-            <StoryPlayer panels={story.panels} label={label} />
+            <ChapterFilm
+              bookId={book.id}
+              chapter={chapter}
+              sections={story.panels}
+              verses={filmVerses}
+              label={label}
+              title={e?.title}
+              next={next ? { href: `/bible/${next.book.slug}/${next.chapter}`, label: chapterLabel(next.book, next.chapter) } : null}
+            />
           </section>
         )}
 

@@ -153,7 +153,7 @@ function Halo({ kind, hy }: { kind: "cross" | "ring"; hy: number }) {
   );
 }
 
-function Head({ look, tilt }: { look: Look; tilt: number }) {
+function Head({ look, tilt, blink = 0 }: { look: Look; tilt: number; blink?: number }) {
   const hy = -142;
   const { skin, hair, style, cover } = look;
   const dark = shade(hair, -0.28);
@@ -210,10 +210,12 @@ function Head({ look, tilt }: { look: Look; tilt: number }) {
       )}
       {/* brows, eyes and cheek */}
       <path d={`M3.6 ${hy - 7.4} Q6.4 ${hy - 9.2} 9 ${hy - 7.6} M11.6 ${hy - 7.6} Q14.2 ${hy - 9.2} 17 ${hy - 7.4}`} stroke={shade(look.beard ?? hair, -0.2)} strokeWidth={1.3} fill="none" strokeLinecap="round" opacity={0.8} />
-      <circle cx={6} cy={hy - 2} r={2.2} fill="#2a1d16" />
-      <circle cx={14} cy={hy - 2} r={2.1} fill="#2a1d16" />
-      <circle cx={6.6} cy={hy - 2.7} r={0.7} fill="#fff" />
-      <circle cx={14.6} cy={hy - 2.7} r={0.7} fill="#fff" />
+      <g className="c-blink" style={{ animationDelay: `${-blink}s` }}>
+        <circle cx={6} cy={hy - 2} r={2.2} fill="#2a1d16" />
+        <circle cx={14} cy={hy - 2} r={2.1} fill="#2a1d16" />
+        <circle cx={6.6} cy={hy - 2.7} r={0.7} fill="#fff" />
+        <circle cx={14.6} cy={hy - 2.7} r={0.7} fill="#fff" />
+      </g>
       <circle cx={3} cy={hy + 6} r={3.6} fill="#e5806b" opacity={0.28} />
       {!look.beard && <path d={`M8 ${hy + 9} Q11 ${hy + 11.5} 14 ${hy + 9}`} stroke="#6d3b2c" strokeWidth={1.4} fill="none" strokeLinecap="round" />}
       {/* hair on top of the head */}
@@ -353,7 +355,7 @@ export function Figure({ role, pose, seed, delay = 0 }: FigureProps) {
       {p.lap && <ellipse cx={18} cy={hemY - 8} rx={24} ry={10} fill={look.robe} />}
       {/* head */}
       <g transform={`translate(0 ${p.drop})`}>
-        <Head look={look} tilt={p.head ?? 0} />
+        <Head look={look} tilt={p.head ?? 0} blink={(seed % 37) / 8} />
       </g>
       {/* front arm */}
       <g transform={`translate(8 ${top + 4})`}><g className={p.anim === "wave" ? "c-wave-f" : p.anim === "walk" || p.anim === "run" ? "c-swing-f" : p.anim === "work" ? "c-chop" : undefined} style={style}>

@@ -2,7 +2,7 @@
 
 *Not just reading the Bible. Experiencing every chapter.*
 
-Bible Comet is a reading-first Bible website: a typographically careful reader with ten themes, a guide and scene for every chapter, verse highlighting, notes, collections, share images, reading plans, stories, a timeline, maps, characters and a dictionary. Reading needs no account; signing in syncs everything across devices.
+Bible Comet is a reading-first Bible website: a typographically careful reader with twelve themes, a guide and scene for every chapter, verse highlighting, notes, collections, share images, reading plans, stories, a timeline, maps, characters and a dictionary. Reading needs no account; signing in syncs everything across devices.
 
 Built with Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Framer Motion and Supabase.
 
@@ -57,6 +57,9 @@ Personal data (highlights, notes, bookmarks, collections, progress, plans, prefe
 
 ## Chapter content and artwork
 
+- **Chapter films.** Every chapter page has an anime-style film of the whole chapter (`src/components/film/`): a title card, then each storyboard part opens with a line explaining it and goes on to every verse, read aloud with subtitles, at any speed from 0.5× to 2×. `shots.ts` cuts each verse into camera shots (establishing wides, close-ups on the speaker, tracking shots along crowds, low angles with focus lines and flashes on dramatic lines); far and near layers move separately for depth, characters blink and walkers cross the ground. It ends on the Bible Comet card leading to the next chapter.
+- **Films in Indian languages.** Viewers can watch any film in Telugu, Hindi, Malayalam, Tamil, Kannada, Marathi, Gujarati, Bengali, Odia, Punjabi, Assamese or Urdu: subtitles and narration switch to that language's text of the Indian Revised Version (IRV, © Bridge Connectivity Solutions, CC BY-SA 4.0). The texts are static files in `public/texts/<lang>/<BOOK>.json`, rebuilt with `scripts/build-indic.py` from the BibleNLP/ebible corpus. Narration uses the device's own voice for the language when it has one; otherwise a narrator voice that runs on the device (Meta's MMS text-to-speech, CC BY-NC 4.0, about 37 MB a language, downloaded once and cached) reads the verses. The voices are in `public/voices/`, built with `scripts/build-voices.py`. Part titles stay in English.
+- **Read in your language.** Above the chapter text, a language menu switches the reader to the IRV in any of those 12 languages, with an option to show the English under each verse. The choice is saved with the reader's settings and the chapter film follows it.
 - Guides live in `src/content/chapters/{ot,nt}.ts`, one typed entry per chapter, each with a `status` (`draft`, `reviewed`, `published`). Verse numbers are stored, never verse text.
 - `src/lib/chapters.ts` resolves every chapter to a `ChapterExperience`. Chapters without a guide are marked `missing`, with art `needed`, and get an auto-written illustration brief.
 - `/admin/chapters` shows the status of all 1,189 chapters, filters and CSV export. Users with `profiles.role = 'editor'` or `'admin'` can edit guides and upload artwork to the `illustrations` storage bucket. Database entries override the code.

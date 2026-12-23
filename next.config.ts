@@ -24,6 +24,11 @@ const nextConfig: NextConfig = {
           { key: "Service-Worker-Allowed", value: "/" },
         ],
       },
+      {
+        // Narrator voices are versioned by folder (v1, v2…), so a file never changes once published.
+        source: "/voices/v1/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   images: {

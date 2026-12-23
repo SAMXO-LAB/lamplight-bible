@@ -1,46 +1,36 @@
 import Link from "next/link";
 import { Reveal } from "@/components/ui/Reveal";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { BOOK_BY_ID } from "@/lib/bible/books";
 
-/** The Christmas story in six chapters, shown on the homepage during the season. */
+/** The Christmas story in three pictures, shown on the homepage during the season. */
 const STEPS: [string, number, number, string, string][] = [
-  ["ISA", 9, 2, "Isaiah 9:6", "Unto us a Child is born"],
-  ["LUK", 1, 1, "Luke 1:26–38", "Gabriel visits Mary"],
-  ["MAT", 1, 1, "Matthew 1:18–25", "Joseph's dream"],
-  ["LUK", 2, 0, "Luke 2:1–7", "Born in Bethlehem"],
-  ["LUK", 2, 1, "Luke 2:8–14", "Angels and shepherds"],
-  ["MAT", 2, 0, "Matthew 2:1–12", "The wise men follow the star"],
+  ["LUK", 1, 1, "Luke 1", "Gabriel visits Mary"],
+  ["LUK", 2, 0, "Luke 2", "Born in Bethlehem"],
+  ["MAT", 2, 0, "Matthew 2", "The wise men follow the star"],
 ];
 
 export function ChristmasStory() {
   return (
-    <section className="mx-auto max-w-7xl px-5 pt-24 md:px-8" aria-labelledby="xmas-h">
-      <Reveal>
-        <div className="relative overflow-hidden rounded-[28px] border border-white/15 bg-gradient-to-br from-[#11452f] via-[#0c3526] to-[#5a0f1d] p-7 text-[#fffaf3] md:p-12">
-          <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#d9283e]/30 blur-3xl" />
-          <p className="text-[0.7rem] uppercase tracking-[0.32em] text-[#ff8a95]">Merry Christmas</p>
-          <h2 id="xmas-h" className="display mt-3 text-4xl md:text-5xl">The Christmas story, picture by picture</h2>
-          <p className="mt-3 max-w-2xl font-serif text-lg text-[#fffaf3]/80">From Isaiah&apos;s promise to the star over Bethlehem. Tap a picture to read the chapter.</p>
-          <ol className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {STEPS.map(([id, ch, panel, ref, title], i) => {
-              const b = BOOK_BY_ID.get(id)!;
-              return (
-                <li key={`${id}${ch}${panel}`}>
-                  <Link href={`/bible/${b.slug}/${ch}`} className="group block">
-                    <div className="sheen relative overflow-hidden rounded-2xl ring-1 ring-white/20 transition duration-500 group-hover:-translate-y-1 group-hover:ring-[#ff5a6c]/80">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- a still SVG drawn by this site */}
-                      <img src={`/art/scene/${b.slug}/${ch}/${panel}.svg`} alt={title} width={1200} height={675} loading="lazy" decoding="async" className="aspect-video w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                      <span className="absolute left-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-[#d9283e] text-xs text-white ring-1 ring-white/50">{i + 1}</span>
-                    </div>
-                    <p className="mt-3 font-display text-2xl leading-tight">{title}</p>
-                    <p className="text-sm text-[#fffaf3]/65">{ref}</p>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </Reveal>
-    </section>
+    <Reveal>
+      <SectionHeading title="The Christmas story" href="/stories/nativity" cta="Read the story" />
+      <ol className="grid gap-8 sm:grid-cols-3 sm:gap-6">
+        {STEPS.map(([id, ch, panel, ref, title]) => {
+          const b = BOOK_BY_ID.get(id)!;
+          return (
+            <li key={`${id}${ch}${panel}`}>
+              <Link href={`/bible/${b.slug}/${ch}`} className="group block">
+                <span className="block overflow-hidden rounded-2xl">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a still SVG drawn by this site */}
+                  <img src={`/art/scene/${b.slug}/${ch}/${panel}.svg`} alt="" width={1200} height={675} loading="lazy" decoding="async" className="aspect-video w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+                </span>
+                <span className="mt-4 block font-display text-2xl leading-tight text-ink">{title}</span>
+                <span className="mt-1 block text-sm text-muted">{ref}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </Reveal>
   );
 }

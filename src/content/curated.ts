@@ -13,8 +13,6 @@ export const DAILY_VERSES = [
   "1CO.13.4", "DEU.31.8", "PSA.55.22", "JHN.10.11", "REV.21.4", "ECC.3.1", "PSA.1.3", "ISA.43.2", "NUM.6.24-26",
 ];
 
-export const HERO_VERSES = ["PSA.119.105", "JHN.1.5", "ISA.40.31", "PSA.19.1", "REV.21.5"];
-
 export interface Topic {
   slug: string;
   name: string;

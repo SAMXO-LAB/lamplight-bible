@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandMark, Wordmark } from "@/components/ui/Logo";
+import { HomeLink } from "./HomeLink";
 import { DEVELOPER_URL } from "@/lib/site";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
@@ -8,10 +9,10 @@ export function SiteFooter({ copyright }: { copyright: string }) {
     <footer data-chrome className="mt-24 border-t border-line pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-16 md:mt-32 lg:pb-16">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-8">
         <div>
-          <div className="flex flex-col items-start gap-3">
+          <HomeLink className="inline-flex flex-col items-start gap-3 text-ink">
             <BrandMark className="h-14" />
             <Wordmark className="text-2xl" />
-          </div>
+          </HomeLink>
           <p className="mt-4 max-w-sm font-serif text-lg italic leading-relaxed text-muted">Not just reading the Bible. Experiencing every chapter.</p>
           <p className="mt-6 max-w-sm text-xs leading-relaxed text-faint">{copyright}</p>
         </div>

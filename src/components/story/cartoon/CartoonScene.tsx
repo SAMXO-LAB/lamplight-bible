@@ -17,6 +17,9 @@ const GROUPS = new Set(["crowd", "army", "disciples"]);
 /** Characters are drawn larger than life against the landscape, as in a picture book. */
 const K = 1.45;
 const LYING = new Set(["lie", "sleep", "dead"]);
+const TRAVEL = new Set(["walk", "run", "lead", "carry"]);
+/** Effects that wash over the whole frame; in a split (parallax) scene they belong to the far layer. */
+const FRAME_FX = new Set<Fx>(["light", "blood", "darkness", "mist"]);
 
 function castWidth(c: CastItem) {
   if (GROUPS.has(c.role)) return (c.role === "disciples" ? 240 : 320) * K;
@@ -29,8 +32,9 @@ function castWidth(c: CastItem) {
 
 type Placed = { y: number; key: string; node: ReactNode };
 
-function Fx({ fx, seed, heads, time }: { fx: Fx[]; seed: number; heads: { x: number; y: number }[]; time: Time }) {
+function Fx({ fx: all, seed, heads, time, only }: { fx: Fx[]; seed: number; heads: { x: number; y: number }[]; time: Time; only?: "frame" | "near" }) {
   const r = rng(seed + 99);
+  const fx = only ? all.filter((f) => FRAME_FX.has(f) === (only === "frame")) : all;
   return (
     <>
       {fx.includes("rays") && (
@@ -105,6 +109,8 @@ export function layoutScene(scene: ParsedScene, seed: number) {
   const sky: Placed[] = [];
   const front: Placed[] = [];
   const heads: { x: number; y: number }[] = [];
+  /** Where crowds, armies and bands of disciples stand (feet), for a film camera to pan across. */
+  const groups: { x: number; y: number }[] = [];
 
   // A boat on water carries the cast; a throne seats its king.
   const boatProp = scene.props.find((p) => (p.name === "boat" || p.name === "ship") && ["sea", "lake", "shore", "void"].includes(scene.place));
@@ -138,8 +144,11 @@ export function layoutScene(scene: ParsedScene, seed: number) {
           {isGroup ? <Group role={c.role as "crowd" | "army" | "disciples"} seed={seed + i * 31 + k} pose={c.pose} /> : <Figure role={c.role} pose={c.pose} seed={seed + i * 31 + k * 7} delay={i * 0.6 + k * 0.3} />}
         </g>
       );
-      placed.push({ y, key: `c${i}-${k}`, node });
+      // Walkers keep walking while a film plays (ChapterFilm moves .c-travel); still pictures leave them in place.
+      const travels = TRAVEL.has(c.pose);
+      placed.push({ y, key: `c${i}-${k}`, node: travels ? <g className={`c-travel c-travel-${face}`}>{node}</g> : node });
       const scale = c.role === "giant" ? 1.55 : ["boy", "girl", "child"].includes(c.role) ? 0.64 : 1;
+      if (isGroup) groups.push({ x: kx, y });
       if (!isGroup && !LYING.has(c.pose)) heads.push({ x: kx, y: y - (["kneel", "pray", "bow", "sit"].includes(c.pose) ? 150 : 200) * scale * K });
     }
   });
@@ -217,7 +226,7 @@ export function layoutScene(scene: ParsedScene, seed: number) {
   });
 
   placed.sort((a, b) => a.y - b.y);
-  return { placed, back, sky, front, heads };
+  return { placed, back, sky, front, heads, groups };
 }
 
 export interface CartoonSceneProps {
@@ -233,9 +242,14 @@ export interface CartoonSceneProps {
   backdropOnly?: boolean;
   /** Keep the ground in view when cropped into a wide banner. */
   anchor?: "center" | "bottom";
+  /**
+   * Draw half of the scene, so a film camera can move the two halves at different speeds (parallax):
+   * "back" is the setting, sky, far props and light; "front" is the cast, near props and effects, on a clear background.
+   */
+  layer?: "back" | "front";
 }
 
-export function CartoonScene({ scene, seed, time, title, className, still, backdropOnly, anchor = "center" }: CartoonSceneProps) {
+export function CartoonScene({ scene, seed, time, title, className, still, backdropOnly, anchor = "center", layer }: CartoonSceneProps) {
   const full = parseScene(scene, time);
   const parsed = backdropOnly ? { ...full, cast: [], props: full.props.filter((p) => BACK_PROPS.has(p.name) || SKY_PROPS.has(p.name) || p.name === "seawall"), fx: full.fx.filter((f) => f !== "tongues") } : full;
   const { placed, back, sky, front, heads } = layoutScene(parsed, seed);
@@ -243,19 +257,24 @@ export function CartoonScene({ scene, seed, time, title, className, still, backd
   const tint = SKIES[parsed.time];
   const quake = parsed.fx.includes("quake");
   const hasSkyBody = parsed.props.some((p) => p.name === "sun" || p.name === "moon");
+  const far = layer !== "front", near = layer !== "back";
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={`cartoon ${still ? "cartoon-still" : ""} ${className ?? ""}`} role="img" aria-label={title ?? "Animated story scene"} preserveAspectRatio={anchor === "bottom" ? "xMidYMax slice" : "xMidYMid slice"}>
+    <svg viewBox={`0 0 ${W} ${H}`} className={`cartoon ${still ? "cartoon-still" : ""} ${className ?? ""}`} role={layer === "back" ? undefined : "img"} aria-hidden={layer === "back" ? true : undefined} aria-label={layer === "back" ? undefined : title ?? "Animated story scene"} preserveAspectRatio={anchor === "bottom" ? "xMidYMax slice" : "xMidYMid slice"}>
       <g className={quake ? "c-quake" : undefined}>
-        <Backdrop place={parsed.place} time={parsed.time} seed={seed} sunVisible={!hasSkyBody} uid={uid} />
-        <Haze place={parsed.place} time={parsed.time} uid={uid} />
-        {sky.map((p) => <g key={p.key}>{p.node}</g>)}
-        {back.map((p) => <g key={p.key}>{p.node}</g>)}
-        {placed.map((p) => <g key={p.key}>{p.node}</g>)}
-        {front.map((p) => <g key={p.key}>{p.node}</g>)}
-        <Fx fx={parsed.fx} seed={seed} heads={heads} time={parsed.time} />
-        <Cinema place={parsed.place} time={parsed.time} seed={seed} uid={uid} sunVisible={!hasSkyBody} />
-        {tint.tintOp > 0 && <rect width={W} height={H} fill={tint.tint} opacity={tint.tintOp} style={{ mixBlendMode: tint.tintMode }} />}
-        <rect width={W} height={H} fill="url(#c-vignette)" />
+        {far && (
+          <>
+            <Backdrop place={parsed.place} time={parsed.time} seed={seed} sunVisible={!hasSkyBody} uid={uid} />
+            <Haze place={parsed.place} time={parsed.time} uid={uid} />
+            {sky.map((p) => <g key={p.key}>{p.node}</g>)}
+            {back.map((p) => <g key={p.key}>{p.node}</g>)}
+          </>
+        )}
+        {near && placed.map((p) => <g key={p.key}>{p.node}</g>)}
+        {near && front.map((p) => <g key={p.key}>{p.node}</g>)}
+        {layer ? <Fx fx={parsed.fx} seed={seed} heads={heads} time={parsed.time} only={layer === "back" ? "frame" : "near"} /> : <Fx fx={parsed.fx} seed={seed} heads={heads} time={parsed.time} />}
+        {far && <Cinema place={parsed.place} time={parsed.time} seed={seed} uid={uid} sunVisible={!hasSkyBody} />}
+        {far && tint.tintOp > 0 && <rect width={W} height={H} fill={tint.tint} opacity={tint.tintOp} style={{ mixBlendMode: tint.tintMode }} />}
+        {near && <rect width={W} height={H} fill="url(#c-vignette)" />}
       </g>
     </svg>
   );
