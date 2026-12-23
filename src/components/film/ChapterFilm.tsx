@@ -10,7 +10,7 @@ import { actions, useLibrary } from "@/lib/library/store";
 import { Narrator } from "./narrator";
 import { deviceVoices, neuralSupported, VOICE_CREDIT } from "./voice";
 import { FilmScore } from "./score";
-import { camAt, camCss, planShots, type Shot } from "./shots";
+import { camAt, camCss, frameShot, planShots, type Cam, type Framing, type Shot } from "./shots";
 import { INDIC_READ_RATE, SECTION_FADE, beatAt, buildTimeline, clock, type Beat, type FilmSection, type FilmVerse } from "./timing";
 
 export type { FilmSection, FilmVerse } from "./timing";
@@ -51,6 +51,46 @@ const range = (v: string) => v.replace("-", "–");
 const css = (d: string) => ({ "--d": d }) as React.CSSProperties;
 
 const setOpacity = (el: HTMLElement, v: number) => { el.style.opacity = String(v); };
+const setVisible = (el: HTMLElement, on: boolean) => { el.style.visibility = on ? "visible" : "hidden"; };
+/** The far layer moves less than the near one. */
+const FAR = 0.82;
+/** Seconds before a part starts that its pictures are made ready, so it never opens on an empty frame. */
+const READY = 1.2;
+
+/** What each layer is drawn with now, and the walkers in it. */
+interface Drawn { key: string; framing: Framing; walkers: { el: SVGGElement; dir: 1 | -1 }[] }
+
+/** Draw a layer for a shot. Does nothing while the shot and the frame size stay the same. */
+function drawFor(drawn: WeakMap<HTMLElement, Drawn>, el: HTMLElement, key: string, shot: Shot, w: number, h: number, depth: number) {
+  const had = drawn.get(el);
+  if (had?.key === key) return had;
+  const framing = frameShot(shot, w, h, depth);
+  el.style.width = `${framing.width}px`;
+  el.style.height = `${framing.height}px`;
+  el.firstElementChild?.setAttribute("viewBox", framing.viewBox);
+  const walkers = had?.walkers ?? [...el.querySelectorAll<SVGGElement>(".c-travel")].map((g) => ({ el: g, dir: g.classList.contains("c-travel-l") ? (-1 as const) : (1 as const) }));
+  const now = { key, framing, walkers };
+  drawn.set(el, now);
+  return now;
+}
+
+/** Point the camera at one part of the film. `into` is the seconds since the part started. */
+function aim(l: LayerRefs | undefined, drawn: WeakMap<HTMLElement, Drawn>, id: number, shot: Shot, cam: Cam, w: number, h: number, into: number, soften: boolean) {
+  const key = `${id} ${w} ${h}`;
+  if (l?.back) {
+    const { framing } = drawFor(drawn, l.back, key, shot, w, h, FAR);
+    l.back.style.transform = camCss(cam, w, h, framing, FAR);
+    // soften the background on close-ups, except on small screens
+    l.back.style.filter = soften && shot.kind === "close" && w >= 640 && h >= 480 ? `blur(${(2.5 * framing.k).toFixed(1)}px)` : "";
+  }
+  if (l?.front) {
+    const { framing, walkers } = drawFor(drawn, l.front, key, shot, w, h, 1);
+    l.front.style.transform = camCss(cam, w, h, framing, 1);
+    // walkers really cross the ground
+    const walked = Math.min(240, Math.max(0, into) * 6);
+    for (const g of walkers) g.el.style.transform = `translateX(${(walked * g.dir).toFixed(1)}px)`;
+  }
+}
 
 /** Split a long verse into subtitle lines of a comfortable length, keeping where each starts. */
 function subtitleLines(text: string) {
@@ -123,6 +163,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const lineRef = useRef(0);
   const cut = useRef({ key: -1, at: 0 });
   const layers = useRef(new Map<number, LayerRefs>());
+  const drawn = useRef(new WeakMap<HTMLElement, Drawn>());
   const focus = useRef<HTMLDivElement>(null);
   const flash = useRef<HTMLDivElement>(null);
   const fill = useRef<HTMLDivElement>(null);
@@ -181,31 +222,30 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     for (let k = 0; k < plan.length; k++) if (plan[k].at <= local) si = k;
     const shot: Shot = plan[si];
     const shotEnd = plan[si + 1]?.at ?? 1;
-    const L = layers.current.get(b.sec);
     const key = b.i * 8 + si;
-    if (key !== cut.current.key) {
-      cut.current = { key, at: now };
-      // a hard cut: re-draw the near layer sharp at its new zoom, and soften the background on close-ups
-      const front = L?.front;
-      if (front) { front.style.willChange = "auto"; requestAnimationFrame(() => { front.style.willChange = "transform"; }); }
-      if (L?.back) L.back.style.filter = shot.kind === "close" && w >= 640 && !reduce ? "blur(2.5px)" : "";
-    }
+    if (key !== cut.current.key) cut.current = { key, at: now };
     const since = now - cut.current.at;
 
     if (b.kind === "caption" || b.kind === "verse") {
       const cam = reduce ? { ...shot.to } : camAt(shot, (local - shot.at) / (shotEnd - shot.at));
       const shake = reduce ? 0 : (shot.shake ?? 0) * Math.max(0.25, 1 - since / 0.9);
       if (shake) { cam.x += Math.sin(now * 61) * shake; cam.y += Math.cos(now * 53) * shake; }
-      if (L?.back) L.back.style.transform = camCss(cam, w, h, 0.82);
-      if (L?.front) {
-        L.front.style.transform = camCss(cam, w, h, 1);
-        L.front.style.setProperty("--walk", (now - sectionStarts[b.sec]).toFixed(2));
-      }
+      aim(layers.current.get(b.sec), drawn.current, key, shot, cam, w, h, now - sectionStarts[b.sec], !reduce);
     }
-    // each part fades in over the one before
+    // the next part is drawn just before it opens
+    const nextAt = sectionStarts[b.sec + 1];
+    const nextReady = nextAt !== undefined && nextAt - now < READY;
+    if (nextReady) {
+      const first = beatAt(beats, nextAt + 0.001);
+      const opening = plans[first.i][0];
+      if (opening.kind !== "card") aim(layers.current.get(b.sec + 1), drawn.current, first.i * 8, opening, reduce ? opening.to : opening.from, w, h, 0, !reduce);
+    }
+    // each part fades in over the one before; parts that cannot be seen are not drawn at all
     for (const [k, l] of layers.current) {
       if (!l.wrap) continue;
       setOpacity(l.wrap, k < 0 ? 1 : Math.min(1, Math.max(0, (now - sectionStarts[k]) / SECTION_FADE)));
+      const covered = k < b.sec && now - sectionStarts[b.sec] > SECTION_FADE;
+      setVisible(l.wrap, k === b.sec || (k < b.sec && !covered) || (k === b.sec + 1 && nextReady));
     }
     if (focus.current) focus.current.style.opacity = shot.burst && !reduce ? String(Math.max(0, 1 - since / 0.6) * 0.85) : "0";
     if (flash.current) flash.current.style.opacity = shot.flash && !reduce ? String(Math.max(0, 1 - since / 0.28) * 0.85) : "0";
@@ -219,9 +259,11 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     }
     if (li !== lineRef.current) { lineRef.current = li; setLine(li); }
 
-    if (fill.current) fill.current.style.width = `${(now / total) * 100}%`;
-    if (time.current) time.current.textContent = `${clock(now)} / ${clock(total)}`;
-    track.current?.setAttribute("aria-valuenow", String(Math.round(now)));
+    if (fill.current) fill.current.style.transform = `translateX(${((now / total - 1) * 100).toFixed(2)}%)`;
+    const text = `${clock(now)} / ${clock(total)}`;
+    if (time.current && time.current.textContent !== text) time.current.textContent = text;
+    const secs = String(Math.round(now));
+    if (track.current && track.current.getAttribute("aria-valuenow") !== secs) track.current.setAttribute("aria-valuenow", secs);
   }, [beats, plans, lines, sectionStarts, total, narrate, reduce]);
 
   // measure the frame, so the camera can frame exactly
@@ -387,6 +429,15 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     else setTheater(true); // iPhone Safari cannot put an element full screen
   }, [theater]);
 
+  // The page behind stays still while the film fills the screen.
+  useEffect(() => {
+    if (!theater) return;
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { html.style.overflow = before; };
+  }, [theater]);
+
   const wake = useCallback(() => {
     setIdle(false);
     window.clearTimeout(idleTimer.current);
@@ -456,7 +507,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   return (
     <div
       ref={root}
-      className={`group/film relative ${theater ? "fixed inset-0 z-[100] bg-black" : ""}`}
+      className={`group/film ${theater ? "fixed inset-0 z-[100] bg-black" : "relative"}`}
       role="region"
       aria-label={`${label} film`}
       tabIndex={0}
@@ -514,7 +565,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
         {/* anime finish: focus lines and a flash on dramatic cuts, film grain throughout */}
         <div ref={focus} aria-hidden className="pointer-events-none absolute inset-0 opacity-0"><FocusLines /></div>
         <div ref={flash} aria-hidden className="pointer-events-none absolute inset-0 bg-white opacity-0" />
-        <div aria-hidden className="film-grain pointer-events-none absolute -inset-1/2" />
+        <div aria-hidden className="film-grain pointer-events-none absolute inset-0" />
 
         {started && (beat.kind === "caption" || beat.kind === "verse") && (
           <>
@@ -633,7 +684,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
             }}
           >
             <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-white/25">
-              <div ref={fill} className="h-full rounded-full bg-[#e9c879]" />
+              <div ref={fill} className="h-full rounded-full bg-[#e9c879] will-change-transform" style={{ transform: "translateX(-100%)" }} />
             </div>
             {sectionStarts.map((s, i) => (
               <span key={i} aria-hidden className="absolute top-1/2 h-2.5 w-px -translate-y-1/2 bg-black/50" style={{ left: `${(s / total) * 100}%` }} />
@@ -725,10 +776,10 @@ const SectionLayer = memo(function SectionLayer({ k, scene, seed, caption, regis
   return (
     <div ref={(el) => register(k, "wrap", el)} className="absolute inset-0" style={{ opacity: 0 }}>
       <div ref={(el) => register(k, "back", el)} className="absolute inset-0 origin-top-left will-change-transform">
-        <CartoonScene layer="back" scene={scene} seed={seed} className="h-full w-full overflow-visible" />
+        <CartoonScene layer="back" scene={scene} seed={seed} className="h-full w-full overflow-hidden" />
       </div>
       <div ref={(el) => register(k, "front", el)} className="absolute inset-0 origin-top-left will-change-transform">
-        <CartoonScene layer="front" scene={scene} seed={seed} className="h-full w-full overflow-visible" title={caption} />
+        <CartoonScene layer="front" scene={scene} seed={seed} className="h-full w-full overflow-hidden" title={caption} />
       </div>
     </div>
   );

@@ -237,8 +237,8 @@ export function HeroWallpaper({ align = "xMidYMid" }: { align?: Align }) {
         ))}
       </Layer>
       </div>
-      <div className="space-only absolute inset-y-0 right-0 w-full max-sm:w-[260%] max-sm:-translate-y-[17%]">
-        <SpaceWallpaper align={align} />
+      <div className="space-only absolute inset-0">
+        <SpaceWallpaper />
       </div>
     </div>
   );

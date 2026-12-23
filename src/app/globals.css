@@ -506,7 +506,17 @@ html[data-focus="true"] [data-chrome] {
 @keyframes c-wind { from { transform: translateX(-200px); opacity: 0; } 30% { opacity: 1; } to { transform: translateX(500px); opacity: 0; } }
 @keyframes c-wavecrest { 50% { transform: translateX(14px); } }
 @keyframes c-quake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 2px); } 75% { transform: translate(3px, -2px); } }
-.cartoon-still *, .cartoon-still { animation-play-state: paused !important; }
+/* Still scenes carry no animation at all, only its first moment. A paused animation keeps a graphics
+   layer for every moving part, and a page of still scenes adds up to hundreds of them on a phone. */
+.cartoon-still *, .cartoon-still { animation: none !important; }
+.cartoon-still :is(.c-flash, .c-rise, .c-wind, .c-mote) { opacity: 0; }
+.cartoon-still .c-beam { opacity: 0.55; }
+.cartoon-still .c-shafts { opacity: 0.7; }
+.cartoon-still .c-pulse { opacity: 0.75; }
+.cartoon-still .c-twinkle { opacity: 0.25; }
+.cartoon-still :is(.c-swing-f, .c-swing-b) { transform: rotate(-14deg); }
+.cartoon-still :is(.c-wave-f, .c-wave-b) { transform: rotate(-8deg); }
+.cartoon-still .c-sway { transform: rotate(-1.4deg); }
 @media (prefers-reduced-motion: reduce) {
   .cartoon * { animation: none !important; }
 }
@@ -533,9 +543,6 @@ html[data-focus="true"] [data-chrome] {
 /* Characters blink now and then. */
 .cartoon .c-blink { transform-box: fill-box; transform-origin: center; animation: c-blink 5.2s ease-in-out infinite; }
 @keyframes c-blink { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(0.08); } }
-/* In a film, walkers really cross the ground: the film sets --walk to the seconds into the shot. */
-.cartoon .c-travel-r { transform: translateX(clamp(-240px, calc(var(--walk, 0) * 6px), 240px)); }
-.cartoon .c-travel-l { transform: translateX(clamp(-240px, calc(var(--walk, 0) * -6px), 240px)); }
 /* Anime focus lines that burst on a dramatic cut. */
 .cf-focus { animation: cf-focus 0.18s steps(2) infinite; }
 @keyframes cf-focus { 50% { transform: rotate(2.5deg) scale(1.03); } }
@@ -545,6 +552,12 @@ html[data-focus="true"] [data-chrome] {
 .cf-in { animation: cf-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0s); }
 @keyframes cf-in { from { opacity: 0; filter: blur(8px); transform: translateY(12px); } to { opacity: 1; filter: blur(0); transform: none; } }
 .cf-paused .cf-in, .cf-paused .cartoon, .cf-paused .cartoon * { animation-play-state: paused !important; }
+/* Phones: the same grain and subtitles without blending or blurring over the moving picture. */
+@media (max-width: 640px), (pointer: coarse) {
+  .film-grain { mix-blend-mode: normal; opacity: 0.05; }
+  .cf-in { animation-name: cf-in-plain; }
+}
+@keyframes cf-in-plain { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cf-in { animation: none; } }
 
 /* ── Homepage wallpaper (HeroWallpaper.tsx) ───────────────────────────
@@ -557,8 +570,33 @@ html[data-focus="true"] [data-chrome] {
 .hero-wallpaper .hw-clouds { animation: hw-clouds 36s ease-in-out infinite alternate; will-change: transform; }
 .hero-wallpaper .hw-birds { animation: hw-birds 42s linear 2s infinite; will-change: transform; transform: translateX(-200px); }
 .hero-wallpaper .hw-shooting { animation: hw-shooting 12s ease-in 4s infinite; opacity: 0; will-change: transform, opacity; }
-.hero-wallpaper .sp-float { animation: sp-float 16s ease-in-out infinite alternate; will-change: transform; }
-@keyframes sp-float { from { transform: translateY(-0.8%); } to { transform: translateY(0.8%); } }
+/* Space Universe theme (SpaceWallpaper.tsx): photographs sized by the picture they sit in. */
+.sp-scene { container-type: size; }
+.sp-photo { position: absolute; background: center / 100% 100% no-repeat; }
+.sp-deep { inset: -4%; background-image: url("/space/deep-field.webp"); background-size: 1500px auto; background-repeat: repeat; opacity: 0.85; -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.45) 35%, #000 70%); mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.45) 35%, #000 70%); }
+.sp-galaxy {
+  right: -4cqw; top: -12cqh; width: max(50cqw, 62cqh); aspect-ratio: 1300 / 741; opacity: 0.8;
+  background-image: url("/space/galaxy.webp"); transform: rotate(-14deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent 98%); mask-image: radial-gradient(closest-side, #000 45%, transparent 98%);
+}
+.sp-saturn { right: 2cqw; top: 36cqh; width: min(56cqw, 118cqh); aspect-ratio: 1640 / 670; background-image: url("/space/saturn.webp"); rotate: -12deg; animation: sp-float 18s ease-in-out infinite alternate; will-change: transform; }
+.sp-earth { right: 8cqw; bottom: 9cqh; width: min(7.5cqw, 13cqh); aspect-ratio: 1; background-image: url("/space/earth.webp"); }
+@container (max-aspect-ratio: 1) {
+  .sp-galaxy { right: -34cqw; top: 1cqh; width: 135cqw; }
+  .sp-saturn { right: -14cqw; top: 23cqh; width: 112cqw; }
+  .sp-earth { right: auto; left: 9cqw; bottom: auto; top: 14cqh; width: 13cqw; }
+}
+/* the sign-in panel: nearly square, with its text in the lower half */
+@container (min-aspect-ratio: 0.65) and (max-aspect-ratio: 1) {
+  .sp-galaxy { top: -12cqh; }
+  .sp-saturn { right: -4cqw; top: 15cqh; width: 88cqw; }
+  .sp-earth { top: 6cqh; width: 11cqw; }
+}
+@media (max-width: 640px) {
+  .sp-saturn { background-image: url("/space/saturn-sm.webp"); }
+  .sp-deep { background-image: url("/space/deep-field-sm.webp"); background-size: 620px auto; -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.4) 60%); mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.4) 60%); }
+}
+@keyframes sp-float { from { transform: translateY(-1.5%); } to { transform: translateY(1.5%); } }
 @keyframes hw-pulse { from { opacity: 0.55; } to { opacity: 1; } }
 @keyframes hw-twinkle { from { opacity: 0.25; } to { opacity: 1; } }
 @keyframes hw-clouds { from { transform: translateX(-2.5%); } to { transform: translateX(2.5%); } }
@@ -615,7 +653,9 @@ a:hover .brand-silver { filter: drop-shadow(0 0 10px rgba(225, 232, 245, 0.6)) b
 }
 
 /* Page entrance and card sheen */
-.page-in { animation: page-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* "backwards", not "both": an animation that stays applied keeps the whole page on one huge
+   layer and traps full-screen elements inside it. */
+.page-in { animation: page-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
 .sheen::before {
   content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
@@ -672,6 +712,10 @@ a:hover .brand-silver { filter: drop-shadow(0 0 10px rgba(225, 232, 245, 0.6)) b
 .xmas-stars i { position: absolute; inset: 0; background: url("/textures/xmas-stars-a.svg"); opacity: 0.75; }
 .xmas-stars i + i { background: url("/textures/xmas-stars-b.svg"); background-position: 130px 90px; animation: star-twinkle 3.6s ease-in-out infinite alternate; will-change: opacity; }
 @keyframes star-twinkle { from { opacity: 0.15; } to { opacity: 0.9; } }
+/* Space Universe: the real sky of Hubble's eXtreme Deep Field, dimmed so text stays easy to read */
+[data-theme="space"] .xmas-stars i { background: url("/space/deep-field.webp") center top / 1100px auto; opacity: 0.3; }
+[data-theme="space"] .xmas-stars i + i { display: none; }
+@media (max-width: 640px) { [data-theme="space"] .xmas-stars i { background-image: url("/space/deep-field-sm.webp"); background-size: 520px auto; } }
 :is([data-theme="christmas"], [data-theme="space"]) body { background-color: transparent; }
 [data-theme="christmas"] .xmas-hide { display: none; }
 [data-theme="christmas"] .hero-cta { background-image: linear-gradient(90deg, #e8344a, #c81e34); color: #fff; box-shadow: 0 10px 40px -10px rgba(232, 52, 74, 0.8); }

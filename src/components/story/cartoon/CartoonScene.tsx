@@ -144,7 +144,7 @@ export function layoutScene(scene: ParsedScene, seed: number) {
           {isGroup ? <Group role={c.role as "crowd" | "army" | "disciples"} seed={seed + i * 31 + k} pose={c.pose} /> : <Figure role={c.role} pose={c.pose} seed={seed + i * 31 + k * 7} delay={i * 0.6 + k * 0.3} />}
         </g>
       );
-      // Walkers keep walking while a film plays (see .c-travel in globals.css); still pictures leave them in place.
+      // Walkers keep walking while a film plays (ChapterFilm moves .c-travel); still pictures leave them in place.
       const travels = TRAVEL.has(c.pose);
       placed.push({ y, key: `c${i}-${k}`, node: travels ? <g className={`c-travel c-travel-${face}`}>{node}</g> : node });
       const scale = c.role === "giant" ? 1.55 : ["boy", "girl", "child"].includes(c.role) ? 0.64 : 1;

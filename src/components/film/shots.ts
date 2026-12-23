@@ -134,22 +134,67 @@ export function camAt(s: Shot, p: number): Cam {
   return { x: l(s.from.x, s.to.x), y: l(s.from.y, s.to.y), z: l(s.from.z, s.to.z), rot: l(s.from.rot ?? 0, s.to.rot ?? 0) };
 }
 
-/**
- * CSS transform that frames `cam` in a box of w × h, where the drawing is shown with "slice" (cover) fit.
- * depth < 1 moves a far layer less than the near one, for parallax.
- */
-export function camCss(cam: Cam, w: number, h: number, depth = 1) {
+/** Where a camera puts the drawing in a box of w × h, before any tilt: its offset in pixels and its zoom. */
+function place(cam: Cam, w: number, h: number, depth: number) {
   const s0 = Math.max(w / W, h / H);
   const ox = (w - W * s0) / 2, oy = (h - H * s0) / 2;
   const z = 1 + (cam.z - 1) * depth;
   const cx = cam.x + (W / 2 - cam.x) * (1 - depth) * 0.6;
   const cy = cam.y + (H / 2 - cam.y) * (1 - depth) * 0.6;
-  let tx = w / 2 - z * (ox + cx * s0);
-  let ty = h / 2 - z * (oy + cy * s0);
+  const tx = w / 2 - z * (ox + cx * s0);
+  const ty = h / 2 - z * (oy + cy * s0);
   // never show past the edge of the drawing
-  tx = Math.min(-z * ox, Math.max(w - z * (ox + W * s0), tx));
-  ty = Math.min(-z * oy, Math.max(h - z * (oy + H * s0), ty));
+  return {
+    tx: Math.min(-z * ox, Math.max(w - z * (ox + W * s0), tx)),
+    ty: Math.min(-z * oy, Math.max(h - z * (oy + H * s0), ty)),
+    z,
+  };
+}
+
+/**
+ * The part of the drawing one shot shows, drawn at the shot's own zoom. Scaling the whole drawing
+ * up instead makes layers several screens wide, which phones show blurred, late or with holes.
+ */
+export interface Framing {
+  /** Top left of the part, in box pixels before the camera moves. */
+  x: number;
+  y: number;
+  /** How much larger than the box it is drawn. */
+  k: number;
+  /** Size of the layer in pixels. */
+  width: number;
+  height: number;
+  viewBox: string;
+}
+
+/** Everything the camera sees of a layer during a shot, with room for its tilt and shake. */
+export function frameShot(shot: Shot, w: number, h: number, depth = 1): Framing {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, k = 1;
+  const tilt = Math.sin((Math.max(Math.abs(shot.from.rot ?? 0), Math.abs(shot.to.rot ?? 0)) * Math.PI) / 180);
+  const s0 = Math.max(w / W, h / H);
+  for (let i = 0; i <= 12; i++) {
+    const e = i / 12;
+    const l = (a: number, b: number) => a + (b - a) * e;
+    const { tx, ty, z } = place({ x: l(shot.from.x, shot.to.x), y: l(shot.from.y, shot.to.y), z: l(shot.from.z, shot.to.z) }, w, h, depth);
+    const px = (h * tilt) / 2 / z + (shot.shake ?? 0) * s0 + 8;
+    const py = (w * tilt) / 2 / z + (shot.shake ?? 0) * s0 + 8;
+    x0 = Math.min(x0, -tx / z - px); x1 = Math.max(x1, (w - tx) / z + px);
+    y0 = Math.min(y0, -ty / z - py); y1 = Math.max(y1, (h - ty) / z + py);
+    k = Math.max(k, z);
+  }
+  const width = Math.ceil((x1 - x0) * k), height = Math.ceil((y1 - y0) * k);
+  const ox = (w - W * s0) / 2, oy = (h - H * s0) / 2;
+  const viewBox = [(x0 - ox) / s0, (y0 - oy) / s0, width / k / s0, height / k / s0].map((v) => v.toFixed(3)).join(" ");
+  return { x: x0, y: y0, k, width, height, viewBox };
+}
+
+/**
+ * CSS transform that shows `cam` in a box of w × h, for a layer drawn with `f`.
+ * depth < 1 moves a far layer less than the near one, for parallax.
+ */
+export function camCss(cam: Cam, w: number, h: number, f: Framing, depth = 1) {
+  const { tx, ty, z } = place(cam, w, h, depth);
   // a dutch tilt turns the finished frame about its centre
   const rot = cam.rot ? `translate(${w / 2}px, ${h / 2}px) rotate(${cam.rot.toFixed(2)}deg) translate(${-w / 2}px, ${-h / 2}px) ` : "";
-  return `${rot}translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${z.toFixed(4)})`;
+  return `${rot}translate(${(tx + z * f.x).toFixed(2)}px, ${(ty + z * f.y).toFixed(2)}px) scale(${(z / f.k).toFixed(5)})`;
 }

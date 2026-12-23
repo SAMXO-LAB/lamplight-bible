@@ -1,4 +1,4 @@
-/** Shared pieces for the homepage wallpapers (HeroWallpaper and SpaceWallpaper). */
+/** Shared pieces for the homepage wallpaper (HeroWallpaper). */
 
 export const W = 1600;
 export const H = 1000;
