@@ -1,29 +1,97 @@
 /**
- * Timing of a chapter film: a title card, one shot per storyboard scene, then the Bible Comet end card.
+ * Timing of a chapter film. The film tells the whole chapter: a title card, then for each storyboard
+ * section a short explanation followed by every verse in it, each verse a "beat" with its own camera
+ * shots, then the Bible Comet end card.
  * Kept free of React so the server page can print the running time next to the chapter title.
  */
-export const TITLE_SECONDS = 4.5;
-export const SCENE_SECONDS = 7;
-export const END_SECONDS = 7;
-/** Each shot fades in over the one before it. */
-export const CROSSFADE = 1.2;
+export const TITLE_SECONDS = 5;
+export const END_SECONDS = 8;
+/** A new section fades in over the one before it. */
+export const SECTION_FADE = 0.7;
 
-export function filmLength(scenes: number) {
-  return TITLE_SECONDS + scenes * SCENE_SECONDS + END_SECONDS;
+export interface FilmSection {
+  verses: string;
+  caption: string;
+  scene: string;
+  seed: number;
 }
 
-/** When shot k starts: 0 is the title card, 1..n the scenes, n + 1 the end card. */
-export function shotStart(k: number) {
-  return k === 0 ? 0 : TITLE_SECONDS + (k - 1) * SCENE_SECONDS;
+export interface FilmVerse {
+  n: number;
+  text: string;
 }
 
-/** Which shot is on screen at time t. */
-export function shotAt(t: number, scenes: number) {
-  if (t < TITLE_SECONDS) return 0;
-  return Math.min(scenes + 1, 1 + Math.floor((t - TITLE_SECONDS) / SCENE_SECONDS));
+export interface Beat {
+  i: number;
+  kind: "title" | "caption" | "verse" | "end";
+  /** Section index; -1 for the title card, sections.length for the end card. */
+  sec: number;
+  start: number;
+  dur: number;
+  text?: string;
+  n?: number;
+}
+
+export interface Timeline {
+  beats: Beat[];
+  total: number;
+  /** Start time of each section, then of the end card. */
+  sectionStarts: number[];
+}
+
+/** About how long a narrator takes to read a line, at an unhurried pace. */
+export function readSeconds(text: string) {
+  return Math.max(3.4, 0.9 + text.length / 15.5);
+}
+
+/** KJV marks words the translators supplied with [brackets]; they are read and shown as plain words. */
+export const cleanVerse = (s: string) => s.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim();
+
+export function buildTimeline(sections: FilmSection[], verses: FilmVerse[]): Timeline {
+  const starts = sections.map((s) => parseInt(s.verses, 10) || 1);
+  // every verse belongs to the last section that starts at or before it
+  const bySection: FilmVerse[][] = sections.map(() => []);
+  for (const v of verses) {
+    let k = 0;
+    for (let j = 0; j < starts.length; j++) if (starts[j] <= v.n) k = j;
+    bySection[k]?.push(v);
+  }
+  const beats: Beat[] = [];
+  let t = 0;
+  const push = (b: Omit<Beat, "i" | "start">) => { beats.push({ ...b, i: beats.length, start: t }); t += b.dur; };
+  push({ kind: "title", sec: -1, dur: TITLE_SECONDS });
+  const sectionStarts: number[] = [];
+  sections.forEach((s, k) => {
+    sectionStarts.push(t);
+    push({ kind: "caption", sec: k, text: s.caption, dur: Math.max(4.2, readSeconds(s.caption) + 0.6) });
+    for (const v of bySection[k]) {
+      const text = cleanVerse(v.text);
+      push({ kind: "verse", sec: k, text, n: v.n, dur: readSeconds(text) });
+    }
+    // without the chapter text, hold each section a little longer
+    if (!bySection[k].length) { beats[beats.length - 1].dur += 4; t += 4; }
+  });
+  sectionStarts.push(t);
+  push({ kind: "end", sec: sections.length, dur: END_SECONDS });
+  return { beats, total: t, sectionStarts };
+}
+
+/** The beat playing at time t. */
+export function beatAt(beats: Beat[], t: number) {
+  let lo = 0, hi = beats.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (beats[mid].start <= t) lo = mid; else hi = mid - 1;
+  }
+  return beats[lo];
 }
 
 export function clock(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** "about 6 min" for a badge. */
+export function roughLength(seconds: number) {
+  return seconds < 90 ? `${Math.round(seconds)} sec` : `about ${Math.round(seconds / 60)} min`;
 }

@@ -17,7 +17,7 @@ import { TOPICS } from "@/content/curated";
 import { getChapterStory } from "@/content/storyboards";
 import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
 import { ChapterFilm } from "@/components/film/ChapterFilm";
-import { clock, filmLength } from "@/components/film/timing";
+import { buildTimeline, roughLength } from "@/components/film/timing";
 import { getChapterVideo } from "@/content/chapter-videos";
 
 export const revalidate = 86400;
@@ -62,7 +62,8 @@ export default async function ChapterPage({ params }: { params: Params }) {
   const verses = text?.verses ?? [];
   const story = getChapterStory(book.id, chapter);
   const video = getChapterVideo(book.id, chapter);
-  const filmScenes = story?.panels.map((p) => ({ ...p, quote: sceneQuote(p.verses, p.caption, verses) }));
+  const filmVerses = verses.map((v) => ({ n: v.n, text: v.text }));
+  const filmLength = story ? buildTimeline(story.panels, filmVerses).total : 0;
 
   // Theme membership for "related verses".
   const topicsByVerse: Record<number, { slug: string; name: string }[]> = {};
@@ -122,7 +123,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
             <div className="mt-5">
               {story ? (
                 <a href="#chapter-film" className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/60 px-3 py-1 text-[0.7rem] tracking-wide text-muted backdrop-blur hover:text-ink">
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Watch the chapter film{video ? "" : ` · ${clock(filmLength(story.panels.length))}`}
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Watch the chapter film{video ? "" : ` · ${roughLength(filmLength)}`}
                 </a>
               ) : (
                 <ArtStatusBadge status={exp.art.status} artist={exp.art.artist} />
@@ -151,7 +152,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
           <ChapterJump book={book} chapter={chapter} />
         </section>
 
-        {filmScenes && (
+        {story && (
           <section id="chapter-film" data-chrome className="mx-auto mb-16 max-w-5xl scroll-mt-24" aria-labelledby="chapter-film-h">
             <div className="mb-5 flex items-end justify-between gap-4">
               <div>
@@ -159,11 +160,12 @@ export default async function ChapterPage({ params }: { params: Params }) {
                 <h2 id="chapter-film-h" className="display mt-2 text-3xl text-ink md:text-4xl">Watch {label}</h2>
               </div>
               <p className="hidden max-w-xs text-right text-xs text-muted sm:block">
-                {video ? "A short film of this chapter." : "Drawn for this chapter, with the verses on screen and quiet music. Tap a scene to start there."}
+                {video ? "A short film of this chapter." : "The whole chapter as an animated episode, narrated verse by verse with subtitles and music. Tap a part to start there."}
               </p>
             </div>
             <ChapterFilm
-              scenes={filmScenes}
+              sections={story.panels}
+              verses={filmVerses}
               label={label}
               title={e?.title}
               next={next ? { href: `/bible/${next.book.slug}/${next.chapter}`, label: chapterLabel(next.book, next.chapter) } : null}
@@ -220,24 +222,6 @@ export default async function ChapterPage({ params }: { params: Params }) {
 }
 
 type Adjacent = ReturnType<typeof adjacentChapter>;
-
-/**
- * The verse a film scene quotes on screen: of the verses it covers, the one that shares the most words
- * with the scene's caption, so "Moses stretches out his staff" quotes the verse where he does.
- */
-function sceneQuote(range: string, caption: string, verses: { n: number; text: string }[]) {
-  const [from, to = from] = range.split("-").map((x) => parseInt(x, 10));
-  const words = (s: string) => s.toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter((w) => w.length > 3);
-  const want = new Set(words(caption).map((w) => w.slice(0, 5)));
-  let best: { text: string; score: number } | undefined;
-  for (const v of verses) {
-    if (v.n < from || v.n > to) continue;
-    const hits = new Set(words(v.text).map((w) => w.slice(0, 5)).filter((w) => want.has(w))).size;
-    const score = hits - (v.text.length > 240 ? 1.5 : 0) - (/saying,?$/.test(v.text.trim()) ? 2 : 0);
-    if (!best || score > best.score) best = { text: v.text, score };
-  }
-  return best?.text;
-}
 
 /** Previous / next chapter cards. */
 function ChapterNav({ prev, next, className = "", ariaLabel = "Chapter navigation" }: { prev: Adjacent; next: Adjacent; className?: string; ariaLabel?: string }) {

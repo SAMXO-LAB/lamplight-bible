@@ -27,6 +27,7 @@ export class FilmScore {
   private voice: Voice | null = null;
   private chord = -1;
   private muted = false;
+  private ducked = false;
 
   constructor(muted: boolean) {
     this.muted = muted;
@@ -66,7 +67,7 @@ export class FilmScore {
       this.bus = bus;
     }
     void this.ctx.resume();
-    this.fadeTo(this.muted ? 0 : 0.11, 1.2);
+    this.fadeTo(this.level(), 1.2);
     this.setShot(shot);
   }
 
@@ -79,7 +80,18 @@ export class FilmScore {
 
   setMuted(muted: boolean) {
     this.muted = muted;
-    if (this.ctx && this.ctx.state === "running") this.fadeTo(muted ? 0 : 0.11, 0.4);
+    if (this.ctx && this.ctx.state === "running") this.fadeTo(this.level(), 0.4);
+  }
+
+  /** Sit lower under the narrator's voice. */
+  duck(on: boolean) {
+    if (on === this.ducked) return;
+    this.ducked = on;
+    if (this.ctx && this.ctx.state === "running") this.fadeTo(this.level(), 0.6);
+  }
+
+  private level() {
+    return this.muted ? 0 : this.ducked ? 0.045 : 0.11;
   }
 
   /** Change chord when a new shot begins. */
