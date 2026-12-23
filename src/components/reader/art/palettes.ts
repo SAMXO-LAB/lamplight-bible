@@ -15,4 +15,5 @@ export const ART_KITS: Record<ThemeId, ArtKit> = {
   minimal: { name: "Studio ink", colors: ["#161616", "#5c5c5c", "#c1121f", "#1f5aa6", "#2a7a4b", "#d39b00", "#7b2cbf", "#a3a3a3"] },
   vintage: { name: "Old book", colors: ["#2e2116", "#7a2e1f", "#a0522d", "#556b2f", "#2f4f6f", "#b8862b", "#6b4c3b", "#8b1e3f"] },
   celestial: { name: "Starlight", colors: ["#e0c27a", "#f5f3ea", "#a9c6ff", "#ffd6a5", "#caffbf", "#ffadad", "#bdb2ff", "#9bf6ff"] },
+  space: { name: "Nebula", colors: ["#b3a1ff", "#f0ecff", "#ff9ecb", "#7fd8ff", "#ffd3a8", "#9ef0c8", "#ff8f8f", "#ffe58a"] },
 };

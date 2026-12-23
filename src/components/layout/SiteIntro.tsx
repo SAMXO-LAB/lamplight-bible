@@ -13,7 +13,7 @@ export const INTRO_KEY = "bg:intro";
  * The scene is server-rendered and driven by CSS alone, so it starts with the first paint
  * rather than after hydration. The head script in layout.tsx marks <html data-intro="done">
  * when the intro already played in this tab or the visitor prefers reduced motion, which hides it.
- * A tap or a key skips it.
+ * A tap or a key quietly skips it.
  */
 export function SiteIntro() {
   const ref = useRef<HTMLDivElement>(null);
@@ -96,7 +96,6 @@ export function SiteIntro() {
           </div>
         </div>
       </div>
-      <span className="si-hint">Tap to skip</span>
     </div>
   );
 }

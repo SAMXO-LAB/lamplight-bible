@@ -24,6 +24,7 @@ const PALETTES = [
   { id: "parchment", label: "Parchment", bg: ["#f3e7cf", "#e4d2ad"], ink: "#3b2614", accent: "#8c4a1c" },
   { id: "midnight", label: "Midnight", bg: ["#16120d", "#0b0b0c"], ink: "#efe7d6", accent: "#c9a75a" },
   { id: "celestial", label: "Celestial", bg: ["#1d2a60", "#0c1330"], ink: "#efe8d6", accent: "#e0c27a" },
+  { id: "space", label: "Space", bg: ["#2a1a5e", "#080614"], ink: "#f0ecff", accent: "#b3a1ff" },
   { id: "rose", label: "Rosewater", bg: ["#fbefea", "#f1d6d0"], ink: "#3b2a2c", accent: "#b0646e" },
   { id: "olive", label: "Olive", bg: ["#eef0e0", "#d7dcbc"], ink: "#26301d", accent: "#6b7d3a" },
   { id: "burgundy", label: "Burgundy", bg: ["#4a1b22", "#2a0f14"], ink: "#f2e6d6", accent: "#d1ab62" },

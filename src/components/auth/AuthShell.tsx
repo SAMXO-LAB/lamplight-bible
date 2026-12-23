@@ -14,7 +14,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
     <div className="mx-auto grid min-h-[86vh] max-w-6xl items-center gap-10 px-5 py-10 md:grid-cols-[1fr_1fr] md:px-8 md:py-14">
       <div className="auth-art relative hidden min-h-[620px] overflow-hidden rounded-[28px] shadow-[0_40px_90px_-40px_rgba(20,10,40,.8)] md:block">
         <div className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full">
-          <HeroWallpaper align="xMinYMid" />
+          <HeroWallpaper align="xMaxYMid" />
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-[#070c1c]/95 via-[#070c1c]/40 via-45% to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-9 text-[#fbf3e2]">

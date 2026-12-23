@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-export function SectionHeading({ eyebrow, title, intro, href, cta }: { eyebrow: string; title: string; intro?: string; href?: string; cta?: string }) {
+export function SectionHeading({ eyebrow, title, intro, href, cta }: { eyebrow?: string; title: string; intro?: string; href?: string; cta?: string }) {
   return (
     <div className="mb-10 flex flex-col gap-4 md:mb-14 md:flex-row md:items-end md:justify-between">
       <div className="max-w-2xl">
-        <p className="eyebrow mb-3">{eyebrow}</p>
+        {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
         <h2 className="display text-4xl text-ink md:text-5xl">{title}</h2>
         {intro && <p className="mt-4 font-serif text-lg leading-relaxed text-muted">{intro}</p>}
       </div>
