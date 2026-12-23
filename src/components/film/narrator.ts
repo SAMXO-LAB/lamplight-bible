@@ -32,6 +32,7 @@ export class Narrator {
   private voice: SpeechSynthesisVoice | null = null;
   private lang = "en";
   private code = "en";
+  private rate = 1;
   private token = 0;
   /** True while a line is being read. */
   speaking = false;
@@ -57,6 +58,12 @@ export class Narrator {
     this.lang = lang;
     this.code = code;
     if (Narrator.available()) this.voice = pickVoice(lang);
+  }
+
+  /** Reading speed, 1 being normal (the film's speed setting). */
+  setRate(rate: number) {
+    this.rate = rate;
+    if (neuralSupported()) deviceVoices().setRate(rate);
   }
 
   /** Whether lines are read by the on-device voice rather than the browser's own. */
@@ -98,7 +105,7 @@ export class Narrator {
     const u = new SpeechSynthesisUtterance(text);
     if (this.voice) u.voice = this.voice;
     u.lang = this.voice?.lang ?? (this.lang === "en" ? "en-GB" : this.lang);
-    u.rate = 0.96;
+    u.rate = Math.min(2, 0.96 * this.rate);
     u.pitch = 0.95;
     this.speaking = true;
     const done = () => { if (id !== this.token) return; this.speaking = false; onEnd(); };

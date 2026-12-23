@@ -18,7 +18,6 @@ import { getChapterStory } from "@/content/storyboards";
 import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
 import { ChapterFilm } from "@/components/film/ChapterFilm";
 import { buildTimeline, roughLength } from "@/components/film/timing";
-import { getChapterVideo } from "@/content/chapter-videos";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -61,7 +60,6 @@ export default async function ChapterPage({ params }: { params: Params }) {
   const e = exp.entry;
   const verses = text?.verses ?? [];
   const story = getChapterStory(book.id, chapter);
-  const video = getChapterVideo(book.id, chapter);
   const filmVerses = verses.map((v) => ({ n: v.n, text: v.text }));
   const filmLength = story ? buildTimeline(story.panels, filmVerses).total : 0;
 
@@ -123,7 +121,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
             <div className="mt-5">
               {story ? (
                 <a href="#chapter-film" className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/60 px-3 py-1 text-[0.7rem] tracking-wide text-muted backdrop-blur hover:text-ink">
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Watch the chapter film{video ? "" : ` · ${roughLength(filmLength)}`}
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Watch the chapter film · {roughLength(filmLength)}
                 </a>
               ) : (
                 <ArtStatusBadge status={exp.art.status} artist={exp.art.artist} />
@@ -160,7 +158,7 @@ export default async function ChapterPage({ params }: { params: Params }) {
                 <h2 id="chapter-film-h" className="display mt-2 text-3xl text-ink md:text-4xl">Watch {label}</h2>
               </div>
               <p className="hidden max-w-xs text-right text-xs text-muted sm:block">
-                {video ? "A short film of this chapter." : "The whole chapter as an animated episode, narrated verse by verse with subtitles and music. Tap a part to start there."}
+                The whole chapter as an animated episode, narrated verse by verse with subtitles and music. Tap a part to start there.
               </p>
             </div>
             <ChapterFilm
@@ -171,7 +169,6 @@ export default async function ChapterPage({ params }: { params: Params }) {
               label={label}
               title={e?.title}
               next={next ? { href: `/bible/${next.book.slug}/${next.chapter}`, label: chapterLabel(next.book, next.chapter) } : null}
-              video={video}
             />
           </section>
         )}

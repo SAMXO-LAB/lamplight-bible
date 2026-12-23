@@ -8,7 +8,20 @@
  * start quickly while the rest is still being made.
  */
 
-type Audio = { buf: AudioBuffer } | null;
+type Clip = { url: string; duration: number } | null;
+
+/** 16-bit mono WAV, so the line can play in an <audio> element (which can speed up without raising the pitch). */
+function wav(pcm: Float32Array, rate: number) {
+  const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const text = (at: number, s: string) => { for (let i = 0; i < s.length; i++) out.setUint8(at + i, s.charCodeAt(i)); };
+  text(0, "RIFF"); out.setUint32(4, 36 + pcm.length * 2, true); text(8, "WAVE");
+  text(12, "fmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+  text(36, "data"); out.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 0x7fff, true);
+  return new Blob([out.buffer], { type: "audio/wav" });
+}
+const SILENCE = typeof window === "undefined" ? "" : "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 
 /** Codes of the languages that have a voice in public/voices. */
 export const NEURAL_LANGUAGES = ["te", "hi", "ml", "ta", "kn", "mr", "gu", "bn", "or", "pa", "as", "ur"];
@@ -40,20 +53,23 @@ export function speechPieces(text: string): string[] {
 
 class Voices {
   private worker: Worker | null = null;
-  private ctx: AudioContext | null = null;
+  /** One audio element for every line: once it has played during a tap, phones let it keep playing. */
+  private el: HTMLAudioElement | null = null;
+  private rate = 1;
   private nextId = 1;
-  private waiting = new Map<number, (a: Audio) => void>();
-  private made = new Map<string, Promise<Audio>>();
+  private waiting = new Map<number, (a: Clip) => void>();
+  private made = new Map<string, Promise<Clip>>();
   private loads = new Map<string, Promise<boolean>>();
   private ready = new Set<string>();
   private listeners = new Set<(lang: string, progress: number | "ready" | "failed") => void>();
-  private source: AudioBufferSourceNode | null = null;
   private ticker: number | undefined;
+  /** Ends the piece now playing (so a stopped line doesn't wait forever). */
+  private release: (() => void) | null = null;
   private token = 0;
   speaking = false;
 
   static supported() {
-    return typeof window !== "undefined" && typeof Worker !== "undefined" && typeof WebAssembly !== "undefined" && "AudioContext" in window && "caches" in window;
+    return typeof window !== "undefined" && typeof Worker !== "undefined" && typeof WebAssembly !== "undefined" && typeof Audio !== "undefined" && "caches" in window;
   }
 
   /** Download size of one voice, in MB. */
@@ -78,10 +94,8 @@ class Voices {
         this.waiting.delete(data.id);
         if (!done) return;
         const pcm = data.pcm as Float32Array;
-        if (!pcm.length || !this.ctx) { done(null); return; }
-        const buf = this.ctx.createBuffer(1, pcm.length, data.rate);
-        buf.copyToChannel(pcm as Float32Array<ArrayBuffer>, 0);
-        done({ buf });
+        if (!pcm.length) { done(null); return; }
+        done({ url: URL.createObjectURL(wav(pcm, data.rate)), duration: pcm.length / data.rate });
       } else if (data.type === "error") {
         if (data.id) { this.waiting.get(data.id)?.(null); this.waiting.delete(data.id); }
       }
@@ -93,9 +107,18 @@ class Voices {
 
   /** Make the audio output; call from a tap or click so the browser lets it play. */
   prime() {
-    if (!Voices.supported()) return;
-    this.ctx ??= new AudioContext();
-    if (this.ctx.state === "suspended") void this.ctx.resume();
+    if (!Voices.supported() || this.el) return;
+    const el = new Audio();
+    el.preload = "auto";
+    el.src = SILENCE;
+    el.play().catch(() => {});
+    this.el = el;
+  }
+
+  /** Reading speed (1 is normal); the voice keeps its pitch. */
+  setRate(rate: number) {
+    this.rate = rate;
+    if (this.el) this.el.playbackRate = rate;
   }
 
   isReady(lang: string) { return this.ready.has(lang); }
@@ -120,24 +143,28 @@ class Voices {
     return p;
   }
 
-  private make(lang: string, text: string): Promise<Audio> {
+  private make(lang: string, text: string): Promise<Clip> {
     const key = `${lang}|${text}`;
     const hit = this.made.get(key);
     if (hit) { this.made.delete(key); this.made.set(key, hit); return hit; }
     const id = this.nextId++;
-    const p = new Promise<Audio>((resolve) => {
+    const p = new Promise<Clip>((resolve) => {
       this.waiting.set(id, resolve);
       this.getWorker().postMessage({ type: "say", id, lang, text });
     });
     this.made.set(key, p);
     p.then((a) => { if (!a) this.made.delete(key); });
-    while (this.made.size > 40) this.made.delete(this.made.keys().next().value!);
+    while (this.made.size > 40) {
+      const old = this.made.keys().next().value!;
+      void this.made.get(old)?.then((a) => { if (a) window.setTimeout(() => URL.revokeObjectURL(a.url), 60_000); });
+      this.made.delete(old);
+    }
     return p;
   }
 
   /** Start making a line ahead of time, so it is ready when it is needed. */
   prefetch(lang: string, text: string) {
-    if (!this.ready.has(lang) || !this.ctx) return;
+    if (!this.ready.has(lang) || !this.el) return;
     for (const piece of speechPieces(text)) void this.make(lang, piece);
   }
 
@@ -145,8 +172,8 @@ class Voices {
   say(lang: string, text: string, onEnd: () => void, onBoundary?: (charIndex: number) => void) {
     this.halt();
     const id = ++this.token;
-    if (!this.ctx || !this.ready.has(lang)) { onEnd(); return; }
-    const ctx = this.ctx;
+    if (!this.el || !this.ready.has(lang)) { onEnd(); return; }
+    const el = this.el;
     const pieces = speechPieces(text);
     const audio = pieces.map((p) => this.make(lang, p));
     this.speaking = true;
@@ -160,18 +187,19 @@ class Voices {
         const from = start >= 0 ? start : offset;
         if (a) {
           await new Promise<void>((resolve) => {
-            const src = ctx.createBufferSource();
-            src.buffer = a.buf;
-            src.connect(ctx.destination);
-            const t0 = ctx.currentTime;
-            src.onended = () => { window.clearInterval(this.ticker); resolve(); };
-            this.source = src;
-            src.start();
+            const finishPiece = () => { el.onended = null; el.onerror = null; window.clearInterval(this.ticker); resolve(); };
+            el.onended = finishPiece;
+            el.onerror = finishPiece;
+            this.release = finishPiece;
+            el.src = a.url;
+            el.playbackRate = this.rate;
+            el.preservesPitch = true;
+            el.play().catch(finishPiece);
+            window.clearInterval(this.ticker);
             if (onBoundary) {
-              window.clearInterval(this.ticker);
               this.ticker = window.setInterval(() => {
                 if (id !== this.token) return;
-                const f = Math.min(1, (ctx.currentTime - t0) / a.buf.duration);
+                const f = Math.min(1, el.currentTime / a.duration);
                 onBoundary(Math.floor(from + f * pieces[k].length));
               }, 120);
             }
@@ -190,9 +218,10 @@ class Voices {
     this.token++;
     window.clearInterval(this.ticker);
     this.speaking = false;
-    const s = this.source;
-    this.source = null;
-    if (s) { s.onended = null; try { s.stop(); } catch {} }
+    const r = this.release;
+    this.release = null;
+    if (this.el) { this.el.onended = null; this.el.onerror = null; this.el.pause(); }
+    r?.();
   }
 
   /** Stop reading and drop the lines being made (after a pause or a jump). */

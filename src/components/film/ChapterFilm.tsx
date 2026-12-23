@@ -16,10 +16,6 @@ import { INDIC_READ_RATE, SECTION_FADE, beatAt, buildTimeline, clock, type Beat,
 export type { FilmSection, FilmVerse } from "./timing";
 
 /** A finished video file for this chapter (for example one made with an AI video tool). It replaces the drawn film. */
-export interface FilmVideo {
-  src: string;
-  poster?: string;
-}
 
 interface Props {
   /** USFM book id and chapter, to load the chapter in other languages. */
@@ -33,7 +29,6 @@ interface Props {
   /** "The History of Creation", when the chapter has a guide. */
   title?: string;
   next?: { href: string; label: string } | null;
-  video?: FilmVideo;
 }
 
 type Register = (k: number, part: keyof LayerRefs, el: HTMLDivElement | null) => void;
@@ -43,6 +38,13 @@ const GOLD = "bg-[linear-gradient(180deg,#f6dc9a,#d6a64e_60%,#b5822f)] bg-clip-t
 const SOUND_KEY = "bc-film-sound";
 const VOICE_KEY = "bc-film-voice";
 const LANG_KEY = "bc-film-lang";
+const SPEED_KEY = "bc-film-speed";
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const speedLabel = (s: number) => `${s}×`;
+function savedSpeed() {
+  const v = Number(typeof window === "undefined" ? 1 : localStorage.getItem(SPEED_KEY));
+  return SPEEDS.includes(v) ? v : 1;
+}
 /** Shown first on the poster; the rest are a tap away. */
 const QUICK_LANGUAGES = ["en", "te", "hi", "ml"];
 const range = (v: string) => v.replace("-", "–");
@@ -77,7 +79,6 @@ function subtitleLines(text: string) {
  * leading to the next chapter. Everything is drawn live from the storyboard, so every chapter has one.
  */
 export function ChapterFilm(props: Props) {
-  if (props.video) return <VideoFilm {...props} video={props.video} />;
   return <DrawnFilm {...props} />;
 }
 
@@ -108,6 +109,9 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const [full, setFull] = useState(false);
   const [theater, setTheater] = useState(false);
   const [idle, setIdle] = useState(false);
+  const [speed, setSpeedState] = useState(1);
+  const [speedMenu, setSpeedMenu] = useState(false);
+  const speedRef = useRef(1);
 
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -144,6 +148,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     if (!voiceRef.current || !playingRef.current || !Narrator.canSpeak()) { speech.current = { beat: b.i, done: true, char: -1 }; return; }
     narrator.current ??= new Narrator();
     narrator.current.setLang(speechLang.current, speechCode.current);
+    narrator.current.setRate(speedRef.current);
     const inEnglish = speechLang.current === "en";
     // in another language only the verses are read: the titles and part explanations are written in English
     const text = b.kind === "verse" ? b.text ?? "" : !inEnglish ? "" : b.kind === "title" ? `${label}.${title ? ` ${title}.` : ""}` : b.kind === "caption" ? b.text ?? "" : "";
@@ -237,7 +242,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.min(0.1, (now - last) / 1000) * speedRef.current;
       last = now;
       let nextT = t.current + dt;
       // wait for the narrator to finish the line before cutting to the next one
@@ -301,6 +306,22 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
       return nm;
     });
   }, []);
+
+  /** Playback speed: the pictures, the narrator and the subtitles all keep pace. */
+  const setSpeed = useCallback((v: number) => {
+    speedRef.current = v;
+    setSpeedState(v);
+    setSpeedMenu(false);
+    localStorage.setItem(SPEED_KEY, String(v));
+    narrator.current?.setRate(v);
+    // the browser's own voice takes a new speed from the next line: restart the line being read
+    if (playingRef.current && voiceRef.current && !speech.current.done && speechCode.current === "en") {
+      narrator.current?.stop();
+      beatRef.current = -1;
+      t.current = beatAt(beats, t.current).start;
+      apply();
+    }
+  }, [beats, apply]);
 
   const toggleVoice = useCallback(() => {
     const on = !voiceRef.current;
@@ -380,6 +401,15 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
 
   useEffect(() => { playRef.current = play; }, [play]);
 
+  // The speed chosen last time.
+  useEffect(() => {
+    const v = savedSpeed();
+    if (v === 1) return;
+    speedRef.current = v;
+    const id = window.setTimeout(() => setSpeedState(v), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
   // Progress of the narrator voice download.
   useEffect(() => deviceVoices().onStatus((lg, p) => setVoiceGet((v) => (v && v.lang !== lg ? v : { lang: lg, p }))), []);
 
@@ -439,6 +469,10 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
         else if (k === "m") toggleSound();
         else if (k === "n") toggleVoice();
         else if (k === "f") toggleFull();
+        else if (e.key === ">" || e.key === "<") {
+          const i = SPEEDS.indexOf(speedRef.current) + (e.key === ">" ? 1 : -1);
+          if (i >= 0 && i < SPEEDS.length) setSpeed(SPEEDS[i]);
+        }
         else if (k === "escape" && theater) setTheater(false);
         wake();
       }}
@@ -615,6 +649,22 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
             <CtlButton label={muted ? "Turn music on" : "Turn music off"} onClick={toggleSound}>
               {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </CtlButton>
+            <div className="relative">
+              <button type="button" onClick={() => setSpeedMenu((m) => !m)} aria-label={`Speed: ${speedLabel(speed)}. Change speed`} aria-expanded={speedMenu} title="Speed"
+                className={`flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums hover:bg-white/15 ${speed !== 1 ? "text-[#f3d48c]" : ""}`}>
+                {speedLabel(speed)}
+              </button>
+              {speedMenu && (
+                <div role="menu" aria-label="Playback speed" className="absolute bottom-full left-1/2 mb-2 -translate-x-1/2 overflow-hidden rounded-xl bg-[#14110d]/95 py-1 shadow-2xl ring-1 ring-white/10">
+                  {[...SPEEDS].reverse().map((v) => (
+                    <button key={v} type="button" role="menuitemradio" aria-checked={speed === v} onClick={() => setSpeed(v)}
+                      className={`block w-full px-4 py-1.5 text-left text-xs tabular-nums hover:bg-white/10 ${speed === v ? "font-semibold text-[#f3d48c]" : "text-white"}`}>
+                      {v === 1 ? "Normal" : speedLabel(v)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <button type="button" onClick={() => setLangMenu(true)} aria-label={`Language: ${L.english}. Change language`} title="Language" className="flex h-9 items-center gap-1 rounded-full px-2 text-xs font-semibold hover:bg-white/15">
               <Languages className="h-4 w-4" /> <span lang={L.code}>{L.code === "en" ? "EN" : L.name}</span>
             </button>
@@ -782,17 +832,3 @@ function EndCard({ next, onReplay }: { next?: { href: string; label: string } | 
   );
 }
 
-/** A real video file for the chapter. */
-function VideoFilm({ label, video }: Props & { video: FilmVideo }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    if (window.location.hash !== "#chapter-film") return;
-    ref.current?.scrollIntoView({ block: "center" });
-    ref.current?.play().catch(() => {});
-  }, []);
-  return (
-    <div className="overflow-hidden rounded-[28px] bg-black shadow-[0_30px_80px_-40px_rgba(0,0,0,0.6)]">
-      <video ref={ref} src={video.src} poster={video.poster} controls playsInline preload="none" className="aspect-video w-full bg-black" aria-label={`${label} film`} />
-    </div>
-  );
-}
