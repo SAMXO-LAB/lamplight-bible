@@ -39,16 +39,23 @@ export interface Timeline {
   sectionStarts: number[];
 }
 
+/** Characters a narrator reads a second: English, and the Indian scripts (which pack more sound into each letter). */
+export const ENGLISH_READ_RATE = 15.5;
+export const INDIC_READ_RATE = 11.5;
+
 /** About how long a narrator takes to read a line, at an unhurried pace. */
-export function readSeconds(text: string) {
-  return Math.max(3.4, 0.9 + text.length / 15.5);
+export function readSeconds(text: string, rate = ENGLISH_READ_RATE) {
+  return Math.max(3.4, 0.9 + text.length / rate);
 }
 
 /** KJV marks words the translators supplied with [brackets]; they are read and shown as plain words. */
 export const cleanVerse = (s: string) => s.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim();
 
-/** `silentCaptions`: the part explanations are not narrated (a film in a language they are not written in). */
-export function buildTimeline(sections: FilmSection[], verses: FilmVerse[], silentCaptions = false): Timeline {
+/**
+ * `silentCaptions`: the part explanations are not narrated (a film in a language they are not written in).
+ * `rate`: characters read a second, for the verses.
+ */
+export function buildTimeline(sections: FilmSection[], verses: FilmVerse[], silentCaptions = false, rate = ENGLISH_READ_RATE): Timeline {
   const starts = sections.map((s) => parseInt(s.verses, 10) || 1);
   // every verse belongs to the last section that starts at or before it
   const bySection: FilmVerse[][] = sections.map(() => []);
@@ -67,7 +74,7 @@ export function buildTimeline(sections: FilmSection[], verses: FilmVerse[], sile
     push({ kind: "caption", sec: k, text: s.caption, dur: silentCaptions ? 3.6 : Math.max(4.2, readSeconds(s.caption) + 0.6) });
     for (const v of bySection[k]) {
       const text = cleanVerse(v.text);
-      push({ kind: "verse", sec: k, text, n: v.n, dur: readSeconds(text) });
+      push({ kind: "verse", sec: k, text, n: v.n, dur: readSeconds(text, rate) });
     }
     // without the chapter text, hold each section a little longer
     if (!bySection[k].length) { beats[beats.length - 1].dur += 4; t += 4; }

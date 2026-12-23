@@ -30,7 +30,8 @@ export const FILM_LANGUAGES: FilmLanguage[] = [
   { code: "or", name: "ଓଡ଼ିଆ", english: "Odia", speech: "or-IN", part: "ଭାଗ" },
   { code: "pa", name: "ਪੰਜਾਬੀ", english: "Punjabi", speech: "pa-IN", part: "ਭਾਗ" },
   { code: "as", name: "অসমীয়া", english: "Assamese", speech: "as-IN", part: "অংশ" },
-  { code: "ur", name: "اردو", english: "Urdu", speech: "ur-IN", part: "حصہ", rtl: true },
+  // the IRV Urdu is written in Devanagari
+  { code: "ur", name: "उर्दू", english: "Urdu", speech: "ur-IN", part: "हिस्सा" },
 ];
 
 export const languageOf = (code: string) => FILM_LANGUAGES.find((l) => l.code === code) ?? FILM_LANGUAGES[0];

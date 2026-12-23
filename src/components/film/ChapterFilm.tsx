@@ -6,10 +6,12 @@ import { useReducedMotion } from "framer-motion";
 import { Languages, Maximize, Mic, MicOff, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
 import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter } from "./languages";
+import { actions, useLibrary } from "@/lib/library/store";
 import { Narrator } from "./narrator";
+import { deviceVoices, neuralSupported, VOICE_CREDIT } from "./voice";
 import { FilmScore } from "./score";
 import { camAt, camCss, planShots, type Shot } from "./shots";
-import { SECTION_FADE, beatAt, buildTimeline, clock, type Beat, type FilmSection, type FilmVerse } from "./timing";
+import { INDIC_READ_RATE, SECTION_FADE, beatAt, buildTimeline, clock, type Beat, type FilmSection, type FilmVerse } from "./timing";
 
 export type { FilmSection, FilmVerse } from "./timing";
 
@@ -87,11 +89,13 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const [langBusy, setLangBusy] = useState(false);
   const [langMenu, setLangMenu] = useState(false);
   const [langNote, setLangNote] = useState("");
+  /** Download of the on-device voice for the chosen language: 0..1 while it comes in. */
+  const [voiceGet, setVoiceGet] = useState<{ lang: string; p: number | "ready" | "failed" } | null>(null);
   const L = languageOf(lang);
   const english = lang === "en" || !localVerses;
   const activeVerses = english ? verses : localVerses;
   const hints = useMemo(() => new Map(verses.map((v) => [v.n, v.text])), [verses]);
-  const { beats, total, sectionStarts } = useMemo(() => buildTimeline(sections, activeVerses, !english), [sections, activeVerses, english]);
+  const { beats, total, sectionStarts } = useMemo(() => buildTimeline(sections, activeVerses, !english, english ? undefined : INDIC_READ_RATE), [sections, activeVerses, english]);
   const plans = useMemo(() => planShots(beats, sections, english ? undefined : hints), [beats, sections, english, hints]);
   const lines = useMemo(() => beats.map((b) => (b.kind === "verse" && b.text ? subtitleLines(b.text) : null)), [beats]);
 
@@ -124,6 +128,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const narrator = useRef<Narrator | null>(null);
   const speech = useRef({ beat: -1, done: true, char: -1 });
   const speechLang = useRef("en");
+  const speechCode = useRef("en");
+  const wantLang = useRef("en");
   const playRef = useRef<() => void>(() => {});
   const idleTimer = useRef<number | undefined>(undefined);
 
@@ -135,20 +141,23 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
 
   /** Start reading the beat aloud (the clock waits at the end of the beat until the voice finishes). */
   const narrate = useCallback((b: Beat) => {
-    if (!voiceRef.current || !playingRef.current || !Narrator.available()) { speech.current = { beat: b.i, done: true, char: -1 }; return; }
+    if (!voiceRef.current || !playingRef.current || !Narrator.canSpeak()) { speech.current = { beat: b.i, done: true, char: -1 }; return; }
     narrator.current ??= new Narrator();
-    narrator.current.setLang(speechLang.current);
+    narrator.current.setLang(speechLang.current, speechCode.current);
     const inEnglish = speechLang.current === "en";
     // in another language only the verses are read: the titles and part explanations are written in English
     const text = b.kind === "verse" ? b.text ?? "" : !inEnglish ? "" : b.kind === "title" ? `${label}.${title ? ` ${title}.` : ""}` : b.kind === "caption" ? b.text ?? "" : "";
-    if (!text) { speech.current = { beat: b.i, done: true, char: -1 }; narrator.current.stop(); return; }
+    if (!text) { speech.current = { beat: b.i, done: true, char: -1 }; return; }
     speech.current = { beat: b.i, done: false, char: -1 };
     narrator.current.say(
       text,
       () => { if (speech.current.beat === b.i) speech.current.done = true; },
       (c) => { if (speech.current.beat === b.i) speech.current.char = c; },
     );
-  }, [label, title]);
+    // get the next verse ready while this one is read
+    const upcoming = beats.slice(b.i + 1, b.i + 4).find((x) => x.kind === "verse" && x.text);
+    if (upcoming?.text) narrator.current.prefetch(upcoming.text);
+  }, [label, title, beats]);
 
   /** Paint the frame for the current time. Runs every animation frame without a React render. */
   const apply = useCallback(() => {
@@ -248,12 +257,14 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     if (t.current >= total - 0.05) t.current = 0;
     if (!score.current) {
       const off = localStorage.getItem(SOUND_KEY) === "off";
-      const noVoice = localStorage.getItem(VOICE_KEY) === "off" || !Narrator.available();
+      const noVoice = localStorage.getItem(VOICE_KEY) === "off" || !Narrator.canSpeak();
       setMuted(off);
       setVoice(!noVoice);
       voiceRef.current = !noVoice;
       score.current = new FilmScore(off);
     }
+    // the on-device voice needs its sound output made during this tap
+    if (neuralSupported() && speechCode.current !== "en") deviceVoices().prime();
     // with the narrator on, pick up from the start of the line
     if (voiceRef.current) t.current = beatAt(beats, t.current).start;
     score.current.duck(voiceRef.current);
@@ -302,8 +313,11 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   }, [beats, apply]);
 
   /** Switch the film's language, keeping the viewer in the same part of the chapter. */
-  const chooseLanguage = useCallback(async (code: string) => {
+  const chooseLanguage = useCallback(async (code: string, byViewer = true) => {
     setLangMenu(false);
+    wantLang.current = code;
+    // one language for the site: reading the chapter and watching it
+    if (byViewer) actions.setReader({ language: code });
     const wasPlaying = playingRef.current;
     if (wasPlaying) pause();
     const sec = Math.max(0, Math.min(n - 1, beatAt(beats, t.current).sec));
@@ -315,13 +329,26 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
       setLangBusy(true);
       try { vs = await loadChapter(code, bookId, chapter); } catch { vs = null; }
       setLangBusy(false);
+      if (wantLang.current !== code) return;
       if (!vs?.length) { setLangNote(`${lg.english} isn't available for this chapter yet.`); return; }
     }
     speechLang.current = lg.speech;
-    narrator.current?.setLang(lg.speech);
-    setLangNote(code !== "en" && Narrator.available() && !Narrator.hasVoice(lg.speech) ? `This device has no ${lg.english} voice, so the film shows ${lg.english} subtitles without narration.` : "");
+    speechCode.current = code;
+    narrator.current?.setLang(lg.speech, code);
+    setLangNote("");
+    if (code !== "en") {
+      // Use the device's own voice for the language if it has one; otherwise fetch ours.
+      void Narrator.hasRealVoice(lg.speech).then((real) => {
+        if (speechCode.current !== code) return;
+        narrator.current?.setLang(lg.speech, code);
+        if (real) return;
+        if (!neuralSupported()) { setLangNote(`This browser can't read ${lg.english} aloud, so the film shows ${lg.english} subtitles.`); return; }
+        if (!deviceVoices().isReady(code)) setVoiceGet({ lang: code, p: 0 });
+        void deviceVoices().load(code);
+      });
+    }
     // land at the start of the same part in the new timeline
-    const next = buildTimeline(sections, vs ?? verses, code !== "en");
+    const next = buildTimeline(sections, vs ?? verses, code !== "en", code !== "en" ? INDIC_READ_RATE : undefined);
     t.current = startedAlready ? next.sectionStarts[sec] : 0;
     beatRef.current = -1;
     cut.current.key = -1;
@@ -353,14 +380,18 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
 
   useEffect(() => { playRef.current = play; }, [play]);
 
-  // Pick up the language chosen last time.
+  // Progress of the narrator voice download.
+  useEffect(() => deviceVoices().onStatus((lg, p) => setVoiceGet((v) => (v && v.lang !== lg ? v : { lang: lg, p }))), []);
+
+  // Follow the reader's language (chosen here, above the chapter text, or last time).
+  const readerLang = useLibrary((st) => st.reader.language);
   useEffect(() => {
-    const saved = localStorage.getItem(LANG_KEY);
-    if (!saved || saved === "en" || !FILM_LANGUAGES.some((l) => l.code === saved)) return;
-    const id = window.setTimeout(() => void chooseLanguage(saved), 0);
+    const want = readerLang ?? localStorage.getItem(LANG_KEY) ?? "en";
+    if (want === wantLang.current || !FILM_LANGUAGES.some((l) => l.code === want)) return;
+    const id = window.setTimeout(() => void chooseLanguage(want, false), 0);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [readerLang]);
 
   useEffect(() => {
     const onFs = () => setFull(document.fullscreenElement === root.current);
@@ -389,6 +420,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const mounted = started ? [sec - 1, sec, sec + 1].filter((k) => k >= -1 && k <= n) : [];
   const showControls = !playing || !idle;
   const ls = lines[beat.i];
+  const downloading = !english && voiceGet?.lang === lang && typeof voiceGet.p === "number";
+  const ownVoice = !english && voiceGet?.lang === lang && voiceGet.p === "ready";
 
   return (
     <div
@@ -533,11 +566,16 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-[0.68rem] leading-snug text-white/60">Indian languages: {IRV_CREDIT}. Narration uses your device&apos;s voices.</p>
+              <p className="mt-3 text-[0.68rem] leading-snug text-white/60">Indian languages: {IRV_CREDIT}. The verses are read aloud in the language you pick. If your device has no voice for it, a narrator voice (about 37 MB) is downloaded once.</p>
             </div>
           </div>
         )}
         {langBusy && <p className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs text-white">Loading {L.english === "English" ? "" : L.english}…</p>}
+        {!langBusy && downloading && (
+          <p className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-3 py-1 text-xs text-white" role="status">
+            {Number(voiceGet?.p) >= 0.995 ? `Getting the ${L.english} narrator ready…` : `Downloading the ${L.english} narrator… ${Math.round(Number(voiceGet?.p) * 100)}%`}
+          </p>
+        )}
 
         {/* Controls. */}
         <div
@@ -616,7 +654,13 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
       {(langNote || !english) && (
         <p className="mt-3 text-xs leading-relaxed text-muted">
           {langNote && <span className="block text-ink/80">{langNote}</span>}
-          {!english && <span className="block">{L.english} text: {IRV_CREDIT}. Part titles are in English.</span>}
+          {downloading && (
+            <span className="block text-ink/80">
+              {Number(voiceGet?.p) >= 0.995 ? `Getting the ${L.english} narrator voice ready.` : `Downloading the ${L.english} narrator voice (${Math.round(Number(voiceGet?.p) * 100)}% of about ${deviceVoices().size} MB).`} Subtitles show meanwhile; the voice is kept on this device for next time.
+            </span>
+          )}
+          {!english && voiceGet?.lang === lang && voiceGet.p === "failed" && <span className="block text-ink/80">The {L.english} narrator voice couldn&apos;t be downloaded, so the film shows {L.english} subtitles.</span>}
+          {!english && <span className="block">{L.english} text: {IRV_CREDIT}. Part titles are in English.{ownVoice ? ` ${VOICE_CREDIT}.` : ""}</span>}
         </p>
       )}
       <p className="sr-only" aria-live="polite">
