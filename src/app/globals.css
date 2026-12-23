@@ -573,28 +573,23 @@ html[data-focus="true"] [data-chrome] {
 /* Space Universe theme (SpaceWallpaper.tsx): photographs sized by the picture they sit in. */
 .sp-scene { container-type: size; }
 .sp-photo { position: absolute; background: center / 100% 100% no-repeat; }
-.sp-deep { inset: -4%; background-image: url("/space/deep-field.webp"); background-size: 1500px auto; background-repeat: repeat; opacity: 0.85; -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.45) 35%, #000 70%); mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.45) 35%, #000 70%); }
 .sp-galaxy {
-  right: -4cqw; top: -12cqh; width: max(50cqw, 62cqh); aspect-ratio: 1300 / 741; opacity: 0.8;
-  background-image: url("/space/galaxy.webp"); transform: rotate(-14deg);
-  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent 98%); mask-image: radial-gradient(closest-side, #000 45%, transparent 98%);
+  right: 5cqw; top: 9cqh; width: min(19cqw, 38cqh); aspect-ratio: 1300 / 741; opacity: 0.7;
+  background-image: url("/space/galaxy.webp"); transform: rotate(-24deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 98%); mask-image: radial-gradient(closest-side, #000 35%, transparent 98%);
 }
-.sp-saturn { right: 2cqw; top: 36cqh; width: min(56cqw, 118cqh); aspect-ratio: 1640 / 670; background-image: url("/space/saturn.webp"); rotate: -12deg; animation: sp-float 18s ease-in-out infinite alternate; will-change: transform; }
-.sp-earth { right: 8cqw; bottom: 9cqh; width: min(7.5cqw, 13cqh); aspect-ratio: 1; background-image: url("/space/earth.webp"); }
+.sp-saturn { right: 16cqw; top: 41cqh; width: min(22cqw, 48cqh); aspect-ratio: 1640 / 670; background-image: url("/space/saturn.webp"); rotate: -14deg; animation: sp-float 18s ease-in-out infinite alternate; will-change: transform; }
+.sp-earth { right: 9cqw; bottom: 17cqh; width: min(2.3cqw, 4.6cqh); aspect-ratio: 1; background-image: url("/space/earth.webp"); }
 @container (max-aspect-ratio: 1) {
-  .sp-galaxy { right: -34cqw; top: 1cqh; width: 135cqw; }
-  .sp-saturn { right: -14cqw; top: 23cqh; width: 112cqw; }
-  .sp-earth { right: auto; left: 9cqw; bottom: auto; top: 14cqh; width: 13cqw; }
+  .sp-galaxy { right: -4cqw; top: 10cqh; width: 52cqw; }
+  .sp-saturn { right: 20cqw; top: 29cqh; width: 54cqw; }
+  .sp-earth { right: auto; left: 15cqw; bottom: auto; top: 21cqh; width: 5.5cqw; }
 }
 /* the sign-in panel: nearly square, with its text in the lower half */
 @container (min-aspect-ratio: 0.65) and (max-aspect-ratio: 1) {
-  .sp-galaxy { top: -12cqh; }
-  .sp-saturn { right: -4cqw; top: 15cqh; width: 88cqw; }
-  .sp-earth { top: 6cqh; width: 11cqw; }
-}
-@media (max-width: 640px) {
-  .sp-saturn { background-image: url("/space/saturn-sm.webp"); }
-  .sp-deep { background-image: url("/space/deep-field-sm.webp"); background-size: 620px auto; -webkit-mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.4) 60%); mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.4) 60%); }
+  .sp-galaxy { top: 5cqh; width: 46cqw; }
+  .sp-saturn { top: 25cqh; width: 48cqw; }
+  .sp-earth { top: 15cqh; width: 5cqw; }
 }
 @keyframes sp-float { from { transform: translateY(-1.5%); } to { transform: translateY(1.5%); } }
 @keyframes hw-pulse { from { opacity: 0.55; } to { opacity: 1; } }
@@ -712,10 +707,6 @@ a:hover .brand-silver { filter: drop-shadow(0 0 10px rgba(225, 232, 245, 0.6)) b
 .xmas-stars i { position: absolute; inset: 0; background: url("/textures/xmas-stars-a.svg"); opacity: 0.75; }
 .xmas-stars i + i { background: url("/textures/xmas-stars-b.svg"); background-position: 130px 90px; animation: star-twinkle 3.6s ease-in-out infinite alternate; will-change: opacity; }
 @keyframes star-twinkle { from { opacity: 0.15; } to { opacity: 0.9; } }
-/* Space Universe: the real sky of Hubble's eXtreme Deep Field, dimmed so text stays easy to read */
-[data-theme="space"] .xmas-stars i { background: url("/space/deep-field.webp") center top / 1100px auto; opacity: 0.3; }
-[data-theme="space"] .xmas-stars i + i { display: none; }
-@media (max-width: 640px) { [data-theme="space"] .xmas-stars i { background-image: url("/space/deep-field-sm.webp"); background-size: 520px auto; } }
 :is([data-theme="christmas"], [data-theme="space"]) body { background-color: transparent; }
 [data-theme="christmas"] .xmas-hide { display: none; }
 [data-theme="christmas"] .hero-cta { background-image: linear-gradient(90deg, #e8344a, #c81e34); color: #fff; box-shadow: 0 10px 40px -10px rgba(232, 52, 74, 0.8); }
