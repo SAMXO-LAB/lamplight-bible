@@ -102,7 +102,10 @@ class Voices {
         if (data.id) { this.waiting.get(data.id)?.(null); this.waiting.delete(data.id); }
       }
     };
-    w.onerror = () => { for (const done of this.waiting.values()) done(null); this.waiting.clear(); };
+    w.onerror = () => {
+      for (const done of this.waiting.values()) done(null);
+      this.waiting.clear();
+    };
     this.worker = w;
     return w;
   }
@@ -128,9 +131,9 @@ class Voices {
   /** Download a language's voice (once) and get it ready. */
   load(lang: string): Promise<boolean> {
     if (!Voices.supported() || !NEURAL_LANGUAGES.includes(lang)) return Promise.resolve(false);
-    let p = this.loads.get(lang);
-    if (p) return p;
-    p = new Promise<boolean>((resolve) => {
+    const loading = this.loads.get(lang);
+    if (loading) return loading;
+    const p: Promise<boolean> = new Promise<boolean>((resolve) => {
       const w = this.getWorker();
       const onMsg = ({ data }: MessageEvent) => {
         if (data.lang !== lang || (data.type !== "ready" && data.type !== "error")) return;
@@ -139,6 +142,12 @@ class Voices {
         else { this.loads.delete(lang); this.emit(lang, "failed"); resolve(false); }
       };
       w.addEventListener("message", onMsg);
+      // the worker itself could not start or has crashed: say so rather than keep the film waiting
+      w.addEventListener("error", () => {
+        if (this.ready.has(lang) || this.loads.get(lang) !== p) return;
+        w.removeEventListener("message", onMsg);
+        this.loads.delete(lang); this.emit(lang, "failed"); resolve(false);
+      }, { once: true });
       w.postMessage({ type: "load", lang });
     });
     this.loads.set(lang, p);
