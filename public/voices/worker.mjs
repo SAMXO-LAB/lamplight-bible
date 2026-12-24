@@ -1,5 +1,5 @@
 /*
- * Bible Comet narrator voices: reads Indian-language text aloud on the reader's own device.
+ * Bible Comet narrator voices: reads the chapter films aloud on the reader's own device.
  *
  * The voices are Meta's MMS text-to-speech models (facebook/mms-tts-*, CC BY-NC 4.0), converted to
  * ONNX and quantized by scripts/build-voices.py, and run with ONNX Runtime Web (MIT). Each voice is

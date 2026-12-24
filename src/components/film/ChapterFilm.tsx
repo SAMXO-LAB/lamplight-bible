@@ -6,7 +6,7 @@ import { useReducedMotion } from "framer-motion";
 import { Languages, Maximize, Mic, MicOff, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter } from "./languages";
 import { actions, useLibrary } from "@/lib/library/store";
-import { Narrator } from "./narrator";
+import { Narrator, type NarratorTrouble } from "./narrator";
 import { deviceVoices, neuralSupported, VOICE_CREDIT } from "./voice";
 import { FilmScore } from "./score";
 import { PaintedFilm } from "./painted/film";
@@ -133,12 +133,16 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const speechCode = useRef("en");
   const wantLang = useRef("en");
   const playRef = useRef<() => void>(() => {});
+  const troubleRef = useRef<(why: NarratorTrouble) => void>(() => {});
   const idleTimer = useRef<number | undefined>(undefined);
 
   /** Start reading the beat aloud (the clock waits at the end of the beat until the voice finishes). */
   const narrate = useCallback((b: Beat) => {
     if (!voiceRef.current || !playingRef.current || !Narrator.canSpeak()) { speech.current = { beat: b.i, done: true, char: -1 }; return; }
-    narrator.current ??= new Narrator();
+    if (!narrator.current) {
+      narrator.current = new Narrator();
+      narrator.current.onTrouble = (why) => troubleRef.current(why);
+    }
     narrator.current.setLang(speechLang.current, speechCode.current);
     narrator.current.setRate(speedRef.current);
     const inEnglish = speechLang.current === "en";
@@ -151,8 +155,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
       () => { if (speech.current.beat === b.i) speech.current.done = true; },
       (c) => { if (speech.current.beat === b.i) speech.current.char = c; },
     );
-    // get the next verse ready while this one is read
-    const upcoming = beats.slice(b.i + 1, b.i + 4).find((x) => x.kind === "verse" && x.text);
+    // get the next line ready while this one is read
+    const upcoming = beats.slice(b.i + 1, b.i + 4).find((x) => (x.kind === "verse" || (inEnglish && x.kind === "caption")) && x.text);
     if (upcoming?.text) narrator.current.prefetch(upcoming.text);
   }, [label, title, beats]);
 
@@ -250,7 +254,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
       score.current = new FilmScore(off);
     }
     // the on-device voice needs its sound output made during this tap
-    if (neuralSupported() && speechCode.current !== "en") deviceVoices().prime();
+    if (neuralSupported()) deviceVoices().prime();
     // with the narrator on, pick up from the start of the line
     if (voiceRef.current) t.current = beatAt(beats, t.current).start;
     score.current.duck(voiceRef.current);
@@ -390,6 +394,23 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
 
   useEffect(() => { playRef.current = play; }, [play]);
 
+  /** The browser could not read a line aloud: never leave the viewer with only the music. */
+  useEffect(() => {
+    troubleRef.current = (why) => {
+      // It speaks only after a tap on the page: wait at the play button, which is that tap.
+      if (why === "blocked") { pause(); return; }
+      if (!neuralSupported()) { setLangNote("This browser can't read the film aloud, so it plays with subtitles. Chrome, Edge and Safari can."); return; }
+      if (!deviceVoices().isReady("en")) setVoiceGet({ lang: "en", p: 0 });
+      void deviceVoices().load("en").then((ok) => {
+        if (!ok || speechCode.current !== "en" || !playingRef.current || !voiceRef.current) return;
+        // read the line on screen from its start
+        beatRef.current = -1;
+        t.current = beatAt(beats, t.current).start;
+        apply();
+      });
+    };
+  }, [pause, beats, apply]);
+
   // The speed chosen last time.
   useEffect(() => {
     const v = savedSpeed();
@@ -416,8 +437,12 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     const onFs = () => setFull(document.fullscreenElement === root.current);
     document.addEventListener("fullscreenchange", onFs);
     let id: number | undefined;
-    // Arriving from "Watch the next chapter" carries straight on.
-    if (window.location.hash === "#chapter-film") id = window.setTimeout(() => { root.current?.scrollIntoView({ block: "center" }); play(); }, 350);
+    // Arriving from "Watch the next chapter" carries straight on. A page opened from a link has had no tap
+    // yet, and browsers don't let it speak, so there the film waits at its play button.
+    if (window.location.hash === "#chapter-film") id = window.setTimeout(() => {
+      root.current?.scrollIntoView({ block: "center" });
+      if (navigator.userActivation?.hasBeenActive ?? true) play();
+    }, 350);
     return () => { window.clearTimeout(id); document.removeEventListener("fullscreenchange", onFs); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -438,8 +463,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const sec = beat.sec;
   const showControls = !playing || !idle;
   const ls = lines[beat.i];
-  const downloading = !english && voiceGet?.lang === lang && typeof voiceGet.p === "number";
-  const ownVoice = !english && voiceGet?.lang === lang && voiceGet.p === "ready";
+  const downloading = voiceGet?.lang === lang && typeof voiceGet.p === "number";
+  const ownVoice = voiceGet?.lang === lang && voiceGet.p === "ready";
 
   return (
     <div
@@ -679,7 +704,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
           })}
         </ol>
       )}
-      {(langNote || !english) && (
+      {(langNote || !english || voiceGet?.lang === lang) && (
         <p className="mt-3 text-xs leading-relaxed text-muted">
           {langNote && <span className="block text-ink/80">{langNote}</span>}
           {downloading && (
@@ -687,7 +712,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
               {Number(voiceGet?.p) >= 0.995 ? `Getting the ${L.english} narrator voice ready.` : `Downloading the ${L.english} narrator voice (${Math.round(Number(voiceGet?.p) * 100)}% of about ${deviceVoices().size} MB).`} Subtitles show meanwhile; the voice is kept on this device for next time.
             </span>
           )}
-          {!english && voiceGet?.lang === lang && voiceGet.p === "failed" && <span className="block text-ink/80">The {L.english} narrator voice couldn&apos;t be downloaded, so the film shows {L.english} subtitles.</span>}
+          {voiceGet?.lang === lang && voiceGet.p === "failed" && <span className="block text-ink/80">The {L.english} narrator voice couldn&apos;t be downloaded, so the film shows {L.english} subtitles.</span>}
+          {english && ownVoice && <span className="block">{VOICE_CREDIT}.</span>}
           {!english && <span className="block">{L.english} text: {IRV_CREDIT}. Part titles are in English.{ownVoice ? ` ${VOICE_CREDIT}.` : ""}</span>}
         </p>
       )}
