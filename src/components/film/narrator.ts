@@ -1,8 +1,8 @@
 /**
  * The film's narrator: the browser's own speech voice reads each line of the film aloud.
- * Free, works offline on most phones, and needs no audio files. For an Indian language the
- * browser has no voice for, the line is read by a voice that runs on the device (./voice.ts)
- * once it has downloaded; until then the film plays with subtitles.
+ * Free, works offline on most phones, and needs no audio files. When the browser has no voice for
+ * the language, or its English voice makes no sound, the line is read by a voice that runs on the
+ * device (./voice.ts) once it has downloaded; until then the film plays with subtitles.
  */
 import { deviceVoices, neuralSupported, NEURAL_LANGUAGES } from "./voice";
 
@@ -11,11 +11,26 @@ const PREFERRED = [
   /Google UK English Male/i, /Daniel/i, /Arthur/i, /Google US English/i, /Samantha/i, /Aria/i, /Guy/i,
 ];
 
+/** Voices that failed to read a line on this page, by voiceURI. */
+const failed = new Set<string>();
+/** The browser could not read English with any voice it has, so the on-device voice does. */
+let englishFailed = false;
+/** How long a voice may take to start a line. Voices that stream from the network need a moment. */
+const START_LIMIT = 6000;
+/** Voices to try before the browser's English is given up on (phones can list dozens). */
+const TRIES = 2;
+
+/**
+ * Why a line was not read: the browser wants a tap on the page before it speaks ("blocked"), or it
+ * has no English voice that works ("no-voice").
+ */
+export type NarratorTrouble = "blocked" | "no-voice";
+
 function pickVoice(lang: string): SpeechSynthesisVoice | null {
   const base = lang.split("-")[0].toLowerCase();
   // Urdu voices read the Arabic script, but the site's Urdu text is in Devanagari: use the on-device Urdu voice.
   if (base === "ur") return null;
-  const all = window.speechSynthesis.getVoices();
+  const all = window.speechSynthesis.getVoices().filter((v) => !failed.has(v.voiceURI));
   const voices = all.filter((v) => v.lang.replace("_", "-").toLowerCase().split("-")[0] === base);
   if (!voices.length) return null;
   // for Indian languages, an Indian voice first
@@ -36,6 +51,8 @@ export class Narrator {
   private token = 0;
   /** True while a line is being read. */
   speaking = false;
+  /** Told when the browser cannot read a line. */
+  onTrouble: ((why: NarratorTrouble) => void) | null = null;
 
   static available() {
     return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
@@ -68,7 +85,8 @@ export class Narrator {
 
   /** Whether lines are read by the on-device voice rather than the browser's own. */
   private neural() {
-    return this.code !== "en" && !this.voice && neuralSupported() && NEURAL_LANGUAGES.includes(this.code);
+    const needed = this.code === "en" ? englishFailed : !this.voice;
+    return needed && neuralSupported() && NEURAL_LANGUAGES.includes(this.code);
   }
 
   /** Get a line ready ahead of time (only the on-device voice needs this). */
@@ -108,13 +126,34 @@ export class Narrator {
     u.rate = Math.min(2, 0.96 * this.rate);
     u.pitch = 0.95;
     this.speaking = true;
+    let heard = false;
     const done = () => { if (id !== this.token) return; this.speaking = false; onEnd(); };
+    // No sound came: read the line with another of the browser's voices, or say that there is none.
+    const fail = () => {
+      if (id !== this.token) return;
+      if (heard || this.code !== "en") { done(); return; }
+      const used = this.voice?.voiceURI;
+      if (used) failed.add(used);
+      this.voice = pickVoice(this.lang);
+      if (used && this.voice && failed.size < TRIES) { this.say(text, onEnd, onBoundary); return; }
+      englishFailed = true;
+      done();
+      this.onTrouble?.("no-voice");
+    };
+    u.onstart = () => { heard = true; };
     u.onend = done;
-    u.onerror = done;
+    u.onerror = (e) => {
+      if (id !== this.token) return;
+      if (e.error === "not-allowed") { done(); this.onTrouble?.("blocked"); }
+      else if (e.error === "canceled" || e.error === "interrupted") done();
+      else fail();
+    };
     if (onBoundary) u.onboundary = (e) => { if (id === this.token) onBoundary(e.charIndex); };
     synth.speak(u);
-    // Some browsers never start (no voices, or blocked): don't hold the film for them.
-    window.setTimeout(() => { if (id === this.token && this.speaking && !synth.speaking && !synth.pending) done(); }, 1500);
+    synth.resume(); // a browser left paused by another page stays silent otherwise
+    // Some browsers never start (no voices, or a voice that hangs): don't hold the film for them.
+    window.setTimeout(() => { if (id === this.token && this.speaking && !heard && !synth.speaking && !synth.pending) fail(); }, 1500);
+    window.setTimeout(() => { if (id === this.token && this.speaking && !heard) fail(); }, START_LIMIT);
   }
 
   stop() {

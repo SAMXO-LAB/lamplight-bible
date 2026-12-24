@@ -1,12 +1,14 @@
 /**
- * Narrator voices for the Indian languages that run on the reader's own device, for browsers that
- * have no voice of their own for the language (most computers have none for Telugu or Malayalam).
+ * Narrator voices that run on the reader's own device, for browsers that have no voice of their own
+ * for the language (most computers have none for Telugu or Malayalam), or whose English voice fails.
  *
  * The speech is made in a Web Worker (public/voices/worker.mjs) by Meta's MMS text-to-speech models,
  * converted for the browser by scripts/build-voices.py. Each language's voice is downloaded once,
  * about 37 MB, and kept in the browser's cache. A verse is read in short pieces so the first words
  * start quickly while the rest is still being made.
  */
+
+import { spokenEnglish } from "./spoken";
 
 type Clip = { url: string; duration: number } | null;
 
@@ -24,7 +26,7 @@ function wav(pcm: Float32Array, rate: number) {
 const SILENCE = typeof window === "undefined" ? "" : "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 
 /** Codes of the languages that have a voice in public/voices. */
-export const NEURAL_LANGUAGES = ["te", "hi", "ml", "ta", "kn", "mr", "gu", "bn", "or", "pa", "as", "ur"];
+export const NEURAL_LANGUAGES = ["en", "te", "hi", "ml", "ta", "kn", "mr", "gu", "bn", "or", "pa", "as", "ur"];
 export const VOICE_CREDIT = "Narration voices: Meta MMS text-to-speech (CC BY-NC 4.0), run on your device";
 const MB = 37;
 
@@ -150,7 +152,7 @@ class Voices {
     const id = this.nextId++;
     const p = new Promise<Clip>((resolve) => {
       this.waiting.set(id, resolve);
-      this.getWorker().postMessage({ type: "say", id, lang, text });
+      this.getWorker().postMessage({ type: "say", id, lang, text: lang === "en" ? spokenEnglish(text) : text });
     });
     this.made.set(key, p);
     p.then((a) => { if (!a) this.made.delete(key); });

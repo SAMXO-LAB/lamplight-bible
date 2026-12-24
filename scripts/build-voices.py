@@ -24,6 +24,7 @@ from onnxruntime.quantization import QuantType, quantize_dynamic
 from optimum.exporters.onnx import main_export
 
 MODELS = {
+    "en": "eng",  # the published one is the same model as converted at huggingface.co/Xenova/mms-tts-eng
     "te": "tel", "hi": "hin", "ml": "mal", "ta": "tam", "kn": "kan", "mr": "mar", "gu": "guj",
     "bn": "ben", "or": "ory", "pa": "pan", "as": "asm",
     "ur": "urd-script_devanagari",  # the IRV Urdu text is in Devanagari
