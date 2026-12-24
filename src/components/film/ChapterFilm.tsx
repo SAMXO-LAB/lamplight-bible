@@ -110,6 +110,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const [speed, setSpeedState] = useState(1);
   const [speedMenu, setSpeedMenu] = useState(false);
   const speedRef = useRef(1);
+  /** The viewer chose Bible Comet's own voice over the browser's. */
+  const [ownChosen, setOwnChosen] = useState(false);
 
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -133,6 +135,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const speechCode = useRef("en");
   const wantLang = useRef("en");
   const playRef = useRef<() => void>(() => {});
+  const restartRef = useRef<() => void>(() => {});
+  const voiceLost = useRef(new Set<string>());
   const troubleRef = useRef<(why: NarratorTrouble) => void>(() => {});
   const idleTimer = useRef<number | undefined>(undefined);
 
@@ -150,6 +154,18 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     const text = b.kind === "verse" ? b.text ?? "" : !inEnglish ? "" : b.kind === "title" ? `${label}.${title ? ` ${title}.` : ""}` : b.kind === "caption" ? b.text ?? "" : "";
     if (!text) { speech.current = { beat: b.i, done: true, char: -1 }; return; }
     speech.current = { beat: b.i, done: false, char: -1 };
+    const code = speechCode.current;
+    if (narrator.current.needsDownload() && !voiceLost.current.has(code)) {
+      // Hold the film on this line until the voice is here, so the story is heard from its start.
+      setVoiceGet((v) => (v?.lang === code && typeof v.p === "number" ? v : { lang: code, p: 0 }));
+      void deviceVoices().load(code).then((ok) => {
+        if (!ok) voiceLost.current.add(code);
+        if (speech.current.beat !== b.i || speech.current.done || speechCode.current !== code) return;
+        if (ok) restartRef.current();
+        else speech.current.done = true;
+      });
+      return;
+    }
     narrator.current.say(
       text,
       () => { if (speech.current.beat === b.i) speech.current.done = true; },
@@ -249,6 +265,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
       const off = localStorage.getItem(SOUND_KEY) === "off";
       const noVoice = localStorage.getItem(VOICE_KEY) === "off" || !Narrator.canSpeak();
       setMuted(off);
+      setOwnChosen(Narrator.prefersOwn());
       setVoice(!noVoice);
       voiceRef.current = !noVoice;
       score.current = new FilmScore(off);
@@ -400,16 +417,32 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
       // It speaks only after a tap on the page: wait at the play button, which is that tap.
       if (why === "blocked") { pause(); return; }
       if (!neuralSupported()) { setLangNote("This browser can't read the film aloud, so it plays with subtitles. Chrome, Edge and Safari can."); return; }
-      if (!deviceVoices().isReady("en")) setVoiceGet({ lang: "en", p: 0 });
-      void deviceVoices().load("en").then((ok) => {
-        if (!ok || speechCode.current !== "en" || !playingRef.current || !voiceRef.current) return;
-        // read the line on screen from its start
-        beatRef.current = -1;
-        t.current = beatAt(beats, t.current).start;
-        apply();
-      });
+      restartRef.current(); // the on-device voice reads it instead
     };
-  }, [pause, beats, apply]);
+  }, [pause]);
+
+  /** Read the line on screen again from its start. */
+  useEffect(() => {
+    restartRef.current = () => {
+      if (!playingRef.current || !voiceRef.current) return;
+      beatRef.current = -1;
+      t.current = beatAt(beats, t.current).start;
+      apply();
+    };
+  }, [beats, apply]);
+
+  /** Swap between the browser's voice and Bible Comet's own, for viewers who hear only the music. */
+  const chooseOwnVoice = useCallback((on: boolean) => {
+    Narrator.preferOwn(on);
+    setOwnChosen(on);
+    voiceLost.current.clear();
+    narrator.current?.stop();
+    localStorage.setItem(VOICE_KEY, "on");
+    voiceRef.current = true;
+    setVoice(true);
+    if (neuralSupported()) deviceVoices().prime(); // needs this tap
+    if (playingRef.current) { score.current?.duck(true); restartRef.current(); } else playRef.current();
+  }, []);
 
   // The speed chosen last time.
   useEffect(() => {
@@ -464,6 +497,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const showControls = !playing || !idle;
   const ls = lines[beat.i];
   const downloading = voiceGet?.lang === lang && typeof voiceGet.p === "number";
+  // the voice switch, unless Bible Comet's own voice is already the only one
+  const offerOwn = started && neuralSupported() && (ownChosen || !(Narrator.browserSilent(lang) || (!english && voiceGet?.lang === lang && voiceGet.p === "ready")));
   const ownVoice = voiceGet?.lang === lang && voiceGet.p === "ready";
 
   return (
@@ -610,8 +645,14 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
         {langBusy && <p className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs text-white">Loading {L.english === "English" ? "" : L.english}…</p>}
         {!langBusy && downloading && (
           <p className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-3 py-1 text-xs text-white" role="status">
-            {Number(voiceGet?.p) >= 0.995 ? `Getting the ${L.english} narrator ready…` : `Downloading the ${L.english} narrator… ${Math.round(Number(voiceGet?.p) * 100)}%`}
+            {Number(voiceGet?.p) >= 0.995 ? `Getting the ${L.english} storyteller ready…` : `Downloading the ${L.english} storyteller… ${Math.round(Number(voiceGet?.p) * 100)}%`}
           </p>
+        )}
+
+        {started && !ended && !voice && Narrator.canSpeak() && (
+          <button type="button" onClick={toggleVoice} className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-black/60 px-3.5 py-1.5 text-xs text-white backdrop-blur hover:bg-black/75">
+            <MicOff className="h-3.5 w-3.5" /> The storyteller is off. <span className="font-semibold text-[#f3d48c]">Turn on</span>
+          </button>
         )}
 
         {/* Controls. */}
@@ -704,12 +745,20 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
           })}
         </ol>
       )}
+      {offerOwn && (
+        <p className="mt-3 text-sm text-muted">
+          {ownChosen ? "Bible Comet's own voice is telling the story. " : "Can't hear the storyteller? "}
+          <button type="button" onClick={() => chooseOwnVoice(!ownChosen)} className="font-medium text-ink underline decoration-accent underline-offset-4 hover:text-accent">
+            {ownChosen ? "Use this device's voice" : "Use Bible Comet's own voice"}
+          </button>
+        </p>
+      )}
       {(langNote || !english || voiceGet?.lang === lang) && (
         <p className="mt-3 text-xs leading-relaxed text-muted">
           {langNote && <span className="block text-ink/80">{langNote}</span>}
           {downloading && (
             <span className="block text-ink/80">
-              {Number(voiceGet?.p) >= 0.995 ? `Getting the ${L.english} narrator voice ready.` : `Downloading the ${L.english} narrator voice (${Math.round(Number(voiceGet?.p) * 100)}% of about ${deviceVoices().size} MB).`} Subtitles show meanwhile; the voice is kept on this device for next time.
+              {Number(voiceGet?.p) >= 0.995 ? `Getting the ${L.english} narrator voice ready.` : `Downloading the ${L.english} narrator voice (${Math.round(Number(voiceGet?.p) * 100)}% of about ${deviceVoices().size} MB).`} The film goes on when it is here; the voice is kept on this device for next time.
             </span>
           )}
           {voiceGet?.lang === lang && voiceGet.p === "failed" && <span className="block text-ink/80">The {L.english} narrator voice couldn&apos;t be downloaded, so the film shows {L.english} subtitles.</span>}

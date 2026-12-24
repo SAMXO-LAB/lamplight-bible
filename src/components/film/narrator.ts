@@ -1,8 +1,9 @@
 /**
  * The film's narrator: the browser's own speech voice reads each line of the film aloud.
- * Free, works offline on most phones, and needs no audio files. When the browser has no voice for
- * the language, or its English voice makes no sound, the line is read by a voice that runs on the
- * device (./voice.ts) once it has downloaded; until then the film plays with subtitles.
+ * Free, works offline on most phones, and needs no audio files. When the browser cannot speak (the
+ * browser inside many Android apps can't), has no voice for the language, or its voice fails, the
+ * line is read by a voice that runs on the device (./voice.ts). A browser can also believe it is
+ * speaking when nothing is heard, so the viewer can choose that voice too.
  */
 import { deviceVoices, neuralSupported, NEURAL_LANGUAGES } from "./voice";
 
@@ -13,16 +14,19 @@ const PREFERRED = [
 
 /** Voices that failed to read a line on this page, by voiceURI. */
 const failed = new Set<string>();
-/** The browser could not read English with any voice it has, so the on-device voice does. */
-let englishFailed = false;
+/** Languages the browser could not read with any voice it has, so the on-device voice does. */
+const silent = new Set<string>();
+const OWN_KEY = "bc-film-own-voice";
 /** How long a voice may take to start a line. Voices that stream from the network need a moment. */
 const START_LIMIT = 6000;
-/** Voices to try before the browser's English is given up on (phones can list dozens). */
+/** Voices to try before the browser is given up on (phones can list dozens). */
 const TRIES = 2;
+/** No voice reads faster than this many milliseconds a character: a line that ends sooner was not read. */
+const FASTEST = 12;
 
 /**
  * Why a line was not read: the browser wants a tap on the page before it speaks ("blocked"), or it
- * has no English voice that works ("no-voice").
+ * has no voice that works for the language ("no-voice").
  */
 export type NarratorTrouble = "blocked" | "no-voice";
 
@@ -85,8 +89,27 @@ export class Narrator {
 
   /** Whether lines are read by the on-device voice rather than the browser's own. */
   private neural() {
-    const needed = this.code === "en" ? englishFailed : !this.voice;
+    const needed = Narrator.prefersOwn() || silent.has(this.code) || !Narrator.available() || (this.code !== "en" && !this.voice);
     return needed && neuralSupported() && NEURAL_LANGUAGES.includes(this.code);
+  }
+
+  /** Whether the next line needs the on-device voice, which is not here yet. */
+  needsDownload() {
+    return this.neural() && !deviceVoices().isReady(this.code);
+  }
+
+  /** The viewer asked for the on-device voice, because they could not hear the browser's. */
+  static prefersOwn() {
+    return typeof window !== "undefined" && localStorage.getItem(OWN_KEY) === "on";
+  }
+
+  /** The browser has shown it cannot read this language, so the on-device voice does in any case. */
+  static browserSilent(code: string) {
+    return !Narrator.available() || silent.has(code);
+  }
+
+  static preferOwn(on: boolean) {
+    localStorage.setItem(OWN_KEY, on ? "on" : "off");
   }
 
   /** Get a line ready ahead of time (only the on-device voice needs this). */
@@ -96,7 +119,7 @@ export class Narrator {
 
   /** Wait (briefly) for the browser to list its voices, then say whether it has one for the language. */
   static async hasRealVoice(lang: string) {
-    if (!Narrator.available()) return false;
+    if (!Narrator.available() || Narrator.prefersOwn()) return false;
     const synth = window.speechSynthesis;
     if (!synth.getVoices().length) {
       await new Promise<void>((resolve) => {
@@ -116,7 +139,7 @@ export class Narrator {
       deviceVoices().say(this.code, text, () => { this.speaking = false; onEnd(); }, onBoundary);
       return;
     }
-    if (!Narrator.available()) { onEnd(); return; }
+    if (!Narrator.available()) { onEnd(); this.onTrouble?.("no-voice"); return; }
     const synth = window.speechSynthesis;
     const id = ++this.token;
     synth.cancel();
@@ -127,21 +150,25 @@ export class Narrator {
     u.pitch = 0.95;
     this.speaking = true;
     let heard = false;
+    let began = 0;
     const done = () => { if (id !== this.token) return; this.speaking = false; onEnd(); };
     // No sound came: read the line with another of the browser's voices, or say that there is none.
     const fail = () => {
       if (id !== this.token) return;
-      if (heard || this.code !== "en") { done(); return; }
+      if (heard) { done(); return; }
       const used = this.voice?.voiceURI;
       if (used) failed.add(used);
       this.voice = pickVoice(this.lang);
       if (used && this.voice && failed.size < TRIES) { this.say(text, onEnd, onBoundary); return; }
-      englishFailed = true;
+      silent.add(this.code);
       done();
       this.onTrouble?.("no-voice");
     };
-    u.onstart = () => { heard = true; };
-    u.onend = done;
+    u.onstart = () => { heard = true; began = performance.now(); };
+    u.onend = () => {
+      if (text.length > 20 && performance.now() - began < (text.length * FASTEST) / u.rate) { heard = false; fail(); }
+      else done();
+    };
     u.onerror = (e) => {
       if (id !== this.token) return;
       if (e.error === "not-allowed") { done(); this.onTrouble?.("blocked"); }
