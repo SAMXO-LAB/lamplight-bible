@@ -11,7 +11,7 @@ export const LUK: BookStoryboard = {
     2: [
       ["1-7", "Joseph and Mary travel to Bethlehem; Jesus is born and laid in a manger, for there was no room in the inn.", "field night stable manger baby mary:kneel joseph:stand ox donkey"],
       ["8-14", "An angel appears to shepherds in the fields: glory to God in the highest!", "field night shepherd:look shepherd:look sheep*3 angel:stand glow"],
-      ["15-20", "The shepherds hurry to find the Baby lying in a manger.", "field night stable manger baby shepherd:kneel bigstar"],
+      ["15-20", "The shepherds hurry to find the Baby lying in a manger.", "field night stable manger baby mary:kneel@38 joseph:stand@61 shepherd:kneel@80 shepherd:look@16 sheep*2@97 bigstar"],
       ["21-38", "In the temple old Simeon holds the Child: now let Your servant depart in peace.", "temple day elder:carry baby oldwoman:stand"],
       ["39-52", "At twelve, Jesus is found in the temple, listening and asking questions.", "temple day boy:teach elder:sit elder:sit mary:look"],
     ],

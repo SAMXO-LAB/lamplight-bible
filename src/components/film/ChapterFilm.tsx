@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { Languages, Maximize, Mic, MicOff, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
-import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
 import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter } from "./languages";
 import { actions, useLibrary } from "@/lib/library/store";
 import { Narrator } from "./narrator";
 import { deviceVoices, neuralSupported, VOICE_CREDIT } from "./voice";
 import { FilmScore } from "./score";
-import { camAt, camCss, frameShot, planShots, type Cam, type Framing, type Shot } from "./shots";
-import { INDIC_READ_RATE, SECTION_FADE, beatAt, buildTimeline, clock, type Beat, type FilmSection, type FilmVerse } from "./timing";
+import { PaintedFilm } from "./painted/film";
+import { PaintedStill } from "./painted/PaintedStill";
+import { isChristmasSeason } from "@/lib/themes";
+import { INDIC_READ_RATE, beatAt, buildTimeline, clock, type Beat, type FilmSection, type FilmVerse } from "./timing";
 
 export type { FilmSection, FilmVerse } from "./timing";
 
@@ -31,9 +32,6 @@ interface Props {
   next?: { href: string; label: string } | null;
 }
 
-type Register = (k: number, part: keyof LayerRefs, el: HTMLDivElement | null) => void;
-type LayerRefs = { wrap?: HTMLDivElement; back?: HTMLDivElement; front?: HTMLDivElement };
-
 const GOLD = "bg-[linear-gradient(180deg,#f6dc9a,#d6a64e_60%,#b5822f)] bg-clip-text text-transparent";
 const SOUND_KEY = "bc-film-sound";
 const VOICE_KEY = "bc-film-voice";
@@ -50,47 +48,8 @@ const QUICK_LANGUAGES = ["en", "te", "hi", "ml"];
 const range = (v: string) => v.replace("-", "–");
 const css = (d: string) => ({ "--d": d }) as React.CSSProperties;
 
-const setOpacity = (el: HTMLElement, v: number) => { el.style.opacity = String(v); };
-const setVisible = (el: HTMLElement, on: boolean) => { el.style.visibility = on ? "visible" : "hidden"; };
-/** The far layer moves less than the near one. */
-const FAR = 0.82;
-/** Seconds before a part starts that its pictures are made ready, so it never opens on an empty frame. */
+/** Seconds before a part starts that its scene is made ready, so it never opens late. */
 const READY = 1.2;
-
-/** What each layer is drawn with now, and the walkers in it. */
-interface Drawn { key: string; framing: Framing; walkers: { el: SVGGElement; dir: 1 | -1 }[] }
-
-/** Draw a layer for a shot. Does nothing while the shot and the frame size stay the same. */
-function drawFor(drawn: WeakMap<HTMLElement, Drawn>, el: HTMLElement, key: string, shot: Shot, w: number, h: number, depth: number) {
-  const had = drawn.get(el);
-  if (had?.key === key) return had;
-  const framing = frameShot(shot, w, h, depth);
-  el.style.width = `${framing.width}px`;
-  el.style.height = `${framing.height}px`;
-  el.firstElementChild?.setAttribute("viewBox", framing.viewBox);
-  const walkers = had?.walkers ?? [...el.querySelectorAll<SVGGElement>(".c-travel")].map((g) => ({ el: g, dir: g.classList.contains("c-travel-l") ? (-1 as const) : (1 as const) }));
-  const now = { key, framing, walkers };
-  drawn.set(el, now);
-  return now;
-}
-
-/** Point the camera at one part of the film. `into` is the seconds since the part started. */
-function aim(l: LayerRefs | undefined, drawn: WeakMap<HTMLElement, Drawn>, id: number, shot: Shot, cam: Cam, w: number, h: number, into: number, soften: boolean) {
-  const key = `${id} ${w} ${h}`;
-  if (l?.back) {
-    const { framing } = drawFor(drawn, l.back, key, shot, w, h, FAR);
-    l.back.style.transform = camCss(cam, w, h, framing, FAR);
-    // soften the background on close-ups, except on small screens
-    l.back.style.filter = soften && shot.kind === "close" && w >= 640 && h >= 480 ? `blur(${(2.5 * framing.k).toFixed(1)}px)` : "";
-  }
-  if (l?.front) {
-    const { framing, walkers } = drawFor(drawn, l.front, key, shot, w, h, 1);
-    l.front.style.transform = camCss(cam, w, h, framing, 1);
-    // walkers really cross the ground
-    const walked = Math.min(240, Math.max(0, into) * 6);
-    for (const g of walkers) g.el.style.transform = `translateX(${(walked * g.dir).toFixed(1)}px)`;
-  }
-}
 
 /** Split a long verse into subtitle lines of a comfortable length, keeping where each starts. */
 function subtitleLines(text: string) {
@@ -111,12 +70,12 @@ function subtitleLines(text: string) {
 }
 
 /**
- * The chapter film: the whole chapter told as a short anime-style episode. A title card, then each
- * storyboard section opens with a line explaining what happens and goes on to every verse in it, read
- * aloud with subtitles, each verse cut into camera shots (establishing wides, close-ups on whoever
- * speaks, low angles and focus lines on dramatic lines). Characters blink and walkers cross the
- * ground; near and far layers move at different speeds for depth. It ends on the Bible Comet card
- * leading to the next chapter. Everything is drawn live from the storyboard, so every chapter has one.
+ * The chapter film: the whole chapter told as a painted, moving story in the style of the Bible Comet
+ * Christmas film. A comet crosses the night and the title appears, then each storyboard section opens
+ * with a line explaining what happens and goes on to every verse in it, read aloud with subtitles.
+ * The camera glides between views while people, animals, light and water move (see painted/). It ends
+ * on the Bible Comet card leading to the next chapter. Everything is painted live on one canvas from
+ * the storyboard, so every chapter has a film.
  */
 export function ChapterFilm(props: Props) {
   return <DrawnFilm {...props} />;
@@ -137,7 +96,6 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const activeVerses = english ? verses : localVerses;
   const hints = useMemo(() => new Map(verses.map((v) => [v.n, v.text])), [verses]);
   const { beats, total, sectionStarts } = useMemo(() => buildTimeline(sections, activeVerses, !english, english ? undefined : INDIC_READ_RATE), [sections, activeVerses, english]);
-  const plans = useMemo(() => planShots(beats, sections, english ? undefined : hints), [beats, sections, english, hints]);
   const lines = useMemo(() => beats.map((b) => (b.kind === "verse" && b.text ? subtitleLines(b.text) : null)), [beats]);
 
   const [started, setStarted] = useState(false);
@@ -161,11 +119,10 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const voiceRef = useRef(true);
   const beatRef = useRef(-1);
   const lineRef = useRef(0);
-  const cut = useRef({ key: -1, at: 0 });
-  const layers = useRef(new Map<number, LayerRefs>());
-  const drawn = useRef(new WeakMap<HTMLElement, Drawn>());
-  const focus = useRef<HTMLDivElement>(null);
-  const flash = useRef<HTMLDivElement>(null);
+  const picture = useRef<HTMLCanvasElement>(null);
+  const film = useRef<PaintedFilm | null>(null);
+  /** Runs on while the narrator finishes a line, so the picture never freezes. */
+  const life = useRef(0);
   const fill = useRef<HTMLDivElement>(null);
   const time = useRef<HTMLSpanElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -177,12 +134,6 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const wantLang = useRef("en");
   const playRef = useRef<() => void>(() => {});
   const idleTimer = useRef<number | undefined>(undefined);
-
-  const register = useCallback<Register>((k, part, el) => {
-    const entry = layers.current.get(k) ?? {};
-    if (el) entry[part] = el; else delete entry[part];
-    if (entry.wrap || entry.back || entry.front) layers.current.set(k, entry); else layers.current.delete(k);
-  }, []);
 
   /** Start reading the beat aloud (the clock waits at the end of the beat until the voice finishes). */
   const narrate = useCallback((b: Beat) => {
@@ -208,7 +159,6 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   /** Paint the frame for the current time. Runs every animation frame without a React render. */
   const apply = useCallback(() => {
     const now = t.current;
-    const { w, h } = size.current;
     const b = beatAt(beats, now);
     if (b.i !== beatRef.current) {
       beatRef.current = b.i;
@@ -217,38 +167,9 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
       if (playingRef.current) narrate(b);
     }
     const local = (now - b.start) / b.dur;
-    const plan = plans[b.i];
-    let si = 0;
-    for (let k = 0; k < plan.length; k++) if (plan[k].at <= local) si = k;
-    const shot: Shot = plan[si];
-    const shotEnd = plan[si + 1]?.at ?? 1;
-    const key = b.i * 8 + si;
-    if (key !== cut.current.key) cut.current = { key, at: now };
-    const since = now - cut.current.at;
-
-    if (b.kind === "caption" || b.kind === "verse") {
-      const cam = reduce ? { ...shot.to } : camAt(shot, (local - shot.at) / (shotEnd - shot.at));
-      const shake = reduce ? 0 : (shot.shake ?? 0) * Math.max(0.25, 1 - since / 0.9);
-      if (shake) { cam.x += Math.sin(now * 61) * shake; cam.y += Math.cos(now * 53) * shake; }
-      aim(layers.current.get(b.sec), drawn.current, key, shot, cam, w, h, now - sectionStarts[b.sec], !reduce);
-    }
-    // the next part is drawn just before it opens
+    film.current?.frame(b, now, reduce ? 4 : life.current, !!reduce);
     const nextAt = sectionStarts[b.sec + 1];
-    const nextReady = nextAt !== undefined && nextAt - now < READY;
-    if (nextReady) {
-      const first = beatAt(beats, nextAt + 0.001);
-      const opening = plans[first.i][0];
-      if (opening.kind !== "card") aim(layers.current.get(b.sec + 1), drawn.current, first.i * 8, opening, reduce ? opening.to : opening.from, w, h, 0, !reduce);
-    }
-    // each part fades in over the one before; parts that cannot be seen are not drawn at all
-    for (const [k, l] of layers.current) {
-      if (!l.wrap) continue;
-      setOpacity(l.wrap, k < 0 ? 1 : Math.min(1, Math.max(0, (now - sectionStarts[k]) / SECTION_FADE)));
-      const covered = k < b.sec && now - sectionStarts[b.sec] > SECTION_FADE;
-      setVisible(l.wrap, k === b.sec || (k < b.sec && !covered) || (k === b.sec + 1 && nextReady));
-    }
-    if (focus.current) focus.current.style.opacity = shot.burst && !reduce ? String(Math.max(0, 1 - since / 0.6) * 0.85) : "0";
-    if (flash.current) flash.current.style.opacity = shot.flash && !reduce ? String(Math.max(0, 1 - since / 0.28) * 0.85) : "0";
+    if (nextAt !== undefined && nextAt - now < READY) film.current?.prepare(b.sec + 1);
 
     // subtitle line: follow the voice when it reports its place, otherwise the clock
     const ls = lines[b.i];
@@ -264,19 +185,35 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     if (time.current && time.current.textContent !== text) time.current.textContent = text;
     const secs = String(Math.round(now));
     if (track.current && track.current.getAttribute("aria-valuenow") !== secs) track.current.setAttribute("aria-valuenow", secs);
-  }, [beats, plans, lines, sectionStarts, total, narrate, reduce]);
+  }, [beats, lines, sectionStarts, total, narrate, reduce]);
 
-  // measure the frame, so the camera can frame exactly
+  // the painter lives as long as the film is open
+  useEffect(() => {
+    if (!started || !picture.current) return;
+    const painter = new PaintedFilm(picture.current, sections, isChristmasSeason());
+    film.current = painter;
+    return () => { film.current = null; painter.dispose(); };
+  }, [started, sections]);
+
+  // direct the film again when its language, and so its timing, changes
+  useEffect(() => {
+    film.current?.setTimeline(beats, english ? undefined : hints);
+    film.current?.resize({ ...size.current, dpr: window.devicePixelRatio || 1 });
+    apply();
+  }, [started, sections, beats, english, hints, apply]);
+
+  // the picture is painted at the size it is shown
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => { size.current = { w: e.contentRect.width, h: e.contentRect.height }; apply(); });
+    const ro = new ResizeObserver(([e]) => {
+      size.current = { w: e.contentRect.width, h: e.contentRect.height };
+      film.current?.resize({ ...size.current, dpr: window.devicePixelRatio || 1 });
+      apply();
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [apply]);
-
-  // paint newly mounted layers straight away
-  useEffect(() => { apply(); }, [apply, beatIdx, started]);
 
   // the clock
   useEffect(() => {
@@ -286,6 +223,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000) * speedRef.current;
       last = now;
+      life.current += dt;
+      film.current?.pace(now);
       let nextT = t.current + dt;
       // wait for the narrator to finish the line before cutting to the next one
       const b = beatAt(beats, t.current);
@@ -414,7 +353,6 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     const next = buildTimeline(sections, vs ?? verses, code !== "en", code !== "en" ? INDIC_READ_RATE : undefined);
     t.current = startedAlready ? next.sectionStarts[sec] : 0;
     beatRef.current = -1;
-    cut.current.key = -1;
     setLocalVerses(vs);
     setLang(code);
     if (wasPlaying) window.setTimeout(() => playRef.current(), 60);
@@ -498,7 +436,6 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const big = full || theater;
   const ended = started && !playing && beat.kind === "end";
   const sec = beat.sec;
-  const mounted = started ? [sec - 1, sec, sec + 1].filter((k) => k >= -1 && k <= n) : [];
   const showControls = !playing || !idle;
   const ls = lines[beat.i];
   const downloading = !english && voiceGet?.lang === lang && typeof voiceGet.p === "number";
@@ -532,7 +469,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
         ref={frame}
         className={`@container relative w-full overflow-hidden bg-[#07060a] text-[#fbf3e2] ${
           big ? "h-full" : "aspect-[4/5] rounded-[28px] shadow-[0_30px_80px_-40px_rgba(0,0,0,0.6)] sm:aspect-video"
-        } ${playing ? "" : "cf-paused"} ${playing && idle ? "cursor-none" : ""}`}
+        } ${playing || ended ? "" : "cf-paused"} ${playing && idle ? "cursor-none" : ""}`}
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("button,a,[data-controls]")) return;
           if (playing && idle) { wake(); return; } // a tap with the controls hidden only brings them back
@@ -542,8 +479,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
         {/* Before it starts: the opening scene as a poster. */}
         {!started && (
           <div className="absolute inset-0">
-            <CartoonScene scene={sections[0].scene} seed={sections[0].seed} still className="h-full w-full" title={`${label}: ${sections[0].caption}`} />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(7,6,10,0.25),rgba(7,6,10,0.82))]" />
+            <PaintedStill section={sections[0]} className="absolute inset-0 h-full w-full" title={`${label}: ${sections[0].caption}`} />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,6,20,0.72),rgba(7,6,20,0.3)_45%,rgba(7,6,20,0.45))]" />
             <div className="absolute inset-x-0 top-[11%] px-6 text-center">
               <p className="text-[clamp(0.6rem,1.5cqw,0.85rem)] font-semibold uppercase tracking-[0.34em] text-[#e9d29a]">Bible Comet · Chapter film</p>
               <p className="display mt-3 text-[clamp(2.1rem,8cqw,5.5rem)] uppercase leading-none tracking-[0.14em] drop-shadow-[0_2px_18px_rgba(0,0,0,0.6)]">{label}</p>
@@ -552,19 +489,9 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
           </div>
         )}
 
-        {mounted.map((k) =>
-          k < 0 ? (
-            <CardLayer key="title" k={k} register={register}><TitleCard label={label} title={title} /></CardLayer>
-          ) : k === n ? (
-            <CardLayer key="end" k={k} register={register}><EndCard next={next} onReplay={() => seek(0, true)} /></CardLayer>
-          ) : (
-            <SectionLayer key={k} k={k} scene={sections[k].scene} seed={sections[k].seed} caption={sections[k].caption} register={register} />
-          ),
-        )}
-
-        {/* anime finish: focus lines and a flash on dramatic cuts, film grain throughout */}
-        <div ref={focus} aria-hidden className="pointer-events-none absolute inset-0 opacity-0"><FocusLines /></div>
-        <div ref={flash} aria-hidden className="pointer-events-none absolute inset-0 bg-white opacity-0" />
+        {started && <canvas ref={picture} className="absolute inset-0 h-full w-full" role="img" aria-label={sec >= 0 && sec < n ? sections[sec].caption : label} />}
+        {started && beat.kind === "title" && <TitleCard label={label} title={title} />}
+        {started && beat.kind === "end" && <EndCard next={next} onReplay={() => seek(0, true)} />}
         <div aria-hidden className="film-grain pointer-events-none absolute inset-0" />
 
         {started && (beat.kind === "caption" || beat.kind === "verse") && (
@@ -744,7 +671,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
                   aria-current={active ? "step" : undefined}
                   className={`relative block aspect-video w-full overflow-hidden rounded-xl ring-offset-2 ring-offset-bg transition ${active ? "ring-2 ring-accent" : "opacity-75 hover:opacity-100"}`}
                 >
-                  <CartoonScene scene={s.scene} seed={s.seed} still className="h-full w-full" />
+                  <PaintedStill section={s} className="h-full w-full" />
                   <span className="absolute bottom-1 left-1.5 rounded bg-black/55 px-1.5 text-[0.6rem] font-medium text-white">{range(s.verses)}</span>
                 </button>
               </li>
@@ -771,40 +698,6 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   );
 }
 
-/** One part of the film: its scene drawn in two layers (far and near) that the camera moves separately. Never re-renders while playing. */
-const SectionLayer = memo(function SectionLayer({ k, scene, seed, caption, register }: { k: number; scene: string; seed: number; caption: string; register: Register }) {
-  return (
-    <div ref={(el) => register(k, "wrap", el)} className="absolute inset-0" style={{ opacity: 0 }}>
-      <div ref={(el) => register(k, "back", el)} className="absolute inset-0 origin-top-left will-change-transform">
-        <CartoonScene layer="back" scene={scene} seed={seed} className="h-full w-full overflow-hidden" />
-      </div>
-      <div ref={(el) => register(k, "front", el)} className="absolute inset-0 origin-top-left will-change-transform">
-        <CartoonScene layer="front" scene={scene} seed={seed} className="h-full w-full overflow-hidden" title={caption} />
-      </div>
-    </div>
-  );
-});
-
-const CardLayer = memo(function CardLayer({ k, register, children }: { k: number; register: Register; children: React.ReactNode }) {
-  return <div ref={(el) => register(k, "wrap", el)} className="absolute inset-0" style={{ opacity: k < 0 ? 1 : 0 }}>{children}</div>;
-});
-
-/** Radial speed lines, as anime uses to punch a moment. */
-const FocusLines = memo(function FocusLines() {
-  const rays = Array.from({ length: 64 }, (_, i) => {
-    const a = (i / 64) * Math.PI * 2 + ((i * 7919) % 13) / 40;
-    const inner = 0.34 + (((i * 104729) % 17) / 17) * 0.16;
-    const wdt = 0.006 + ((i * 31) % 7) / 700;
-    const p = (r: number, da: number) => `${(50 + Math.cos(a + da) * r * 100).toFixed(2)} ${(50 + Math.sin(a + da) * r * 56).toFixed(2)}`;
-    return `M${p(1.2, -wdt)} L${p(inner, 0)} L${p(1.2, wdt)} Z`;
-  }).join(" ");
-  return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="cf-focus h-full w-full">
-      <path d={rays} fill="#fff" opacity={0.75} />
-    </svg>
-  );
-});
-
 function CtlButton({ label, onClick, children, className = "" }: { label: string; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label} className={`grid h-9 w-9 place-items-center rounded-full hover:bg-white/15 ${className}`}>
@@ -826,29 +719,19 @@ function Bug() {
   );
 }
 
+/** The title, under the star that has just come to rest. */
 function TitleCard({ label, title }: { label: string; title?: string }) {
   return (
-    <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_42%,#1c160c_0%,#0b0a0b_62%)] px-6 text-center">
-      <div aria-hidden className="cf-in absolute inset-0 opacity-25" style={css("0.5s")}><FocusLines /></div>
-      <div className="relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/last-supper.webp" alt="" draggable={false} className="cf-in mx-auto w-[clamp(9rem,34cqw,22rem)]" style={css("0.15s")} />
-        <p className="cf-in display mt-[2cqw] text-[clamp(2.2rem,9cqw,6.4rem)] uppercase leading-none tracking-[0.12em]" style={css("0.6s")}>
-          {label}
-        </p>
-        {title && (
-          <p className="cf-in mt-[1.6cqw] font-display text-[clamp(0.95rem,2.6cqw,1.9rem)] uppercase tracking-[0.22em] text-[#e9dfcc]/90" style={css("1.1s")}>
-            — {title} —
-          </p>
-        )}
-      </div>
+    <div className="pointer-events-none absolute inset-x-0 top-[34%] px-6 text-center drop-shadow-[0_2px_22px_rgba(4,6,24,0.85)]">
+      <p className="cf-in display text-[clamp(2.2rem,9cqw,6.4rem)] leading-none text-[#fdf7ea]" style={css("1.5s")}>{label}</p>
+      {title && <p className={`cf-in mt-[1.8cqw] pb-1 font-display text-[clamp(1.15rem,4cqw,2.6rem)] italic leading-tight ${GOLD}`} style={css("2.1s")}>{title}</p>}
     </div>
   );
 }
 
 function EndCard({ next, onReplay }: { next?: { href: string; label: string } | null; onReplay: () => void }) {
   return (
-    <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_42%,#1c160c_0%,#0b0a0b_62%)] px-6 text-center">
+    <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_50%,rgba(6,8,30,0.62),rgba(6,8,30,0.12)_75%)] px-6 text-center">
       <div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/last-supper.webp" alt="" draggable={false} className="cf-in mx-auto w-[clamp(9rem,36cqw,24rem)]" style={css("0.2s")} />
