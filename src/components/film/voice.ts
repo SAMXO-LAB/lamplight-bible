@@ -4,8 +4,8 @@
  *
  * The speech is made in a Web Worker (public/voices/worker.mjs) by Meta's MMS text-to-speech models,
  * converted for the browser by scripts/build-voices.py. Each language's voice is downloaded once,
- * about 37 MB, and kept in the browser's cache. A verse is read in short pieces so the first words
- * start quickly while the rest is still being made.
+ * about 37 MB, and kept in the browser's cache. One worker makes speech slower than it is said, so a
+ * few work side by side, on a verse cut into short pieces and on the verses after it.
  */
 
 import { spokenEnglish } from "./spoken";
@@ -40,35 +40,53 @@ export function speechPieces(text: string): string[] {
     if (last !== undefined && (last.length < 24 || (out.length > 1 && last.length + b.length < 90))) out[out.length - 1] = `${last} ${b}`;
     else out.push(b);
   }
-  // break up anything still very long at a space
-  return out.flatMap((p) => {
-    if (p.length <= 160) return [p];
-    const words = p.split(" ");
+  // break up long pieces at a space, the first one shorter still
+  return out.flatMap((p, k) => {
+    const max = k ? 100 : 44;
+    if (p.length <= max * 1.3) return [p];
+    const count = Math.ceil(p.length / max);
+    const size = p.length / count;
     const parts: string[] = [""];
-    for (const w of words) {
-      if (parts[parts.length - 1].length + w.length > 110) parts.push(w);
-      else parts[parts.length - 1] = parts[parts.length - 1] ? `${parts[parts.length - 1]} ${w}` : w;
+    for (const w of p.split(" ")) {
+      const at = parts.length - 1;
+      if (parts[at] && parts[at].length + w.length / 2 > size && parts.length < count) parts.push(w);
+      else parts[at] = parts[at] ? `${parts[at]} ${w}` : w;
     }
     return parts;
   }).filter((p) => p.replace(/[\s\p{P}]/gu, "").length > 0);
 }
 
+type Job = { id: number; key: string; lang: string; text: string; done: (a: Clip) => void };
+/** A worker, the language it can speak now, and the piece it is making. */
+type Reader = { worker: Worker; lang: string | null; job: Job | null };
+
+/** How many workers to use: each one holds a copy of the voice in memory and keeps one core busy. */
+function readerCount() {
+  const memory = (navigator as { deviceMemory?: number }).deviceMemory; // GB; not told by every browser
+  const most = memory === undefined ? 2 : memory >= 8 ? 3 : memory >= 4 ? 2 : 1;
+  return Math.max(1, Math.min(most, (navigator.hardwareConcurrency || 2) - 1));
+}
+
 class Voices {
-  private worker: Worker | null = null;
+  private readers: Reader[] = [];
+  /** Pieces waiting for a free worker, the most urgent first. */
+  private queue: Job[] = [];
+  /** The language the workers are loaded with, or loading. */
+  private current: { lang: string; loaded: Promise<boolean> } | null = null;
   /** One audio element for every line: once it has played during a tap, phones let it keep playing. */
   private el: HTMLAudioElement | null = null;
   private rate = 1;
   private nextId = 1;
-  private waiting = new Map<number, (a: Clip) => void>();
   private made = new Map<string, Promise<Clip>>();
-  private loads = new Map<string, Promise<boolean>>();
-  private ready = new Set<string>();
+  private readyLang: string | null = null;
   private listeners = new Set<(lang: string, progress: number | "ready" | "failed") => void>();
   private ticker: number | undefined;
   /** Ends the piece now playing (so a stopped line doesn't wait forever). */
   private release: (() => void) | null = null;
   private token = 0;
   speaking = false;
+  /** Told when the voice has to wait for its next words, and when they have come. */
+  onPreparing: ((waiting: boolean) => void) | null = null;
 
   static supported() {
     return typeof window !== "undefined" && typeof Worker !== "undefined" && typeof WebAssembly !== "undefined" && typeof Audio !== "undefined" && "caches" in window;
@@ -86,28 +104,44 @@ class Voices {
     for (const fn of this.listeners) fn(lang, p);
   }
 
-  private getWorker() {
-    if (this.worker) return this.worker;
-    const w = new Worker("/voices/worker.mjs", { type: "module" });
-    w.onmessage = ({ data }) => {
-      if (data.type === "progress") this.emit(data.lang, data.total ? data.loaded / data.total : 0);
-      else if (data.type === "audio") {
-        const done = this.waiting.get(data.id);
-        this.waiting.delete(data.id);
-        if (!done) return;
+  private reader(k: number): Reader {
+    const existing = this.readers[k];
+    if (existing) return existing;
+    const r: Reader = { worker: new Worker("/voices/worker.mjs", { type: "module" }), lang: null, job: null };
+    const finish = (clip: Clip) => {
+      const job = r.job;
+      r.job = null;
+      job?.done(clip);
+      this.pump();
+    };
+    r.worker.onmessage = ({ data }) => {
+      if (data.type === "audio" && data.id === r.job?.id) {
         const pcm = data.pcm as Float32Array;
-        if (!pcm.length) { done(null); return; }
-        done({ url: URL.createObjectURL(wav(pcm, data.rate)), duration: pcm.length / data.rate });
-      } else if (data.type === "error") {
-        if (data.id) { this.waiting.get(data.id)?.(null); this.waiting.delete(data.id); }
-      }
+        finish(pcm.length ? { url: URL.createObjectURL(wav(pcm, data.rate)), duration: pcm.length / data.rate } : null);
+      } else if (data.type === "error" && data.id && data.id === r.job?.id) finish(null);
     };
-    w.onerror = () => {
-      for (const done of this.waiting.values()) done(null);
-      this.waiting.clear();
-    };
-    this.worker = w;
-    return w;
+    r.worker.addEventListener("error", () => { r.lang = null; this.readers = this.readers.filter((x) => x !== r); finish(null); });
+    this.readers[k] = r;
+    return r;
+  }
+
+  /** Give the waiting pieces to the workers that are free. */
+  private pump() {
+    for (const r of this.readers) {
+      if (!r || r.job || !r.lang) continue;
+      const k = this.queue.findIndex((j) => j.lang === r.lang);
+      if (k < 0) continue;
+      const [job] = this.queue.splice(k, 1);
+      r.job = job;
+      r.worker.postMessage({ type: "say", id: job.id, lang: job.lang, text: job.lang === "en" ? spokenEnglish(job.text) : job.text });
+    }
+  }
+
+  /** Forget pieces nobody has started on. */
+  private drop(which: (j: Job) => boolean) {
+    const gone = this.queue.filter(which);
+    this.queue = this.queue.filter((j) => !which(j));
+    for (const j of gone) { this.made.delete(j.key); j.done(null); }
   }
 
   /** Make the audio output; call from a tap or click so the browser lets it play. */
@@ -126,46 +160,61 @@ class Voices {
     if (this.el) this.el.playbackRate = rate;
   }
 
-  isReady(lang: string) { return this.ready.has(lang); }
+  isReady(lang: string) { return this.readyLang === lang; }
 
-  /** Download a language's voice (once) and get it ready. */
+  /** Load the voice into one worker. */
+  private teach(r: Reader, lang: string, onProgress?: (p: number) => void) {
+    return new Promise<boolean>((resolve) => {
+      r.lang = null;
+      const end = (ok: boolean) => {
+        r.worker.removeEventListener("message", onMsg);
+        r.worker.removeEventListener("error", onErr);
+        if (ok && this.current?.lang === lang) r.lang = lang;
+        resolve(ok);
+      };
+      const onMsg = ({ data }: MessageEvent) => {
+        if (data.lang !== lang || data.id) return;
+        if (data.type === "progress") onProgress?.(data.total ? data.loaded / data.total : 0);
+        else if (data.type === "ready") end(true);
+        else if (data.type === "error") end(false);
+      };
+      const onErr = () => end(false); // the worker could not start, or has crashed
+      r.worker.addEventListener("message", onMsg);
+      r.worker.addEventListener("error", onErr);
+      r.worker.postMessage({ type: "load", lang });
+    });
+  }
+
+  /** Download a language's voice (once) and get it ready. The workers speak one language at a time. */
   load(lang: string): Promise<boolean> {
     if (!Voices.supported() || !NEURAL_LANGUAGES.includes(lang)) return Promise.resolve(false);
-    const loading = this.loads.get(lang);
-    if (loading) return loading;
-    const p: Promise<boolean> = new Promise<boolean>((resolve) => {
-      const w = this.getWorker();
-      const onMsg = ({ data }: MessageEvent) => {
-        if (data.lang !== lang || (data.type !== "ready" && data.type !== "error")) return;
-        w.removeEventListener("message", onMsg);
-        if (data.type === "ready") { this.ready.add(lang); this.emit(lang, "ready"); resolve(true); }
-        else { this.loads.delete(lang); this.emit(lang, "failed"); resolve(false); }
-      };
-      w.addEventListener("message", onMsg);
-      // the worker itself could not start or has crashed: say so rather than keep the film waiting
-      w.addEventListener("error", () => {
-        if (this.ready.has(lang) || this.loads.get(lang) !== p) return;
-        w.removeEventListener("message", onMsg);
-        this.loads.delete(lang); this.emit(lang, "failed"); resolve(false);
-      }, { once: true });
-      w.postMessage({ type: "load", lang });
+    if (this.current?.lang === lang) return this.current.loaded;
+    this.readyLang = null;
+    for (const r of this.readers) r.lang = null;
+    this.readers.sort((a, b) => Number(!!a.job) - Number(!!b.job)); // a free worker learns it first
+    this.drop((j) => j.lang !== lang);
+    const loaded = this.teach(this.reader(0), lang, (p) => { if (this.current?.lang === lang) this.emit(lang, p); }).then((ok) => {
+      if (this.current?.lang !== lang) return false; // another language was chosen meanwhile
+      if (!ok) { this.current = null; this.emit(lang, "failed"); return false; }
+      this.readyLang = lang;
+      this.emit(lang, "ready");
+      this.pump();
+      // the others take the voice from the cache, once the first can start reading
+      for (let k = 1; k < readerCount(); k++) void this.teach(this.reader(k), lang).then(() => this.pump());
+      return true;
     });
-    this.loads.set(lang, p);
-    return p;
+    this.current = { lang, loaded };
+    return loaded;
   }
 
   private make(lang: string, text: string): Promise<Clip> {
     const key = `${lang}|${text}`;
     const hit = this.made.get(key);
     if (hit) { this.made.delete(key); this.made.set(key, hit); return hit; }
-    const id = this.nextId++;
-    const p = new Promise<Clip>((resolve) => {
-      this.waiting.set(id, resolve);
-      this.getWorker().postMessage({ type: "say", id, lang, text: lang === "en" ? spokenEnglish(text) : text });
-    });
+    const p = new Promise<Clip>((done) => { this.queue.push({ id: this.nextId++, key, lang, text, done }); });
     this.made.set(key, p);
-    p.then((a) => { if (!a) this.made.delete(key); });
-    while (this.made.size > 40) {
+    p.then((a) => { if (!a && this.made.get(key) === p) this.made.delete(key); });
+    while (this.made.size > 60) {
       const old = this.made.keys().next().value!;
       void this.made.get(old)?.then((a) => { if (a) window.setTimeout(() => URL.revokeObjectURL(a.url), 60_000); });
       this.made.delete(old);
@@ -175,25 +224,33 @@ class Voices {
 
   /** Start making a line ahead of time, so it is ready when it is needed. */
   prefetch(lang: string, text: string) {
-    if (!this.ready.has(lang) || !this.el) return;
+    if (!this.isReady(lang)) return;
     for (const piece of speechPieces(text)) void this.make(lang, piece);
+    this.pump();
   }
 
   /** Read a line; onBoundary reports roughly how far through the line the voice is (a character index). */
   say(lang: string, text: string, onEnd: () => void, onBoundary?: (charIndex: number) => void) {
     this.halt();
     const id = ++this.token;
-    if (!this.el || !this.ready.has(lang)) { onEnd(); return; }
+    if (!this.el || !this.isReady(lang)) { onEnd(); return; }
     const el = this.el;
     const pieces = speechPieces(text);
     const audio = pieces.map((p) => this.make(lang, p));
+    // this line before anything being made ahead of time
+    const place = (j: Job) => { const k = pieces.indexOf(j.text); return k < 0 ? pieces.length : k; };
+    this.queue.sort((a, b) => place(a) - place(b));
+    this.pump();
     this.speaking = true;
     const finish = () => { if (id !== this.token) return; this.halt(); onEnd(); };
     const run = async () => {
       let offset = 0;
       for (let k = 0; k < pieces.length; k++) {
+        const slow = window.setTimeout(() => { if (id === this.token) this.onPreparing?.(true); }, 500);
         const a = await audio[k];
+        window.clearTimeout(slow);
         if (id !== this.token) return;
+        this.onPreparing?.(false);
         const start = text.indexOf(pieces[k].slice(0, 8), offset);
         const from = start >= 0 ? start : offset;
         if (a) {
@@ -229,18 +286,17 @@ class Voices {
     this.token++;
     window.clearInterval(this.ticker);
     this.speaking = false;
+    this.onPreparing?.(false);
     const r = this.release;
     this.release = null;
     if (this.el) { this.el.onended = null; this.el.onerror = null; this.el.pause(); }
     r?.();
   }
 
-  /** Stop reading and drop the lines being made (after a pause or a jump). */
+  /** Stop reading and drop the lines waiting to be made (after a pause or a jump). */
   stop() {
     this.halt();
-    if (!this.worker) return;
-    this.worker.postMessage({ type: "cancel", below: this.nextId });
-    for (const [id, done] of this.waiting) { done(null); this.waiting.delete(id); }
+    this.drop(() => true);
   }
 }
 
