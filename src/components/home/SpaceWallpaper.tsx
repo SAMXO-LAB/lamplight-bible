@@ -2,7 +2,7 @@ import { rng } from "@/components/story/cartoon/palette";
 import { H, Layer, Sparkle, W, n, type Align } from "./wallpaper-parts";
 
 /**
- * The wallpaper in the Space Universe theme: a calm violet sky with fine stars, and real
+ * The wallpaper in the Comet theme: a calm violet sky with fine stars, and real
  * photographs kept small in it: Saturn (Cassini), the Earth (Suomi NPP) and the spiral galaxy
  * NGC 1300 (Hubble). The credits are on the About page.
  *
