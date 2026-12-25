@@ -567,7 +567,7 @@ html[data-focus="true"] [data-chrome] {
 .hero-wallpaper .hw-clouds { animation: hw-clouds 36s ease-in-out infinite alternate; will-change: transform; }
 .hero-wallpaper .hw-birds { animation: hw-birds 42s linear 2s infinite; will-change: transform; transform: translateX(-200px); }
 .hero-wallpaper .hw-shooting { animation: hw-shooting 12s ease-in 4s infinite; opacity: 0; will-change: transform, opacity; }
-/* Space Universe theme (SpaceWallpaper.tsx): photographs sized by the picture they sit in. */
+/* Comet theme (SpaceWallpaper.tsx): photographs sized by the picture they sit in. */
 .sp-scene { container-type: size; }
 .sp-photo { position: absolute; background: center / 100% 100% no-repeat; }
 .sp-galaxy {

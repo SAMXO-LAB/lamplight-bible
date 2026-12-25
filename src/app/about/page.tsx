@@ -56,7 +56,7 @@ export default function AboutPage() {
       <section id="photos" className="mt-16 scroll-mt-28">
         <h2 className="display text-3xl text-ink">Space photographs</h2>
         <p className="mt-5 font-serif text-lg leading-relaxed text-ink/85">
-          The Space Universe theme sets real photographs in a painted sky; the sizes and distances are not to scale. Saturn, from Cassini: NASA/JPL/Space Science
+          The Comet theme sets real photographs in a painted sky; the sizes and distances are not to scale. Saturn, from Cassini: NASA/JPL/Space Science
           Institute. The Earth, from Suomi NPP: NASA. The spiral galaxy NGC 1300, from Hubble: NASA, ESA and The Hubble Heritage Team (STScI/AURA), with thanks to P. Knezek
           (WIYN). Their use here does not mean NASA or ESA endorses this site.
         </p>

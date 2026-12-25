@@ -6,7 +6,7 @@ import { H, Layer, Sparkle, W, n, type Align } from "./wallpaper-parts";
  * The homepage wallpaper: a quiet night over the hills of Bethlehem, drawn in code.
  * Layered hills fade into mist and a little town glows under one star, with open sky around it.
  * In the Christmas theme the hills are under snow, with fir trees strung with red and white
- * lights. The Space Universe theme swaps the whole picture for SpaceWallpaper.
+ * lights. The Comet theme swaps the whole picture for SpaceWallpaper.
  *
  * Built for smoothness: the picture is split into stacked SVG layers that never change
  * inside. All motion moves or fades a whole layer (transform and opacity only), which the
