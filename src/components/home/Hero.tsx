@@ -43,15 +43,15 @@ export function Hero({ art }: { art: ReactNode }) {
   }, [reduce]);
 
   return (
-    <section ref={ref} className="home-hero relative isolate -mt-16 flex min-h-[100svh] items-center overflow-hidden bg-[#070c1c] max-sm:items-end md:-mt-[72px]">
+    <section ref={ref} className="home-hero relative isolate -mt-16 flex min-h-[100svh] items-center overflow-hidden bg-(--hero-bg) max-sm:items-end md:-mt-[72px]">
       <motion.div style={{ y }} className="absolute inset-0 -z-10 origin-bottom">
         {art}
       </motion.div>
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(5,9,22,.6),transparent_60%)] max-sm:bg-[linear-gradient(0deg,rgba(5,9,22,.92)_35%,transparent_75%)]" />
+      <div className="hero-veil absolute inset-0 -z-10" />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-1/4 bg-gradient-to-t from-bg to-transparent" />
 
       <motion.div style={{ opacity: fade }} className="mx-auto w-full max-w-7xl px-5 pb-32 pt-28 sm:pb-24 md:px-8">
-        <h1 className="display text-balance text-[2.9rem] leading-[1.02] text-[#fbf3e2] sm:text-6xl md:text-7xl">
+        <h1 className="display text-balance text-[2.9rem] leading-[1.02] max-[389px]:text-[2.6rem] text-(--hero-ink) sm:text-6xl md:text-7xl">
           <span className="block">
             {LINE_1.map((w, i) => <motion.span key={i} custom={i} variants={word} initial={reduce ? false : "hidden"} animate="show" className="mr-[0.22em] inline-block">{w}</motion.span>)}
           </span>
@@ -59,14 +59,14 @@ export function Hero({ art }: { art: ReactNode }) {
             {LINE_2.map((w, i) => <motion.span key={i} custom={i + LINE_1.length} variants={word} initial={reduce ? false : "hidden"} animate="show" className="text-gold-shine mr-[0.22em] inline-block pb-2">{w}</motion.span>)}
           </span>
         </h1>
-        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 1 }} className="mt-6 max-w-lg text-pretty font-serif text-lg leading-relaxed text-[#f3e6cf]/85 md:text-xl">
+        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 1 }} className="mt-6 max-w-lg text-pretty font-serif text-lg leading-relaxed text-(--hero-soft) md:text-xl">
           All 66 books, free to read, with a picture story for every chapter.
         </motion.p>
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 1.15 }} className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-          <Link href="/bible" className="hero-cta group inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-[#f7d68e] via-[#f0c06a] to-[#d99b45] px-7 py-3.5 text-[0.95rem] font-semibold text-[#2a1a08] transition hover:brightness-105">
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 1.15 }} className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 max-[389px]:gap-x-4">
+          <Link href="/bible" className="hero-cta group inline-flex items-center gap-3 rounded-full px-7 py-3.5 text-[0.95rem] font-semibold max-[389px]:px-5 transition hover:brightness-105">
             Start reading <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
           </Link>
-          <Link href="/stories" className="py-3 text-[0.95rem] text-[#fbf3e2]/85 underline-offset-[6px] transition hover:text-white hover:underline">
+          <Link href="/stories" className="py-3 text-[0.95rem] text-(--hero-soft) underline-offset-[6px] transition hover:text-(--hero-ink) hover:underline">
             Browse Bible stories
           </Link>
         </motion.div>

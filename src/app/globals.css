@@ -600,6 +600,115 @@ html[data-focus="true"] [data-chrome] {
   100% { transform: translate(55vw, 22vh); opacity: 0; }
 }
 
+/* ── Homepage picture and colours by theme (Hero.tsx, ThemeWallpaper.tsx) ──
+   Midnight and Comet keep the night sky and cream type. Every other theme has its own picture,
+   and the light themes set the headline in their own ink so the page reads as one piece. */
+:root {
+  --hero-bg: #070c1c;
+  --hero-ink: #fbf3e2;
+  --hero-soft: rgba(243, 230, 207, 0.85);
+  --hero-shine: #f1c86f 0%, #ffe7a8 25%, #fffaf0 40%, #ffd88a 55%, #e9a94e 80%, #f1c86f 100%;
+  --hero-cta: linear-gradient(90deg, #f7d68e, #f0c06a, #d99b45);
+  --hero-cta-ink: #2a1a08;
+  --hero-veil: rgba(5, 9, 22, 0.6);
+  --hero-veil-tall: rgba(5, 9, 22, 0.92);
+}
+:is([data-theme="heavenly"], [data-theme="parchment"], [data-theme="olive"], [data-theme="burgundy"], [data-theme="ocean"], [data-theme="rosewater"], [data-theme="minimal"], [data-theme="vintage"], [data-theme="celestial"], [data-theme="christmas"]) {
+  --hero-bg: var(--bg);
+  --hero-veil: color-mix(in srgb, var(--bg) 55%, transparent);
+  --hero-veil-tall: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+:is([data-theme="heavenly"], [data-theme="parchment"], [data-theme="olive"], [data-theme="ocean"], [data-theme="rosewater"], [data-theme="minimal"], [data-theme="vintage"]) {
+  --hero-ink: var(--ink);
+  --hero-soft: color-mix(in srgb, var(--ink) 84%, transparent);
+  --hero-shine: var(--accent) 0%, var(--accent) 30%, color-mix(in srgb, var(--accent) 72%, #fff) 42%, var(--accent) 55%, var(--accent) 100%;
+  --hero-cta: linear-gradient(90deg, var(--accent), var(--accent));
+  --hero-cta-ink: var(--accent-ink);
+}
+.hero-veil { background: linear-gradient(90deg, var(--hero-veil), transparent 60%); }
+.hero-cta { background-image: var(--hero-cta); color: var(--hero-cta-ink); }
+.home-hero .text-gold-shine { background-image: linear-gradient(100deg, var(--hero-shine)); }
+/* the header wears light type over dark pictures, and the theme's own ink over light ones */
+[data-over-art] { --ink: #fbf3e2; --muted: rgba(251, 243, 226, 0.78); --line: rgba(251, 243, 226, 0.25); }
+:is([data-theme="heavenly"], [data-theme="parchment"], [data-theme="olive"], [data-theme="ocean"], [data-theme="rosewater"], [data-theme="minimal"], [data-theme="vintage"]) [data-over-art="home"] { --ink: var(--ink-theme); --muted: var(--muted-theme); --line: var(--line-theme); }
+:is([data-theme="heavenly"], [data-theme="parchment"], [data-theme="olive"], [data-theme="ocean"], [data-theme="rosewater"], [data-theme="minimal"], [data-theme="vintage"]) [data-over-art="home"] .brand-comet { background-image: linear-gradient(100deg, #94601a 0%, #a8701f 30%, #c98f35 45%, #a8701f 60%, #94601a 100%); }
+
+.tw-only { display: none; }
+:is([data-theme="heavenly"], [data-theme="parchment"], [data-theme="olive"], [data-theme="burgundy"], [data-theme="ocean"], [data-theme="rosewater"], [data-theme="minimal"], [data-theme="vintage"], [data-theme="celestial"], [data-theme="christmas"]) .tw-only { display: block; }
+:is([data-theme="heavenly"], [data-theme="parchment"], [data-theme="olive"], [data-theme="burgundy"], [data-theme="ocean"], [data-theme="rosewater"], [data-theme="minimal"], [data-theme="vintage"], [data-theme="celestial"], [data-theme="christmas"]) .tw-themed .tw-hide { display: none; }
+.tw-themed { background: var(--hero-bg); }
+.tw-layer { position: absolute; inset: 0; background: 74% 50% / cover no-repeat; }
+.tw-back { background-image: var(--tw-wide-back); }
+.tw-mid { background-image: var(--tw-wide-mid); animation: tw-drift 26s ease-in-out infinite alternate; will-change: transform; }
+.tw-front { background-image: var(--tw-wide-front); }
+/* skies of stars twinkle, and boats ride the water, instead of drifting */
+:is([data-theme="burgundy"], [data-theme="celestial"], [data-theme="christmas"]) .tw-mid { animation: hw-twinkle 4.5s ease-in-out infinite alternate; will-change: opacity; }
+:is([data-theme="ocean"], [data-theme="vintage"]) .tw-mid { animation: tw-float 7s ease-in-out infinite alternate; }
+[data-theme="rosewater"] .tw-mid { animation: tw-fall 16s ease-in-out infinite alternate; }
+@keyframes tw-drift { from { transform: translateX(-1.2%); } to { transform: translateX(1.2%); } }
+@keyframes tw-float { from { transform: translateY(-0.35%); } to { transform: translateY(0.35%); } }
+@keyframes tw-fall { from { transform: translate(1.5%, -2%); } to { transform: translate(-2.5%, 3%); } }
+/* Phones and upright tablets: the picture sits above, the headline below. The headline block is
+   about 460px tall, so everything here is measured up from the bottom of the screen. */
+@media (max-width: 639.98px) {
+  .hero-veil { background: linear-gradient(0deg, var(--hero-veil-tall) 35%, transparent 75%); }
+}
+@media (max-width: 639.98px), (max-width: 1100px) and (max-aspect-ratio: 1) {
+  :is([data-theme="heavenly"], [data-theme="parchment"], [data-theme="olive"], [data-theme="burgundy"], [data-theme="ocean"], [data-theme="rosewater"], [data-theme="minimal"], [data-theme="vintage"], [data-theme="celestial"], [data-theme="christmas"]) .home-hero { align-items: flex-end; }
+  :is([data-theme="heavenly"], [data-theme="parchment"], [data-theme="olive"], [data-theme="burgundy"], [data-theme="ocean"], [data-theme="rosewater"], [data-theme="minimal"], [data-theme="vintage"], [data-theme="celestial"], [data-theme="christmas"]) .hero-veil { background: linear-gradient(0deg, var(--hero-veil-tall) 390px, transparent 500px); }
+  .tw-layer { background-position: 50% min(0px, calc(100svh - 118vw - 415px)); }
+  .tw-back { background-image: var(--tw-tall-back); }
+  .tw-mid { background-image: var(--tw-tall-mid); }
+  .tw-front { background-image: var(--tw-tall-front); }
+}
+/* a phone with its browser bars showing has less room above the headline: the wide picture, made small, fits it */
+@media (max-width: 639.98px) and (max-height: 859.98px) {
+  .tw-layer { background-size: max(118%, calc((100svh - 440px) * 2.28)) auto; background-position: 92% 0; }
+  .tw-back { background-image: var(--tw-wide-back); }
+  .tw-mid { background-image: var(--tw-wide-mid); }
+  .tw-front { background-image: var(--tw-wide-front); }
+}
+[data-theme="heavenly"] {
+  --tw-wide-back: url("/wallpapers/heavenly-wide-back.svg"); --tw-wide-mid: url("/wallpapers/heavenly-wide-mid.svg"); --tw-wide-front: url("/wallpapers/heavenly-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/heavenly-tall-back.svg"); --tw-tall-mid: url("/wallpapers/heavenly-tall-mid.svg"); --tw-tall-front: url("/wallpapers/heavenly-tall-front.svg");
+}
+[data-theme="parchment"] {
+  --tw-wide-back: url("/wallpapers/parchment-wide-back.svg"); --tw-wide-mid: url("/wallpapers/parchment-wide-mid.svg"); --tw-wide-front: url("/wallpapers/parchment-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/parchment-tall-back.svg"); --tw-tall-mid: url("/wallpapers/parchment-tall-mid.svg"); --tw-tall-front: url("/wallpapers/parchment-tall-front.svg");
+}
+[data-theme="olive"] {
+  --tw-wide-back: url("/wallpapers/olive-wide-back.svg"); --tw-wide-mid: url("/wallpapers/olive-wide-mid.svg"); --tw-wide-front: url("/wallpapers/olive-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/olive-tall-back.svg"); --tw-tall-mid: url("/wallpapers/olive-tall-mid.svg"); --tw-tall-front: url("/wallpapers/olive-tall-front.svg");
+}
+[data-theme="burgundy"] {
+  --tw-wide-back: url("/wallpapers/burgundy-wide-back.svg"); --tw-wide-mid: url("/wallpapers/burgundy-wide-mid.svg"); --tw-wide-front: url("/wallpapers/burgundy-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/burgundy-tall-back.svg"); --tw-tall-mid: url("/wallpapers/burgundy-tall-mid.svg"); --tw-tall-front: url("/wallpapers/burgundy-tall-front.svg");
+}
+[data-theme="ocean"] {
+  --tw-wide-back: url("/wallpapers/ocean-wide-back.svg"); --tw-wide-mid: url("/wallpapers/ocean-wide-mid.svg"); --tw-wide-front: url("/wallpapers/ocean-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/ocean-tall-back.svg"); --tw-tall-mid: url("/wallpapers/ocean-tall-mid.svg"); --tw-tall-front: url("/wallpapers/ocean-tall-front.svg");
+}
+[data-theme="rosewater"] {
+  --tw-wide-back: url("/wallpapers/rosewater-wide-back.svg"); --tw-wide-mid: url("/wallpapers/rosewater-wide-mid.svg"); --tw-wide-front: url("/wallpapers/rosewater-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/rosewater-tall-back.svg"); --tw-tall-mid: url("/wallpapers/rosewater-tall-mid.svg"); --tw-tall-front: url("/wallpapers/rosewater-tall-front.svg");
+}
+[data-theme="minimal"] {
+  --tw-wide-back: url("/wallpapers/minimal-wide-back.svg"); --tw-wide-mid: url("/wallpapers/minimal-wide-mid.svg"); --tw-wide-front: url("/wallpapers/minimal-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/minimal-tall-back.svg"); --tw-tall-mid: url("/wallpapers/minimal-tall-mid.svg"); --tw-tall-front: url("/wallpapers/minimal-tall-front.svg");
+}
+[data-theme="vintage"] {
+  --tw-wide-back: url("/wallpapers/vintage-wide-back.svg"); --tw-wide-mid: url("/wallpapers/vintage-wide-mid.svg"); --tw-wide-front: url("/wallpapers/vintage-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/vintage-tall-back.svg"); --tw-tall-mid: url("/wallpapers/vintage-tall-mid.svg"); --tw-tall-front: url("/wallpapers/vintage-tall-front.svg");
+}
+[data-theme="celestial"] {
+  --tw-wide-back: url("/wallpapers/celestial-wide-back.svg"); --tw-wide-mid: url("/wallpapers/celestial-wide-mid.svg"); --tw-wide-front: url("/wallpapers/celestial-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/celestial-tall-back.svg"); --tw-tall-mid: url("/wallpapers/celestial-tall-mid.svg"); --tw-tall-front: url("/wallpapers/celestial-tall-front.svg");
+}
+[data-theme="christmas"] {
+  --tw-wide-back: url("/wallpapers/christmas-wide-back.svg"); --tw-wide-mid: url("/wallpapers/christmas-wide-mid.svg"); --tw-wide-front: url("/wallpapers/christmas-wide-front.svg");
+  --tw-tall-back: url("/wallpapers/christmas-tall-back.svg"); --tw-tall-mid: url("/wallpapers/christmas-tall-mid.svg"); --tw-tall-front: url("/wallpapers/christmas-tall-front.svg");
+}
+
 /* ── Brand ─────────────────────────────────────────────────────────── */
 .brand-comet {
   background: linear-gradient(100deg, #b07a2c 0%, #d19a40 30%, #f0c873 45%, #d19a40 60%, #b07a2c 100%);

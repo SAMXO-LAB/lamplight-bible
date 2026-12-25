@@ -37,7 +37,7 @@ export function SiteHeader() {
   const overArt = !scrolled && (pathname === "/" || /^\/stories\/[^/]+$/.test(pathname));
 
   return (
-    <header data-chrome data-over-art={overArt || undefined} className={`group/header sticky top-0 z-40 pt-[env(safe-area-inset-top)] ${overArt ? "[--ink:#fbf3e2] [--muted:rgba(251,243,226,.78)] [--line:rgba(251,243,226,.25)]" : ""} transition-[background-color,backdrop-filter,border-color] duration-500 ${scrolled ? "border-b border-line bg-bg/80 backdrop-blur-xl" : "border-b border-transparent"}`}>
+    <header data-chrome data-over-art={overArt ? (pathname === "/" ? "home" : "story") : undefined} className={`group/header sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-[background-color,backdrop-filter,border-color] duration-500 ${scrolled ? "border-b border-line bg-bg/80 backdrop-blur-xl" : "border-b border-transparent"}`}>
       <div aria-hidden className="xmas-only pointer-events-none absolute inset-x-0 bottom-0"><span className="xmas-wire" /><span className="xmas-lights" /></div>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-5 md:h-[72px] md:px-8">
         {/* Phones stack the artwork over the name like a crest; wider screens set them side by side. */}

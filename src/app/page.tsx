@@ -36,7 +36,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero art={<HeroWallpaper />} />
+      <Hero art={<HeroWallpaper themed />} />
 
       {daily && (
         <Section label="Verse of the day">
