@@ -301,7 +301,6 @@ body {
   background-attachment: fixed;
   font-family: var(--font-sans);
   min-height: 100dvh;
-  transition: background-color 600ms var(--ease-soft), color 600ms var(--ease-soft);
 }
 
 ::selection {
@@ -852,22 +851,23 @@ body:has(.home-hero) .translation-notice { display: none; }
   color: var(--ink);
 }
 
-/* ── Theme switching ──────────────────────────────────────────────────
-   With view transitions the new theme spreads out in a circle from where it was picked;
-   without them, surfaces and text cross-fade. */
+/* ── Theme switching (lib/theme-switch.ts) ──────────────────────────
+   The new theme spreads out in a circle from where it was picked. Meanwhile the page holds still:
+   colours change at once, so the circle never shows a half-changed page, and moving pictures
+   pause, so every frame goes to the circle. Movement (hover lifts, parallax) carries on. */
+::view-transition { pointer-events: none; }
 ::view-transition-old(root),
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-theme-switch]::view-transition-new(root) {
-  animation: theme-reveal 0.75s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation: theme-reveal 0.65s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 @keyframes theme-reveal {
   from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0)); }
   to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0)); }
 }
-:where(html:not([data-theme-switch])) :where(header, nav, main, footer, section, aside, article, .bg-bg, .bg-surface, .bg-raised) {
-  transition-property: background-color, border-color, color;
-  transition-duration: 500ms;
-  transition-timing-function: var(--ease-soft);
+html[data-theme-switch] :is(*, *::before, *::after) {
+  transition-property: transform, translate, scale, rotate, opacity !important;
+  animation-play-state: paused !important;
 }
 
 /* ── Touch polish ───────────────────────────────────────────────────── */

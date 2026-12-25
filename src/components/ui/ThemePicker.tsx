@@ -2,38 +2,11 @@
 
 import { useEffect, useState, type MouseEvent } from "react";
 import { Check, Palette } from "lucide-react";
-import { actions, useLibrary } from "@/lib/library/store";
-import { THEMES, type ThemeDef, type ThemeId } from "@/lib/themes";
+import { useLibrary } from "@/lib/library/store";
+import { applyTheme, warmTheme } from "@/lib/theme-switch";
+import { THEMES, type ThemeDef } from "@/lib/themes";
 import { Popover } from "./Popover";
 import { Sheet } from "./Sheet";
-
-type VTDocument = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
-
-/**
- * Switch theme with a soft circular reveal that grows from the tap, where the browser
- * supports view transitions; elsewhere the colours cross-fade (see body transition in globals.css).
- */
-export function applyTheme(id: ThemeId, e?: { clientX: number; clientY: number }) {
-  const doc = document as VTDocument;
-  const root = document.documentElement;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!doc.startViewTransition || reduce || root.dataset.theme === id) {
-    actions.setTheme(id);
-    return;
-  }
-  const x = e?.clientX ?? window.innerWidth / 2;
-  const y = e?.clientY ?? 0;
-  root.style.setProperty("--vt-x", `${x}px`);
-  root.style.setProperty("--vt-y", `${y}px`);
-  root.style.setProperty("--vt-r", `${Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))}px`);
-  root.dataset.themeSwitch = "";
-  try {
-    doc.startViewTransition(() => actions.setTheme(id)).finished.finally(() => delete root.dataset.themeSwitch);
-  } catch {
-    delete root.dataset.themeSwitch;
-    actions.setTheme(id);
-  }
-}
 
 /** A tiny page drawn in the theme's own colours. */
 function Preview({ t }: { t: ThemeDef }) {
@@ -55,6 +28,17 @@ function Preview({ t }: { t: ThemeDef }) {
 
 export function ThemeSwatches({ onPick, compact }: { onPick?: () => void; compact?: boolean }) {
   const current = useLibrary((s) => s.theme);
+  // While the themes are on show, their pictures are fetched one theme after another, so a pick
+  // needn't wait for them. Comet's photographs are larger and wait for a sign that it is wanted.
+  useEffect(() => {
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    let on = true;
+    const id = window.setTimeout(async () => {
+      for (const t of THEMES) if (on && t.id !== "space") await warmTheme(t.id);
+    }, 250);
+    return () => { on = false; window.clearTimeout(id); };
+  }, []);
+  const warm = (id: ThemeDef["id"]) => ({ onPointerEnter: () => warmTheme(id), onPointerDown: () => warmTheme(id), onFocus: () => warmTheme(id) });
   if (compact) {
     return (
       <div className="grid grid-cols-6 gap-2">
@@ -62,6 +46,7 @@ export function ThemeSwatches({ onPick, compact }: { onPick?: () => void; compac
           <button
             key={t.id}
             type="button"
+            {...warm(t.id)}
             onClick={(e) => { applyTheme(t.id, e); onPick?.(); }}
             aria-pressed={current === t.id}
             title={t.name}
@@ -84,6 +69,7 @@ export function ThemeSwatches({ onPick, compact }: { onPick?: () => void; compac
           <button
             key={t.id}
             type="button"
+            {...warm(t.id)}
             onClick={(e: MouseEvent) => { applyTheme(t.id, e); onPick?.(); }}
             aria-pressed={on}
             className="group text-left outline-none"
