@@ -74,7 +74,8 @@ export class KjvProvider implements ScriptureProvider {
     if (!q) return { translation: KJV_INFO, total: 0, hits: [] };
     // Phrase in quotes → exact phrase; otherwise every word must appear (word-boundary match).
     const phrase = /^".*"$/.test(q) ? q.slice(1, -1) : null;
-    const words = phrase ? [] : q.split(" ").filter(Boolean);
+    const words = phrase ? [] : q.split(" ").map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean);
+    if (!phrase && !words.length) return { translation: KJV_INFO, total: 0, hits: [] };
     const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regs = phrase ? [new RegExp(`\\b${esc(phrase)}\\b`, "i")] : words.map((w) => new RegExp(`\\b${esc(w)}`, "i"));
     const hits: SearchHit[] = [];
