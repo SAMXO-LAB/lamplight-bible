@@ -21,6 +21,8 @@ export default async function VerseCardPage({ searchParams }: { searchParams: Pr
       <p className="mt-4 max-w-2xl font-serif text-lg text-muted">Design an image of {passage?.reference ?? "a verse"} for your story, feed or a friend. Everything is drawn on your device.</p>
       {passage ? (
         <VerseCardStudio
+          key={ref}
+          refId={ref}
           text={passage.text}
           reference={passage.reference}
           abbreviation={passage.translation.abbreviation}
