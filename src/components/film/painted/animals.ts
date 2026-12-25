@@ -1,11 +1,11 @@
-import type { PropName } from "@/components/story/cartoon/vocab";
+import type { AnyProp, PropName } from "@/components/story/cartoon/vocab";
 import { TAU, across, alpha, at, blend, box, glow, line, oval, poly, shape, vertical, type Ctx, type P } from "./brush";
 import { tones, type Light } from "./light";
 
 /** Animals, facing right with their feet at (0, 0). `moving` ones walk. */
 const COAT: Partial<Record<PropName, string>> = { cow: "#a86a44", ox: "#7a4a34", calf: "#c08a5a", donkey: "#8a7468", horse: "#8a4e30", camel: "#c08e58", lion: "#cf9440", bear: "#5a3c2c", goat: "#a08468", pig: "#d8a090", sheep: "#efe4d6", lamb: "#fbf4ea", ram: "#e0d0b8" };
 
-function leg(x: Ctx, hx: number, hy: number, phase: number, on: boolean, c: string, w: number) {
+export function leg(x: Ctx, hx: number, hy: number, phase: number, on: boolean, c: string, w: number) {
   const a = phase, sw = on ? Math.sin(a) * 0.32 : 0, lift = on ? Math.max(0, Math.cos(a)) * 0.6 : 0, u = -hy * 0.47, v = -hy * 0.53;
   const kx = hx + Math.sin(sw + lift * 0.5) * u, ky = hy + Math.cos(sw + lift * 0.5) * u, fx = kx + Math.sin(sw - lift) * v, fy = ky + Math.cos(sw - lift) * v;
   x.fillStyle = c; x.beginPath(); x.moveTo(hx - w, hy - w); x.quadraticCurveTo(hx - w * 0.7, hy + u * 0.5, kx - w * 0.45, ky); x.lineTo(fx - w * 0.36, fy); x.lineTo(fx + w * 0.36, fy); x.lineTo(kx + w * 0.45, ky); x.quadraticCurveTo(hx + w * 0.8, hy + u * 0.5, hx + w, hy - w); x.fill();
@@ -105,7 +105,7 @@ function snake(x: Ctx, t: number, l: Light) {
 }
 
 /** Paint an animal by name. False when it is not one. */
-export function animal(x: Ctx, name: PropName, t: number, l: Light, moving: boolean, coat?: string): boolean {
+export function animal(x: Ctx, name: AnyProp, t: number, l: Light, moving: boolean, coat?: string): boolean {
   switch (name) {
     case "sheep": case "lamb": case "ram": case "goat": sheep(x, name, t, l, moving, coat); return true;
     case "cow": case "ox": case "horse": case "donkey": beast(x, name, t, l, moving, coat); return true;

@@ -1,7 +1,7 @@
-import { FX, PLACES, POSES, PROPS, ROLES, TIMES, type Fx, type Place, type Pose, type PropName, type Role, type Time } from "./vocab";
+import { FILM_PROPS, FX, PLACES, POSES, PROPS, ROLES, TIMES, type AnyProp, type Fx, type Place, type Pose, type Role, type Time } from "./vocab";
 
 export interface CastItem { kind: "cast"; role: Role; pose: Pose; face?: "l" | "r"; x?: number; n: number }
-export interface PropItem { kind: "prop"; name: PropName; x?: number; n: number; face?: "l" | "r" }
+export interface PropItem { kind: "prop"; name: AnyProp; x?: number; n: number; face?: "l" | "r" }
 export interface ParsedScene {
   place: Place;
   time: Time;
@@ -15,7 +15,7 @@ const placeSet = new Set<string>(PLACES);
 const timeSet = new Set<string>(TIMES);
 const roleSet = new Set<string>(ROLES);
 const poseSet = new Set<string>(POSES);
-const propSet = new Set<string>(PROPS);
+const propSet = new Set<string>([...PROPS, ...FILM_PROPS]);
 const fxSet = new Set<string>(FX);
 
 const TOKEN = /^([a-z-]+)(?::([a-z]+))?((?:[<>]|@\d{1,3}|\*\d{1,2})*)$/;
@@ -40,7 +40,7 @@ export function parseScene(src: string, fallbackTime: Time = "day"): ParsedScene
       out.cast.push({ kind: "cast", role: name as Role, pose: (pose && poseSet.has(pose) ? pose : "stand") as Pose, face, x, n });
       continue;
     }
-    if (propSet.has(name)) { out.props.push({ kind: "prop", name: name as PropName, x, n, face }); continue; }
+    if (propSet.has(name)) { out.props.push({ kind: "prop", name: name as AnyProp, x, n, face }); continue; }
     if (fxSet.has(name)) { out.fx.push(name as Fx); continue; }
     out.unknown.push(tok);
   }

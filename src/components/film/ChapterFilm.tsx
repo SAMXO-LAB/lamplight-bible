@@ -192,7 +192,9 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
       if (playingRef.current) narrate(b);
     }
     const local = (now - b.start) / b.dur;
-    film.current?.frame(b, now, reduce ? 4 : life.current, !!reduce);
+    const spoken = speech.current.beat === b.i && !speech.current.done && speech.current.char >= 0 ? speech.current.char / Math.max(1, b.text?.length ?? 1) : undefined;
+    film.current?.frame(b, now, reduce ? 4 : life.current, !!reduce, spoken);
+    if (playingRef.current) film.current?.ahead(b, now, READY);
     const nextAt = sectionStarts[b.sec + 1];
     if (nextAt !== undefined && nextAt - now < READY) film.current?.prepare(b.sec + 1);
 
@@ -222,10 +224,10 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
 
   // direct the film again when its language, and so its timing, changes
   useEffect(() => {
-    film.current?.setTimeline(beats, english ? undefined : hints);
+    film.current?.setTimeline(beats, english ? undefined : hints, bookId);
     film.current?.resize({ ...size.current, dpr: window.devicePixelRatio || 1 });
     apply();
-  }, [started, sections, beats, english, hints, apply]);
+  }, [started, sections, beats, english, hints, bookId, apply]);
 
   // the picture is painted at the size it is shown
   useEffect(() => {

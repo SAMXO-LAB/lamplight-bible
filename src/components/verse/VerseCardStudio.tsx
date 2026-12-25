@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Share2 } from "lucide-react";
+import { Download, Languages, Share2 } from "lucide-react";
 import { SceneArt } from "@/components/art/SceneArt";
 import type { SceneSpec } from "@/content/chapters";
 import { useToast } from "@/components/ui/Toast";
+import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter } from "@/components/film/languages";
+import { formatRef, parseRef } from "@/lib/bible/refs";
+import { useLibrary } from "@/lib/library/store";
 
 const RATIOS = [
   { id: "square", label: "Post 1:1", w: 1080, h: 1080, hint: "Instagram feed" },
@@ -47,7 +50,22 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
   return lines;
 }
 
-export function VerseCardStudio({ text, reference, abbreviation, scene, seed, altSeeds }: { text: string; reference: string; abbreviation: string; scene: SceneSpec; seed: number; altSeeds: number[] }) {
+interface Words { text: string; reference: string; abbreviation: string }
+
+/** The passage in one of the Indian languages, or null when that text does not have it. */
+async function passageIn(code: string, refId: string): Promise<Words | null> {
+  const r = parseRef(refId);
+  if (!r) return null;
+  const verses = await loadChapter(code, r.book.id, r.chapter);
+  // A verse this translation joins to the one before it is found there.
+  const before = verses.filter((v) => v.n <= r.from).at(-1);
+  const from = before && before.n < r.from ? before.n : r.from;
+  const text = verses.filter((v) => v.n >= from && v.n <= r.to).map((v) => v.text).join(" ").trim();
+  // The card adds its own quotation marks.
+  return text ? { text: text.replace(/^[“”"]+|[“”"]+$/g, "").trim(), reference: formatRef({ ...r, from }), abbreviation: "IRV" } : null;
+}
+
+export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Words & { refId: string; scene: SceneSpec; seed: number; altSeeds: number[] }) {
   const toast = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -57,6 +75,24 @@ export function VerseCardStudio({ text, reference, abbreviation, scene, seed, al
   const [bg, setBg] = useState<Bg>("scene");
   const [align, setAlign] = useState<"center" | "left">("center");
   const [ready, setReady] = useState(false);
+
+  // The language chosen here, or else the one the Bible is being read in.
+  const readerLang = useLibrary((st) => st.reader.language);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const lang = languageOf(chosen ?? readerLang ?? "en");
+  const [local, setLocal] = useState<{ key: string; words: Words | null } | null>(null);
+  const key = lang.code === "en" ? null : `${lang.code}/${refId}`;
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    passageIn(lang.code, refId).catch(() => null).then((words) => { if (live) setLocal({ key, words }); });
+    return () => { live = false; };
+  }, [key, lang.code, refId]);
+  const loading = key !== null && local?.key !== key;
+  const words = key !== null && local?.key === key ? local.words : null;
+  const failed = key !== null && !loading && !words;
+  const { text, reference, abbreviation } = words ?? english;
+  const indian = words !== null;
 
   const scenes: { spec: SceneSpec; seed: number }[] = [
     { spec: scene, seed },
@@ -116,14 +152,17 @@ export function VerseCardStudio({ text, reference, abbreviation, scene, seed, al
     const maxW = w - pad * 2;
     const maxH = h * (ratio.id === "wide" ? 0.56 : 0.6);
     const quoted = `“${text}”`;
+    // Indian letters come from the device's own fonts, upright and with more room between the lines
+    const face = (px: number) => `${font.italic && !indian ? "italic " : ""}${font.weight} ${px}px ${font.family}, serif`;
+    const leading = indian ? 1.55 : 1.32;
     let size = Math.min(w, h) * 0.085;
     let lines: string[] = [];
     for (; size > 18; size -= 2) {
-      ctx.font = `${font.italic ? "italic " : ""}${font.weight} ${size}px ${font.family}`;
+      ctx.font = face(size);
       lines = wrap(ctx, quoted, maxW);
-      if (lines.length * size * 1.32 <= maxH) break;
+      if (lines.length * size * leading <= maxH) break;
     }
-    const lh = size * 1.32;
+    const lh = size * leading;
     const block = lines.length * lh;
     const top = (h - block) / 2 - size * 0.2;
     ctx.fillStyle = ink;
@@ -151,15 +190,20 @@ export function VerseCardStudio({ text, reference, abbreviation, scene, seed, al
     ctx.fillStyle = onArt ? "rgba(251,243,226,0.6)" : palette.ink + "88";
     ctx.textAlign = "center";
     ctx.fillText("BIBLE COMET", w / 2, h - pad * 0.6);
+    if (indian) {
+      // the licence of the Indian texts asks for this wherever they are shared
+      ctx.font = `400 ${Math.max(13, refSize * 0.45)}px "Instrument Sans Variable"`;
+      ctx.fillText(IRV_CREDIT, w / 2, h - pad * 0.6 + refSize * 0.95);
+    }
     setReady(true);
-  }, [ratio, font, palette, bg, align, text, reference, abbreviation]);
+  }, [ratio, font, palette, bg, align, text, reference, abbreviation, indian]);
 
   useEffect(() => {
     draw();
   }, [draw]);
 
   const blob = () => new Promise<Blob | null>((res) => canvasRef.current?.toBlob(res, "image/png"));
-  const filename = `${reference.replace(/[^\w]+/g, "-").toLowerCase()}-${ratio.id}.png`;
+  const filename = `${reference.replace(/[^\w]+/g, "-").toLowerCase()}-${indian ? `${lang.code}-` : ""}${ratio.id}.png`;
 
   const download = async () => {
     const b = await blob();
@@ -191,9 +235,22 @@ export function VerseCardStudio({ text, reference, abbreviation, scene, seed, al
   return (
     <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_380px]">
       <div className="flex items-start justify-center rounded-3xl bg-ink/[0.04] p-4 md:p-10">
-        <canvas ref={canvasRef} className={`h-auto max-h-[78vh] w-auto max-w-full rounded-xl shadow-2xl transition-opacity ${ready ? "opacity-100" : "opacity-0"}`} aria-label={`Preview of verse card for ${reference}`} />
+        <canvas ref={canvasRef} className={`h-auto max-h-[78vh] w-auto max-w-full rounded-xl shadow-2xl transition-opacity ${!ready ? "opacity-0" : loading ? "opacity-50" : "opacity-100"}`} role="img" aria-label={`Preview of verse card for ${reference}${indian ? ` in ${lang.english}` : ""}`} />
       </div>
       <div className="space-y-8">
+        <div>
+          <label htmlFor="card-language" className="eyebrow mb-3 block">Language</label>
+          <div className="relative">
+            <Languages className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" strokeWidth={1.6} aria-hidden />
+            <select id="card-language" value={lang.code} onChange={(e) => setChosen(e.target.value)}
+              className="w-full cursor-pointer rounded-full border border-line bg-raised py-3 pl-11 pr-4 text-base text-ink focus:border-ink/40 focus:outline-none">
+              {FILM_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.code === "en" ? "English" : `${l.name} · ${l.english}`}</option>)}
+            </select>
+          </div>
+          <p className="mt-2 text-xs text-muted" role="status">
+            {loading ? `Getting the ${lang.english} text…` : failed ? `${lang.english} could not be loaded for this verse, so the card is in English.` : indian ? `Text: ${IRV_CREDIT}` : "Choose the language for your card."}
+          </p>
+        </div>
         <fieldset>
           <legend className="eyebrow mb-3">Format</legend>
           <div className="flex flex-wrap gap-2">{RATIOS.map((r) => <button key={r.id} type="button" title={r.hint} className={chip(ratio.id === r.id)} onClick={() => setRatio(r)}>{r.label}</button>)}</div>
@@ -230,12 +287,12 @@ export function VerseCardStudio({ text, reference, abbreviation, scene, seed, al
         </fieldset>
         <fieldset>
           <legend className="eyebrow mb-3">Typography</legend>
-          <div className="flex flex-wrap gap-2">{FONTS.map((f) => <button key={f.id} type="button" className={chip(font.id === f.id)} style={{ fontFamily: f.family, fontStyle: f.italic ? "italic" : "normal" }} onClick={() => setFont(f)}>{f.label}</button>)}</div>
-          <div className="mt-3 flex gap-2">{(["center", "left"] as const).map((a) => <button key={a} type="button" className={chip(align === a)} onClick={() => setAlign(a)}>{a === "center" ? "Centred" : "Left aligned"}</button>)}</div>
+          {!indian && <div className="mb-3 flex flex-wrap gap-2">{FONTS.map((f) => <button key={f.id} type="button" className={chip(font.id === f.id)} style={{ fontFamily: f.family, fontStyle: f.italic ? "italic" : "normal" }} onClick={() => setFont(f)}>{f.label}</button>)}</div>}
+          <div className="flex gap-2">{(["center", "left"] as const).map((a) => <button key={a} type="button" className={chip(align === a)} onClick={() => setAlign(a)}>{a === "center" ? "Centred" : "Left aligned"}</button>)}</div>
         </fieldset>
         <div className="flex flex-wrap gap-3 border-t border-line pt-6">
-          <button type="button" onClick={download} className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm text-bg"><Download className="h-4 w-4" /> Download PNG</button>
-          <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm text-ink hover:bg-ink/5"><Share2 className="h-4 w-4" /> Share</button>
+          <button type="button" onClick={download} disabled={loading} className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm text-bg disabled:opacity-50"><Download className="h-4 w-4" /> Download PNG</button>
+          <button type="button" onClick={share} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm text-ink hover:bg-ink/5 disabled:opacity-50"><Share2 className="h-4 w-4" /> Share</button>
         </div>
       </div>
     </div>

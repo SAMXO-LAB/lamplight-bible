@@ -1,9 +1,10 @@
-import type { PropName } from "@/components/story/cartoon/vocab";
+import type { AnyProp } from "@/components/story/cartoon/vocab";
 import { TAU, across, alpha, arch, at, beam, blend, box, glow, line, oval, poly, random, shape, vertical, type Ctx, type P, type Sprites } from "./brush";
 import { flame, greatStar, moon, sun } from "./setting";
 import { tones, type Light } from "./light";
 import { animal } from "./animals";
 import { baby } from "./people";
+import { thing } from "./things";
 
 /** Things of the Bible, standing on (0, 0). `t` moves flames, leaves, cloth and water. */
 export interface PropArgs { x: Ctx; t: number; l: Light; seed: number; sprites: Sprites }
@@ -148,8 +149,8 @@ function wheel(x: Ctx, a: number, b: number, r: number, rot: number, l: Light) {
 function menorah(x: Ctx, l: Light, t: number) { const g = tones(GOLD, l); line(x, [[0, 0], [0, -140]], g[1], 8); box(x, -30, -8, 60, 10, g[0], 3); x.strokeStyle = g[0]; x.lineWidth = 6; for (const r of [24, 46, 68]) { x.beginPath(); x.arc(0, -140, r, 0, Math.PI); x.stroke(); } for (let i = -3; i <= 3; i++) { const a = i * 23; box(x, a - 7, -146, 14, 8, g[0], 2); flame(x, a, -146, 0.62, t + i, 0.55); } }
 function idol(x: Ctx, l: Light, seed: number) { const c = tones(seed % 2 ? GOLD : "#b89a70", l), g = across(x, -44, 44, c[2], c[1], c[0]); box(x, -58, -34, 116, 36, tones(STONE, l)[1], 3); shape(x, [[-40, -34], [-44, -90], [-32, -150], [-18, -180], [18, -180], [32, -150], [44, -90], [40, -34]], g); oval(x, 0, -204, 23, 27, g); poly(x, [[-25, -214], [-34, -262], [-9, -232], [0, -254], [9, -232], [34, -262], [25, -214]], c[0]); for (const q of [-9, 9]) oval(x, q, -206, 4, 2.6, "#2a0c10"); line(x, [[-10, -192], [0, -190], [10, -192]], "#2a0c10", 2.4); line(x, [[-34, -140], [-8, -112], [10, -124]], c[2], 9); line(x, [[34, -140], [8, -106], [-10, -118]], c[2], 9); line(x, [[19, -178], [33, -150], [44, -90], [40, -36]], rimOf(l), 3); }
 
-/** Paint a thing by name. */
-export function prop(p: PropArgs, name: PropName): void {
+/** Paint a thing by name. `into` is how long it has been in view, for things that open, pour or grow. */
+export function prop(p: PropArgs, name: AnyProp, into = 9): void {
   const { x, t, l, seed, sprites } = p, r = random(seed), g = tones(GOLD, l), wood = tones(WOOD, l), stone = tones(STONE, l);
   if (animal(x, name, t, l, false, name === "calf" ? GOLD : undefined)) return;
   switch (name) {
@@ -222,6 +223,7 @@ export function prop(p: PropArgs, name: PropName): void {
     case "cloud": for (let i = 0; i < 13; i++) glow(x, (i - 6) * 26 + Math.sin(t * 0.2 + i) * 6, Math.sin(i * 2.1) * 20, 86, 0.42, l.time === "night" ? "#8a94d0" : "#fff4e4", 0.8, false); glow(x, 0, 0, 220, 0.3); return;
     case "cloudpillar": case "firepillar": { const f = name === "firepillar"; for (let i = 0; i < 26; i++) { const k = i / 26, q = Math.sin(t * (f ? 2.4 : 0.8) + i * 0.9) * (16 + 20 * k); glow(x, q, -k * 860, 86 + 58 * k, f ? 0.4 : 0.4, f ? ["#ff7a30", "#ffb040", "#ffe08a"][i % 3] : "#fff6e6", 0.8, f); } glow(x, 0, -260, 420, f ? 0.6 : 0.12, f ? "#ff9c4a" : "#ffe6b0"); return; }
     case "seawall": return seawall(p);
+    default: return thing(p, name, into);
   }
 }
 const held = (x: Ctx, a: number, b: number, l: Light) => { const c = tones("#b8925c", l); shape(x, [[a - 25, b], [a - 29, b - 30], [a - 9, b - 55], [a + 9, b - 55], [a + 29, b - 30], [a + 25, b]], across(x, a - 29, a + 29, c[2], c[1], c[0])); line(x, [[a - 11, b - 48], [a, b - 45], [a + 11, b - 48]], tones("#6a4a30", l)[1], 4); shape(x, [[a - 9, b - 50], [a - 13, b - 64], [a, b - 60], [a + 13, b - 64], [a + 9, b - 50]], c[0]); };

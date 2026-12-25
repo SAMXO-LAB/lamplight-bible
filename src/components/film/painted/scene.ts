@@ -1,7 +1,7 @@
 import { parseScene, type CastItem, type PropItem } from "@/components/story/cartoon/parse";
 import { ANIMALS, BACK_PROPS, SKY_PROPS } from "@/components/story/cartoon/Props";
-import type { Fx, Place, PropName, Role } from "@/components/story/cartoon/vocab";
-import { TAU, Sprites, alpha, at, beam, clamp, easeOut, glow, line, oval, poly, random, smooth, star, vertical, type Ctx } from "./brush";
+import type { AnyProp, Fx, Place, PropName, Role } from "@/components/story/cartoon/vocab";
+import { TAU, Sprites, alpha, at, beam, clamp, easeInOut, easeOut, glow, line, oval, poly, random, smooth, star, vertical, type Ctx } from "./brush";
 import { animal, camel, donkey } from "./animals";
 import { inside, lightOf, tones, watery, type Light } from "./light";
 import { baby, group, headHeight, person, type Person } from "./people";
@@ -25,8 +25,34 @@ const CHILDREN = new Set<Role>(["boy", "girl", "child"]);
 const WALKS = new Set(["walk", "run", "lead"]);
 const LYING = new Set(["lie", "sleep", "dead"]);
 /** Small precious things stand on a stone so they are seen. */
-const PLINTH = new Set<PropName>(["crown", "cup", "book", "scroll", "seal", "bowl", "bread", "lamp"]);
+const PLINTH = new Set<AnyProp>(["key", "ring", "jewels", "honey", "crown", "cup", "book", "scroll", "seal", "bowl", "bread", "lamp"]);
 const ARRIVE = 13;
+/** How high things stand, so the camera can frame them. */
+const HEIGHT: Partial<Record<AnyProp, number>> = {
+  tree: 348, palm: 363, olive: 299, "tree-fruit": 348, vine: 115, burningbush: 137, reeds: 144, flowers: 50, rock: 86, stone: 46,
+  rocks: 64, sheaves: 115, grain: 115, thorns: 83, fig: 348, sheep: 76, goat: 85, ram: 76, lamb: 52, cow: 171, ox: 171,
+  donkey: 205, camel: 308, horse: 214, lion: 158, bear: 137, snake: 58, fish: 23, bigfish: 147, frogs: 30, pig: 55, tent: 216,
+  altar: 177, well: 162, ark: 373, boat: 274, ship: 394, tower: 380, city: 350, walls: 268, gate: 268, throne: 268, temple: 376,
+  house: 215, palace: 372, pillar: 334, tomb: 284, cross: 330, crosses: 346, manger: 84, stable: 503, table: 110, wagon: 156,
+  chariot: 113, pit: 34, furnace: 330, idol: 259, tabernacle: 193, "ark-covenant": 161, lampstand: 163, bed: 70, window: 300,
+  prisonbars: 330, pyramid: 299, ruins: 244, fortress: 268, market: 176, synagogue: 283, statue: 390, scroll: 73, sword: 37,
+  spear: 40, sling: 17, trumpet: 68, cup: 68, bread: 30, jar: 76, jars: 82, sacks: 64, coat: 60, crown: 57, staff: 211, net: 50,
+  basket: 59, lamp: 44, gifts: 62, coins: 31, bowl: 39, chains: 25, money: 31, book: 59, seal: 73, anchor: 121, rope: 41,
+  heart: 290, globe: 302, honey: 123, milk: 110, oil: 124, seeds: 80, door: 236, wheel: 190, bow: 218, axe: 162, knife: 84,
+  footprints: 45, ring: 120, robe: 217, shoes: 37, bones: 54, yoke: 111, pot: 124, jewels: 55, veil: 270, armour: 269, scales: 204,
+  pen: 143, branch: 154, grapes: 160, fountain: 175, whirlwind: 376, nest: 196, deer: 234, wolf: 120, dog: 113, fox: 121,
+  leopard: 112, dragon: 296, bee: 212, ant: 64,
+};
+/** Seen high above the ground wherever they are, so the camera stays back. */
+const ALOFT = new Set<AnyProp>(["rainbow", "cloudpillar", "firepillar", "stairs", "dove", "raven", "eagle", "birds", "dovelight", "bigstar"]);
+
+/** What a picture for a few words of a verse takes over from the scene of its part. */
+export interface Insert {
+  /** The seeds of the people already met, so they keep their faces and clothes. */
+  looks: ReadonlyMap<Role, number>;
+}
+/** The great lights and the clouds, that an insert shows by themselves. */
+const LIGHTS = new Set<AnyProp>(["sun", "moon", "bigstar", "cloud"]);
 /** Travellers pass the same things again after this much road. */
 const LOOP = 1700;
 
@@ -38,7 +64,9 @@ function widthOf(c: CastItem) {
   if (["kneel", "pray", "sit", "eat", "play", "plant"].includes(c.pose)) return 152;
   return CHILDREN.has(c.role) ? 86 : ["reach", "point", "fight", "carry"].includes(c.pose) ? 138 : 122;
 }
-function roomFor(p: PropName) {
+function roomFor(p: AnyProp) {
+  if (["globe", "dragon", "veil", "fountain", "bones", "seeds", "plough", "yoke", "branch"].includes(p)) return 300;
+  if (["armour", "robe", "honey", "milk", "bricks", "scales", "whirlwind", "wheel", "ant", "bee", "deer", "wolf", "dog", "fox", "leopard", "footprints", "nest"].includes(p)) return 230;
   if (["tree", "olive", "tree-fruit", "fig", "palm", "bigfish"].includes(p)) return 250;
   if (["table", "bed", "wagon", "chariot", "ark-covenant", "pit", "vine", "grain", "sheaves", "throne", "jars"].includes(p)) return 230;
   if (["cow", "ox", "donkey", "horse", "camel", "lion", "bear"].includes(p)) return 225;
@@ -54,6 +82,14 @@ export class PaintedScene {
   readonly groups: { x: number; y: number }[] = [];
   /** Half the width that has to be in view. */
   readonly reach: number;
+  /** The ground covered by people and things, and the top of the highest. */
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  /** Something flies or stands high in this scene. */
+  readonly aloft: boolean;
+  /** The seed of the first person of every kind. */
+  readonly looks = new Map<Role, number>();
   /** The scene has something tall, so the camera stands further back. */
   readonly tall: boolean;
   readonly shaking: boolean;
@@ -65,6 +101,8 @@ export class PaintedScene {
   private readonly back: Placed[] = [];
   private readonly near: Placed[] = [];
   private readonly sprites: Sprites;
+  /** Scenes with the same kit are painted with the same sprites. */
+  readonly kit: string;
   private readonly seawall: boolean;
   private readonly afloat: "boat" | "ship" | null;
   private readonly starY: number;
@@ -75,9 +113,10 @@ export class PaintedScene {
   /** Direction of travel when the whole party is on the road, else 0. */
   private readonly road: number;
 
-  constructor(readonly source: string, readonly seed: number, density: number) {
+  constructor(readonly source: string, readonly seed: number, sprites: (kit: string) => Sprites, private readonly insert?: Insert) {
     const s = parseScene(source), r = random(seed);
-    this.sprites = new Sprites(density);
+    /** The things of an insert come up as they are named. */
+    const rise = (into: number, i: number) => (insert ? 0.72 + 0.28 * easeOut((into - 0.12 * i) / 0.9) : 1);
     this.fx = new Set(s.fx);
     this.shaking = this.fx.has("quake");
     this.dramatic = s.time === "storm" || ["lightning", "quake", "firerain", "hail", "darkness", "blood"].some((f) => this.fx.has(f as Fx));
@@ -97,6 +136,8 @@ export class PaintedScene {
     // a star over a house: the house is seen from outside, open and full of light
     const house = inside(s.place) && has("bigstar");
     if (house) { this.place = "city"; this.light = lightOf("city", s.time); }
+    this.kit = `${this.place} ${s.time} ${seed}`;
+    this.sprites = sprites(this.kit);
     const stable = (this.hearth = has("stable") || house), hold = new Map<CastItem, Person["hold"]>();
     this.tall = ["stable", "ark", "cross", "crosses", "temple", "tower", "city", "statue", "pyramid", "bigstar", "cloudpillar", "firepillar", "stairs", "dovelight", "palace", "seawall", "tabernacle"].some((n) => has(n as PropName)) || cast.some((c) => c.role === "giant");
     this.starY = this.tall ? -640 : -455;
@@ -136,12 +177,13 @@ export class PaintedScene {
     const walkers = cast.filter((c) => WALKS.has(c.pose)), dirOf = (c: CastItem) => (c.face === "l" ? -1 : 1);
     const structure = props.some((p) => BACK_PROPS.has(p.name) || p.name === "altar" || p.name === "well" || p.name === "pillar" || p.name === "throne");
     const together = walkers.length > 0 && cast.every((c) => WALKS.has(c.pose) || c.pose === "carry") && walkers.every((c) => dirOf(c) === dirOf(walkers[0]));
-    this.road = camels || led ? 1 : together && !structure && !inside(this.place) && !watery(this.place) && this.place !== "heaven" && this.place !== "city" ? dirOf(walkers[0]) : 0;
+    this.road = camels || led ? 1 : insert && s.props.length ? 0 : together && !structure && !inside(this.place) && !watery(this.place) && this.place !== "heaven" && this.place !== "city" ? dirOf(walkers[0]) : 0;
     const road = this.road;
-    const step = (into: number, dir: number) => (road ? 0 : -dir * 190 * (1 - smooth(into / ARRIVE)));
-    const onMove = (into: number) => !!road || into < ARRIVE - 1.6;
+    const step = (into: number, dir: number) => (road ? 0 : insert ? -dir * 110 * (1 - smooth(into / 4.5)) : -dir * 190 * (1 - smooth(into / ARRIVE)));
+    const onMove = (into: number) => !!road || into < (insert ? 3.9 : ARRIVE - 1.6);
 
     // ── places for the people ──
+    let high = 0;
     const units: { c: CastItem; w: number }[] = [];
     for (const c of cast) for (let k = 0; k < Math.min(c.n, GROUPS.has(c.role) ? 2 : 5); k++) units.push({ c, w: widthOf(c) });
     const total = units.reduce((a, u) => a + u.w, 0), room = this.afloat ? (this.afloat === "ship" ? 380 : 262) : 820, squeeze = Math.min(1, room / Math.max(1, total));
@@ -157,7 +199,9 @@ export class PaintedScene {
       if (crib && c.x === undefined) px += px <= 0 && !(units.length === 1) ? -crib / 2 : crib / 2;
       const isGroup = GROUPS.has(c.role), walk = WALKS.has(c.pose) || (c.pose === "carry" && !!road), dir = walk ? dirOf(c) : 1;
       const face = c.face ? (c.face === "l" ? -1 : 1) : walk ? 1 : units.length === 1 ? (px > 20 ? -1 : 1) : px > (crib ? -10 : 10) ? -1 : 1;
-      const y = this.afloat ? -20 + (i % 2) * 4 : isGroup ? -24 : (i % 2) * 7 - 2, size = this.afloat ? 0.8 : 1, id = seed + i * 31;
+      const y = this.afloat ? -20 + (i % 2) * 4 : isGroup ? -24 : (i % 2) * 7 - 2, size = this.afloat ? 0.8 : 1, id = this.looks.has(c.role) ? seed + i * 31 : insert?.looks.get(c.role) ?? seed + i * 31;
+      if (!this.looks.has(c.role)) this.looks.set(c.role, id);
+      high = Math.max(high, c.role === "army" ? 310 : isGroup ? 235 : headHeight(c.role, c.pose) * size + 32);
       const inBed = LYING.has(c.pose) && has("bed");
       if (inBed) { drop("bed"); this.near.push({ y: y - 1, draw: ({ x, t }, l) => at(x, px, y, 1.2, () => prop({ x, t, l, seed: id, sprites: this.sprites }, "bed")) }); }
       const seat = c.pose === "sit" && has("throne") && ["king", "queen", "pharaoh", "man", "elder"].includes(c.role);
@@ -192,8 +236,10 @@ export class PaintedScene {
     if (house) this.back.push({ y: -1, draw: ({ x, t }, l) => at(x, 0, -10, 1.12, () => openHouse({ x, t, l, seed, sprites: this.sprites })) });
     const spots = units.length || crib ? [170, -230, 520, -560, 0] : [0, 330, -330, 620, -620];
     const passing = (px: number, scroll: number) => (road ? ((((px - scroll + LOOP / 2) % LOOP) + LOOP) % LOOP) - LOOP / 2 : px);
+    let aloft = false;
     props.forEach((p, i) => {
-      const id = seed + 1000 + i * 17, n = Math.min(p.n, 6), fixed = p.x !== undefined ? (p.x - 50) * 8.2 : undefined, args = (m: Moment, l: Light) => ({ x: m.x, t: m.t, l, seed: id, sprites: this.sprites });
+      if (SKY_PROPS.has(p.name) || p.name === "seawall") { if (ALOFT.has(p.name)) aloft = true; } else high = Math.max(high, (HEIGHT[p.name] ?? 100) * (BACK_PROPS.has(p.name) ? 1.05 : PLINTH.has(p.name) ? 1.6 : 1.05));
+      const id = seed + 1000 + i * 17, n = Math.min(p.n, 7), fixed = p.x !== undefined ? (p.x - 50) * 8.2 : undefined, args = (m: Moment, l: Light) => ({ x: m.x, t: m.t, l, seed: id, sprites: this.sprites });
       if (p.name === "seawall") return;
       if ((p.name === "boat" || p.name === "ship") && watery(this.place)) {
         // at its mooring, or out on the water
@@ -205,7 +251,8 @@ export class PaintedScene {
       if (BACK_PROPS.has(p.name)) {
         const a = fixed ?? (["stable", "ark", "cross", "crosses", "city", "walls", "gate", "furnace"].includes(p.name) ? 0 : spots[behind++ % spots.length]);
         const size = p.name === "stable" || p.name === "cross" || p.name === "crosses" ? 1.12 : p.name === "ark" ? 1.2 : p.name === "furnace" ? 1.9 : p.name === "tent" ? 1.15 : 1.05;
-        for (let k = 0; k < n; k++) this.back.push({ y: p.name === "stable" ? 0 : -60 + k, draw: (m, l) => at(m.x, a + k * (k % 2 ? 1 : -1) * 260, p.name === "stable" || p.name === "tomb" || p.name === "furnace" ? -10 : -28, size, () => prop(args(m, l), p.name)) });
+        for (let k = 0; k < n; k++) this.back.push({ y: p.name === "stable" ? 0 : -60 + k, draw: (m, l) => at(m.x, a + k * (k % 2 ? 1 : -1) * 260, p.name === "stable" || p.name === "tomb" || p.name === "furnace" ? -10 : -28, size * rise(m.into, i), () => prop(args(m, l), p.name, insert ? m.into : undefined)) });
+        if (insert) grow(a, ["house", "tent", "tower", "tomb", "cross", "furnace", "statue"].includes(p.name) ? 330 : 560);
         if (p.name === "ark") grow(a, 940); else if (["city", "walls", "gate", "fortress"].includes(p.name)) grow(a, 560);
         return;
       }
@@ -216,7 +263,7 @@ export class PaintedScene {
         return;
       }
       if (["locusts", "frogs"].includes(p.name)) { this.near.push({ y: 40, draw: (m, l) => { animal(m.x, p.name, m.t, l, true); } }); return; }
-      const beast = ANIMALS.has(p.name) || p.name === "calf", w = roomFor(p.name), spread = w * (n > 1 ? 0.72 : 1);
+      const beast = ANIMALS.has(p.name) || p.name === "calf", w = roomFor(p.name), spread = w * (n > 1 ? 0.72 : insert && beast && w > 200 ? 1.2 : 1);
       const toRight = fixed !== undefined ? fixed > 0 : stable ? sides++ % 2 === 0 : right <= -left + (r() - 0.5) * 60;
       const centre = fixed ?? (stable ? (toRight ? Math.min(right, 170) + 60 : Math.max(left, -170) - 60) : toRight ? right + (spread * n) / 2 : left - (spread * n) / 2);
       const low = PLINTH.has(p.name), front = low || (!beast && w === 140 && !["altar", "well", "bush", "burningbush", "thorns", "reeds", "idol", "lampstand", "pillar", "window", "prisonbars", "rock", "rocks"].includes(p.name));
@@ -226,9 +273,9 @@ export class PaintedScene {
         this.near.push({
           y, draw: (m, l) => {
             const { x, t } = m, scroll = road * t * 58, px = road && !beast ? passing(a, scroll) : a;
-            at(x, px, y, beast ? 1 : front ? 1.12 : 1.05, () => {
+            at(x, px, y, (beast ? 1 : front ? 1.12 : 1.05) * rise(m.into, i + k), () => {
               if (low) { const c = tones("#8a7a70", l); poly(x, [[-46, 0], [-38, -52], [38, -52], [46, 0]], vertical(x, -52, 0, c[0], c[2])); oval(x, 0, -52, 42, 9, c[0]); x.translate(0, -52); }
-              if (beast) animal(x, p.name, t + k * 1.7, l, !!road, p.name === "calf" && golden ? "#f0b838" : undefined); else prop({ ...args(m, l), seed: id + k }, p.name);
+              if (beast) animal(x, p.name, t + k * 1.7, l, !!road, p.name === "calf" && golden ? "#f0b838" : undefined); else prop({ ...args(m, l), seed: id + k }, p.name, insert ? m.into : undefined);
             }, beast && faces < 0);
           },
         });
@@ -238,10 +285,8 @@ export class PaintedScene {
     this.near.sort((a, b) => a.y - b.y); this.back.sort((a, b) => a.y - b.y);
     if (this.afloat) grow(0, this.afloat === "ship" ? 620 : 480);
     this.reach = clamp(Math.max(-left, right) + 30, 320, 560);
+    this.left = left; this.right = right; this.top = high; this.aloft = aloft;
   }
-
-  /** Forget the painted sprites. */
-  free() { this.sprites.clear(); }
 
   paint(m: Moment) {
     const { x, t, layer } = m, l = this.light, scroll = this.road * t * 58;
@@ -277,8 +322,16 @@ export class PaintedScene {
     x.lineTo(1300, 760); x.fill();
   }
 
-  private skyThings({ x, t, layer }: Moment, l: Light) {
+  private skyThings({ x, t, into, layer }: Moment, l: Light) {
+    // in an insert the lights of the sky are the subject: they come up large, side by side
+    const lights = this.insert ? this.sky.filter((p) => LIGHTS.has(p.name)) : [], alone = this.right - this.left < 1;
     for (const p of this.sky) {
+      const k = lights.indexOf(p);
+      if (k >= 0) {
+        const a = (alone ? (k - (lights.length - 1) / 2) : k === 0 ? 0.8 : k === 1 ? -0.8 : 0) * 330, up = 1 - easeInOut(into / 2.6), s = alone ? 1.5 : 1.15;
+        layer(0.2, () => at(x, a, (p.name === "cloud" ? -300 : -345) + up * 130, s, () => prop({ x, t, l, seed: this.seed + 5, sprites: this.sprites }, p.name)));
+        continue;
+      }
       const fixed = p.x !== undefined ? (p.x - 50) * 8.2 : undefined, args = { x, t, l, seed: this.seed + 5, sprites: this.sprites };
       const [d, a, b]: [number, number, number] = p.name === "bigstar" ? [0.6, 0, this.starY] : p.name === "sun" ? [0.2, 190, -500] : p.name === "moon" ? [0.2, 180, -500] : p.name === "rainbow" ? [0.4, 0, -40] : p.name === "cloud" ? [0.4, -120, -470] : p.name === "cloudpillar" || p.name === "firepillar" ? [0.7, -250, -60] : p.name === "stairs" ? [0.9, 80, -20] : [0.8, p.name === "dovelight" ? 0 : 110, 0];
       layer(d, () => at(x, fixed ?? a, b, 1, () => prop(args, p.name)));

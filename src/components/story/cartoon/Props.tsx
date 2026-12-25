@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { PropName } from "./vocab";
+import type { AnyProp, PropName } from "./vocab";
 import { shade } from "./Figure";
 import { rng } from "./palette";
 
@@ -485,14 +485,15 @@ const DRAW: Record<PropName, (seed: number, face?: "l" | "r") => ReactNode> = {
 };
 
 /** Props drawn behind the cast, near the horizon. */
-export const BACK_PROPS = new Set<PropName>(["city", "walls", "gate", "fortress", "temple", "palace", "tower", "pyramid", "ruins", "house", "tent", "ark", "tabernacle", "synagogue", "market", "stable", "tomb", "furnace", "statue", "crosses", "cross"]);
+export const BACK_PROPS: ReadonlySet<AnyProp> = new Set<PropName>(["city", "walls", "gate", "fortress", "temple", "palace", "tower", "pyramid", "ruins", "house", "tent", "ark", "tabernacle", "synagogue", "market", "stable", "tomb", "furnace", "statue", "crosses", "cross"]);
 /** Props in the sky. */
-export const SKY_PROPS = new Set<PropName>(["rainbow", "bigstar", "moon", "sun", "cloud", "cloudpillar", "firepillar", "dovelight", "stairs", "dove", "raven", "eagle", "birds"]);
+export const SKY_PROPS: ReadonlySet<AnyProp> = new Set<PropName>(["rainbow", "bigstar", "moon", "sun", "cloud", "cloudpillar", "firepillar", "dovelight", "stairs", "dove", "raven", "eagle", "birds"]);
 /** Props a figure holds or that sit in front of everyone. */
-export const SMALL_PROPS = new Set<PropName>(["scroll", "book", "tablets", "sword", "spear", "shield", "sling", "harp", "trumpet", "cup", "bread", "basket", "jar", "jars", "bowl", "sacks", "coat", "crown", "staff", "lamp", "gifts", "coins", "money", "chains", "seal", "anchor", "rope", "flowers", "stone", "net"]);
+export const SMALL_PROPS: ReadonlySet<AnyProp> = new Set<PropName>(["scroll", "book", "tablets", "sword", "spear", "shield", "sling", "harp", "trumpet", "cup", "bread", "basket", "jar", "jars", "bowl", "sacks", "coat", "crown", "staff", "lamp", "gifts", "coins", "money", "chains", "seal", "anchor", "rope", "flowers", "stone", "net"]);
 /** Animals graze in a loose herd when repeated. */
-export const ANIMALS = new Set<PropName>(["sheep", "goat", "ram", "lamb", "cow", "ox", "donkey", "camel", "horse", "lion", "bear", "pig", "fish"]);
+export const ANIMALS: ReadonlySet<AnyProp> = new Set<PropName>(["sheep", "goat", "ram", "lamb", "cow", "ox", "donkey", "camel", "horse", "lion", "bear", "pig", "fish"]);
 
-export function Prop({ name, seed, face }: { name: PropName; seed: number; face?: "l" | "r" }) {
-  return <>{DRAW[name](seed, face)}</>;
+/** Things that only the films paint are left out of these still pictures. */
+export function Prop({ name, seed, face }: { name: AnyProp; seed: number; face?: "l" | "r" }) {
+  return name in DRAW ? <>{DRAW[name as PropName](seed, face)}</> : null;
 }
