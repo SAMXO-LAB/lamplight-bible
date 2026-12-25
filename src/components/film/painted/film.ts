@@ -1,10 +1,13 @@
 import type { Beat, FilmSection } from "../timing";
 import { Sprites, clamp, easeInOut, mix, random, type Ctx } from "./brush";
 import { PaintedScene, paintEnding, paintOpening, type Moment } from "./scene";
+import { Reader } from "./words";
 
 /**
  * The director of a painted film: which scene is up, where the camera is, and the frame itself.
  * The camera never jumps. It glides from one view to the next, as in the Christmas film.
+ * While a verse is spoken, the things it names come up in pictures of their own (see words.ts),
+ * and in between the film returns to the scene of its part.
  */
 
 /** A camera view: the point (x, y) sits `at` of the way down the frame, and z is the zoom. */
@@ -17,6 +20,14 @@ const DRAMA = /\b(fire|thunder|lightning|smote|slew|struck|destroy|destroyed|fel
 const GLIDE = 2.4;
 /** Seconds one scene takes to melt into the next. */
 const MELT = 0.9;
+/** The same for the pictures of single words, which change more often. */
+const QUICK_MELT = 0.65;
+/** A picture comes up this long before its word is spoken. */
+const LEAD = 0.35;
+/** Seconds the picture of a word is held at most, and what must be left of the verse to go back for. */
+const HOLD = 6.5, BACK = 2.2;
+/** The quiet at the end of a spoken verse (readSeconds in timing.ts). */
+const PAUSE = 0.9;
 /** Feet stand this far down the frame, above the subtitles. */
 const FEET = 0.7;
 
@@ -59,9 +70,37 @@ function direct(beats: Beat[], scenes: (k: number) => PaintedScene, sections: Fi
   });
 }
 
+/** What is up from `from` seconds into a beat: the picture of some words, or null for the scene of the part. */
+interface Take { from: number; scene: string | null }
+
+/** The pictures of every beat. */
+function takesOf(beats: Beat[], sections: FilmSection[], hints: Map<number, string> | undefined, book: string): Take[][] {
+  const readers = new Map<number, Reader>();
+  return beats.map((b) => {
+    const text = (b.n !== undefined ? hints?.get(b.n) : undefined) ?? b.text;
+    if (b.kind !== "verse" || !text) return [{ from: 0, scene: null }];
+    let reader = readers.get(b.sec);
+    if (!reader) readers.set(b.sec, (reader = new Reader(sections[b.sec].scene, book)));
+    const spoken = b.dur - PAUSE, takes: Take[] = [];
+    for (const c of reader.read(text, spoken)) {
+      const at = c.from * spoken - LEAD, last = takes[takes.length - 1];
+      if (last?.scene && at - last.from > HOLD + BACK) takes.push({ from: last.from + HOLD, scene: null });
+      if (!takes.length && at > 1.2) takes.push({ from: 0, scene: null });
+      takes.push({ from: takes.length ? at : 0, scene: c.scene });
+    }
+    const last = takes[takes.length - 1];
+    if (!last) return [{ from: 0, scene: null }];
+    if (last.scene && b.dur - last.from > HOLD + BACK) takes.push({ from: last.from + HOLD, scene: null });
+    return takes;
+  });
+}
+
 interface Cam { x: number; y: number; z: number }
 
 export interface FrameSize { w: number; h: number; dpr: number }
+
+/** For planning only: these scenes are never painted. */
+const unpainted = () => new Sprites(1);
 
 export class PaintedFilm {
   private readonly x: Ctx;
@@ -69,7 +108,14 @@ export class PaintedFilm {
   private readonly opening = new Sprites(1);
   private beats: Beat[] = [];
   private shots: Shot[][] = [];
-  private shown = NaN;
+  private takes: Take[][] = [];
+  /** The pictures of words, by part and scene, the oldest first. */
+  private readonly inserts = new Map<string, PaintedScene>();
+  private readonly kits = new Map<string, Sprites>();
+  private aside: Ctx | null = null;
+  private shown = "";
+  private shownAt = 0;
+  private melt = MELT;
   private before: HTMLCanvasElement | null = null;
   private meltFrom = -9;
   private size: FrameSize = { w: 0, h: 0, dpr: 1 };
@@ -82,11 +128,13 @@ export class PaintedFilm {
     this.x = canvas.getContext("2d", { alpha: false })!;
   }
 
-  setTimeline(beats: Beat[], hints?: Map<number, string>) {
+  /** `hints` is the English text of the verses when the film is in another language; `book` helps to read it. */
+  setTimeline(beats: Beat[], hints?: Map<number, string>, book = "") {
     this.beats = beats;
+    this.takes = takesOf(beats, this.sections, hints, book);
     // directing needs only where people stand; the scenes are thrown away again, unpainted
     const plans = new Map<number, PaintedScene>();
-    this.shots = direct(beats, (k) => { let s = plans.get(k); if (!s) plans.set(k, (s = new PaintedScene(this.sections[k].scene, this.sections[k].seed, 1))); return s; }, this.sections, hints);
+    this.shots = direct(beats, (k) => { let s = plans.get(k); if (!s) plans.set(k, (s = new PaintedScene(this.sections[k].scene, this.sections[k].seed, unpainted))); return s; }, this.sections, hints);
   }
 
   resize(size: FrameSize) {
@@ -98,20 +146,47 @@ export class PaintedFilm {
 
   /** Give everything back. */
   dispose() {
-    for (const s of this.made.values()) s.free();
-    this.made.clear(); this.opening.clear();
+    for (const s of this.kits.values()) s.clear();
+    this.kits.clear(); this.made.clear(); this.inserts.clear(); this.opening.clear();
     if (this.before) { this.before.width = 0; this.before = null; }
   }
 
   private scene(k: number) {
     let s = this.made.get(k);
     if (!s) {
-      s = new PaintedScene(this.sections[k].scene, this.sections[k].seed, clamp((this.canvas.height / 780) * 1.5, 0.8, 2));
+      s = new PaintedScene(this.sections[k].scene, this.sections[k].seed, this.sprites);
       this.made.set(k, s);
       // keep only the parts next to this one
-      for (const [i, old] of this.made) if (Math.abs(i - k) > 1) { old.free(); this.made.delete(i); }
+      for (const i of [...this.made.keys()]) if (Math.abs(i - k) > 1) this.made.delete(i);
+      this.tidy();
     }
     return s;
+  }
+
+  /** The picture of some words, with the light, the land and the people of its part. */
+  private insert(sec: number, source: string) {
+    const key = `${sec} ${source}`;
+    let s = this.inserts.get(key);
+    if (s) { this.inserts.delete(key); this.inserts.set(key, s); } // now the newest
+    else {
+      s = new PaintedScene(source, this.sections[sec].seed, this.sprites, { looks: this.scene(sec).looks });
+      this.inserts.set(key, s);
+      if (this.inserts.size > 3) this.inserts.delete(this.inserts.keys().next().value!);
+      this.tidy();
+    }
+    return s;
+  }
+
+  private readonly sprites = (kit: string) => {
+    let s = this.kits.get(kit);
+    if (!s) this.kits.set(kit, (s = new Sprites(clamp((this.canvas.height / 780) * 1.5, 0.8, 2))));
+    return s;
+  };
+
+  /** Phones have little memory: give back what no scene at hand is painted with. */
+  private tidy() {
+    const used = new Set([...this.made.values(), ...this.inserts.values()].map((s) => s.kit));
+    for (const [kit, s] of this.kits) if (!used.has(kit)) { s.clear(); this.kits.delete(kit); }
   }
 
   /** The camera's place for a view, in a frame of this shape. */
@@ -135,25 +210,40 @@ export class PaintedFilm {
     return { cam, home, s0 };
   }
 
+  /** The camera moves slowly in on what the words name, as large as the frame allows. */
+  private closeUp(s: PaintedScene, k: number): { cam: Cam; home: Cam; s0: number } {
+    const s0 = Math.min(this.canvas.width / 720, this.canvas.height / 780), vw = this.canvas.width / s0, vh = this.canvas.height / s0;
+    const alone = s.right - s.left < 1, fit = alone ? 1.02 : Math.min((0.74 * vw) / (s.right - s.left), (0.52 * vh) / Math.max(90, s.top), s.aloft ? 1.08 : 2.3);
+    const z = Math.max(0.8, fit), view = { x: (s.left + s.right) / 2, y: 0, at: alone ? 0.8 : FEET };
+    const a = this.resolve({ ...view, x: view.x - 10, z: z * 0.95 }, s0), b = this.resolve({ ...view, x: view.x + 10, z: z * 1.05 }, s0);
+    return { cam: { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), z: mix(a.z, b.z, k) }, home: this.resolve(wide(), s0), s0 };
+  }
+
   /**
    * Paint the film at `now`. `life` is a clock that also runs while the narrator finishes a line,
-   * so the picture stays alive then. `still` holds the camera and cuts between scenes, for people who ask for less motion.
+   * so the picture stays alive then. `said` is how much of the verse the narrator has spoken, 0 to 1, when that is known. `still` holds the camera and cuts between scenes, for people who ask for less motion.
    */
-  frame(beat: Beat, now: number, life: number, still = false) {
+  frame(beat: Beat, now: number, life: number, still = false, said?: number) {
     const { x, canvas } = this, W = canvas.width, H = canvas.height, since = now - beat.start;
     if (W < 2 || H < 2) return;
-    if (!Object.is(this.shown, beat.sec)) {
-      if (!Number.isNaN(this.shown) && !still) {
+    const takes = this.takes[beat.i] ?? [{ from: 0, scene: null }], clock = said === undefined ? since : said * (beat.dur - PAUSE);
+    let j = takes.length - 1;
+    while (j > 0 && takes[j].from > clock) j--;
+    const words = takes[j].scene, up = `${beat.sec} ${words ?? ""}`;
+    if (this.shown !== up) {
+      if (this.shown && !still) {
         // the new scene melts out of the last picture
         this.before ??= document.createElement("canvas");
         this.before.width = W; this.before.height = H; this.before.getContext("2d")!.drawImage(canvas, 0, 0);
         this.meltFrom = life;
+        this.melt = this.shown.startsWith(`${beat.sec} `) ? QUICK_MELT : MELT;
       }
-      this.shown = beat.sec;
+      this.shown = up; this.shownAt = life;
     }
-    const { cam, home, s0 } = this.camera(beat.i, clamp(since / beat.dur, 0, 0.9999), since, still);
-    const start = this.beats.findIndex((b) => b.sec === beat.sec), into = now - this.beats[start].start;
-    const shake = !still && this.made.get(beat.sec)?.shaking ? 5 : 0;
+    const close = words ? this.insert(beat.sec, words) : null, age = still ? 9 : life - this.shownAt;
+    const { cam, home, s0 } = close ? this.closeUp(close, still ? 0.5 : clamp(age / HOLD)) : this.camera(beat.i, clamp(since / beat.dur, 0, 0.9999), since, still);
+    const start = this.beats.findIndex((b) => b.sec === beat.sec), into = close ? age : now - this.beats[start].start;
+    const shake = !still && (close ?? this.made.get(beat.sec))?.shaking ? 5 : 0;
     const layer: Moment["layer"] = (d, draw) => {
       const s = s0 * (1 + (cam.z - 1) * mix(0.3, 1, d));
       x.setTransform(s, 0, 0, s, W / 2 - (home.x + (cam.x - home.x) * d) * s + Math.sin(life * 47) * shake * s * d, H / 2 - (home.y + (cam.y - home.y) * d) * s + Math.cos(life * 41) * shake * s * d);
@@ -163,10 +253,10 @@ export class PaintedFilm {
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; x.fillStyle = "#050a22"; x.fillRect(0, 0, W, H);
     if (beat.kind === "title") paintOpening(m, into, this.opening);
     else if (beat.kind === "end") paintEnding(m, this.snow, this.opening);
-    else this.scene(beat.sec).paint(m);
+    else (close ?? this.scene(beat.sec)).paint(m);
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
     this.vignette(W, H);
-    const melt = 1 - (life - this.meltFrom) / MELT;
+    const melt = 1 - (life - this.meltFrom) / this.melt;
     if (melt > 0 && melt <= 1 && this.before) { x.globalAlpha = melt; x.drawImage(this.before, 0, 0, W, H); x.globalAlpha = 1; }
   }
 
@@ -174,6 +264,16 @@ export class PaintedFilm {
     const { x } = this, g = x.createRadialGradient(W / 2, H * 0.44, Math.min(W, H) * 0.35, W / 2, H * 0.48, Math.hypot(W, H) * 0.6);
     g.addColorStop(0, "rgba(6,4,18,0)"); g.addColorStop(1, "rgba(6,4,18,.5)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
     const f = x.createLinearGradient(0, H * 0.72, 0, H); f.addColorStop(0, "rgba(6,4,18,0)"); f.addColorStop(1, "rgba(6,4,18,.6)"); x.fillStyle = f; x.fillRect(0, H * 0.72, W, H * 0.28);
+  }
+
+  /** Get the picture of the next words ready shortly before they are spoken. */
+  ahead(beat: Beat, now: number, seconds: number) {
+    const since = now - beat.start, later = this.takes[beat.i]?.find((q) => q.from > since), next = later ?? this.takes[beat.i + 1]?.[0];
+    if (!next?.scene || (later ? later.from : beat.dur) - since > seconds) return;
+    const sec = later ? beat.sec : this.beats[beat.i + 1].sec;
+    if (this.inserts.has(`${sec} ${next.scene}`)) return;
+    // painting it once, out of sight, makes its sprites
+    this.insert(sec, next.scene).paint({ x: (this.aside ??= document.createElement("canvas").getContext("2d")!), t: 0, into: 0, layer: (_, draw) => draw() });
   }
 
   /** The whole of the first part, held still. */

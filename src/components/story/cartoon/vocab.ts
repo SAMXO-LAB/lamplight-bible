@@ -53,6 +53,15 @@ export const PROPS = [
 ] as const;
 export type PropName = (typeof PROPS)[number];
 
+/** More things that only the chapter films paint, for the words of the verses (film/painted/things.ts). */
+export const FILM_PROPS = [
+  "heart", "globe", "honey", "milk", "oil", "seeds", "door", "key", "wheel", "bow", "axe", "knife", "footprints", "ring",
+  "robe", "shoes", "bones", "yoke", "plough", "pot", "bricks", "jewels", "veil", "armour", "scales", "pen", "branch",
+  "fruits", "grapes", "fountain", "whirlwind", "nest", "deer", "wolf", "dog", "fox", "leopard", "dragon", "bee", "ant",
+] as const;
+export type FilmProp = (typeof FILM_PROPS)[number];
+export type AnyProp = PropName | FilmProp;
+
 export const FX = [
   "rays", "glow", "rain", "lightning", "stars", "firerain", "smoke", "sparkles", "wind", "dust", "darkness",
   "waves", "spirit", "tongues", "hail", "quake", "blood", "snow", "mist", "light",
