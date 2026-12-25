@@ -1,12 +1,15 @@
 import { rng } from "@/components/story/cartoon/palette";
 import { SpaceWallpaper } from "./SpaceWallpaper";
+import { ThemeWallpaper } from "./ThemeWallpaper";
 import { H, Layer, Sparkle, W, n, type Align } from "./wallpaper-parts";
 
 /**
  * The homepage wallpaper: a quiet night over the hills of Bethlehem, drawn in code.
  * Layered hills fade into mist and a little town glows under one star, with open sky around it.
  * In the Christmas theme the hills are under snow, with fir trees strung with red and white
- * lights. The Comet theme swaps the whole picture for SpaceWallpaper.
+ * lights. The Comet theme swaps the whole picture for SpaceWallpaper. With `themed`, as on the
+ * homepage, every theme but Midnight and Comet shows its own picture (ThemeWallpaper); the
+ * sign-in panel keeps this one.
  *
  * Built for smoothness: the picture is split into stacked SVG layers that never change
  * inside. All motion moves or fades a whole layer (transform and opacity only), which the
@@ -85,7 +88,7 @@ function Fir({ x, y, h, lights, seed }: { x: number; y: number; h: number; light
   );
 }
 
-export function HeroWallpaper({ align = "xMidYMid" }: { align?: Align }) {
+export function HeroWallpaper({ align = "xMidYMid", themed = false }: { align?: Align; themed?: boolean }) {
   const r = rng(20261215);
   const stars = Array.from({ length: 110 }, () => {
     const y = Math.pow(r(), 1.35) * 560;
@@ -101,9 +104,9 @@ export function HeroWallpaper({ align = "xMidYMid" }: { align?: Align }) {
 
   const half = Math.ceil(stars.length / 2);
   return (
-    <div className="hero-wallpaper relative h-full w-full overflow-hidden bg-[#070c1c]" role="img" aria-label="A starry night sky">
+    <div className={`hero-wallpaper relative h-full w-full overflow-hidden ${themed ? "tw-themed" : "bg-[#070c1c]"}`} role="img" aria-label={themed ? "A quiet landscape in the colours of the theme" : "A starry night sky"}>
       {/* on phones the picture is drawn wide and pinned to its right side, where the star and planet are */}
-      <div className="space-hide absolute inset-y-0 right-0 w-full max-sm:w-[260%]">
+      <div className="tw-hide space-hide absolute inset-y-0 right-0 w-full max-sm:w-[260%]">
       {/* night sky and steady stars */}
       <Layer align={align} depth={3}>
         <defs>
@@ -240,6 +243,7 @@ export function HeroWallpaper({ align = "xMidYMid" }: { align?: Align }) {
       <div className="space-only absolute inset-0">
         <SpaceWallpaper align={align} />
       </div>
+      {themed && <div className="tw-only absolute inset-0"><ThemeWallpaper /></div>}
     </div>
   );
 }

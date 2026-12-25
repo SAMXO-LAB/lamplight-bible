@@ -25,7 +25,7 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
   const more = STORIES.filter((s) => s.category === story.category && s.slug !== story.slug).concat(STORIES.filter((s) => s.category !== story.category)).slice(0, 3);
   return (
     <article>
-      <header className="relative -mt-16 flex min-h-[78vh] items-end overflow-hidden md:-mt-[72px]">
+      <header className="relative isolate -mt-16 flex min-h-[78vh] items-end overflow-hidden md:-mt-[72px]">
         <SceneArt scene={story.scene} seed={story.seed} animated anchor="bottom" className="absolute inset-0 -z-10 h-full w-full" title={`Atmospheric scene for ${story.title}`} />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/20 to-black/10" />
         <div className="mx-auto w-full max-w-5xl px-5 pb-16 text-[#fbf3e2] md:px-8">
