@@ -12,6 +12,7 @@ import "@fontsource-variable/inter";
 import "@fontsource/caveat/500.css";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/AppProviders";
+import { SiteTour } from "@/components/tour/SiteTour";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AnimationGovernor />
           <Snowfall />
           <TranslationNotice />
+          <SiteTour />
           <SiteHeader />
           <main id="main">{children}</main>
           <SiteFooter copyright={scripture.copyright} />

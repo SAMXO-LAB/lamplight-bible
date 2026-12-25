@@ -851,6 +851,15 @@ body:has(.home-hero) .translation-notice { display: none; }
   color: var(--ink);
 }
 
+/* ── Guided tour (SiteTour.tsx): a light on one thing, the rest of the page dimmed ── */
+.tour-light {
+  position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 7px color-mix(in srgb, var(--accent) 28%, transparent), 0 0 0 200vmax rgba(6, 6, 12, 0.68);
+  transition: opacity 300ms ease;
+}
+.tour-light[data-on="false"] { box-shadow: 0 0 0 200vmax rgba(6, 6, 12, 0.68); }
+.tour-key:focus-visible { border-radius: 999px; }
+
 /* ── Theme switching (lib/theme-switch.ts) ──────────────────────────
    The new theme spreads out in a circle from where it was picked. Meanwhile the page holds still:
    colours change at once, so the circle never shows a half-changed page, and moving pictures

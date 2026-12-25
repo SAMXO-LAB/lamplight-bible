@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Share, SquarePlus, X } from "lucide-react";
 import { BrandMark } from "@/components/ui/Logo";
 import { Sheet } from "@/components/ui/Sheet";
+import { tourAnswered } from "@/components/tour/tour";
 import { promptInstall, startInstallWatch, useInstallMode, useIosHelp } from "./install";
 
 const DISMISSED = "bg:install-off";
@@ -33,7 +34,8 @@ export function PwaSupport() {
     try {
       if (localStorage.getItem(DISMISSED)) return;
     } catch {}
-    const t = setTimeout(() => setOffered(true), 6000);
+    // a first-time visitor is offered the tour first (SiteTour.tsx); one offer at a time
+    const t = setTimeout(() => { if (tourAnswered()) setOffered(true); }, 6000);
     return () => clearTimeout(t);
   }, [eligible, offered]);
 

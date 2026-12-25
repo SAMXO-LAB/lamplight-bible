@@ -260,25 +260,25 @@ export function ChapterReader(p: Props) {
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 -mx-5 mb-10 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-5 py-2.5 backdrop-blur-xl md:top-[calc(72px+env(safe-area-inset-top))] md:mx-0 md:rounded-full md:border md:px-3 [html[data-focus=true]_&]:top-[env(safe-area-inset-top)]" style={reader.customBg ? { background: `${reader.customBg}dd` } : undefined}>
         <p className="truncate pl-1 font-display text-lg text-ink">{p.chapterLabel}</p>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => { const added = actions.toggleBookmark(p.bookId, p.chapter, null); toast(added ? "Chapter bookmarked" : "Bookmark removed"); }}
+          <button type="button" data-tour="bookmark" onClick={() => { const added = actions.toggleBookmark(p.bookId, p.chapter, null); toast(added ? "Chapter bookmarked" : "Bookmark removed"); }}
             className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5" aria-label={chapterBookmark ? "Remove chapter bookmark" : "Bookmark this chapter"} aria-pressed={Boolean(chapterBookmark)}>
             {chapterBookmark ? <BookmarkCheck className="h-[18px] w-[18px] text-accent" strokeWidth={1.6} /> : <Bookmark className="h-[18px] w-[18px]" strokeWidth={1.6} />}
           </button>
-          <button type="button" onClick={() => { setSelected([]); setDrawing((d) => !d); }}
+          <button type="button" data-tour="draw" onClick={() => { setSelected([]); setDrawing((d) => !d); }}
             className={`grid h-9 w-9 place-items-center rounded-full hover:bg-ink/5 ${drawing ? "bg-accent text-accent-ink hover:bg-accent" : "text-ink/80"}`} aria-label={drawing ? "Stop drawing" : "Draw, paint and write on this chapter"} aria-pressed={drawing} title="Draw and paint">
             <Paintbrush className="h-[18px] w-[18px]" strokeWidth={1.6} />
           </button>
           <Popover label="Reading settings" trigger={() => <span className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5"><Type className="h-[18px] w-[18px]" strokeWidth={1.6} /></span>}>
             {() => <ReaderSettings />}
           </Popover>
-          <button type="button" onClick={() => setFocus((f) => !f)} className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5" aria-label={focus ? "Exit reading mode" : "Distraction-free reading mode"} aria-pressed={focus}>
+          <button type="button" data-tour="focus" onClick={() => setFocus((f) => !f)} className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5" aria-label={focus ? "Exit reading mode" : "Distraction-free reading mode"} aria-pressed={focus}>
             {focus ? <Minimize2 className="h-[18px] w-[18px]" strokeWidth={1.6} /> : <Maximize2 className="h-[18px] w-[18px]" strokeWidth={1.6} />}
           </button>
         </div>
       </div>
 
       {/* Translation */}
-      <div data-chrome className="mx-auto -mt-4 mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2" style={{ maxWidth: style.maxWidth }}>
+      <div data-chrome data-tour="language" className="mx-auto -mt-4 mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2" style={{ maxWidth: style.maxWidth }}>
         <div role="radiogroup" aria-label="Translation" className="inline-flex rounded-full border border-line p-0.5">
           {([{ id: "default", abbreviation: p.abbreviation || "KJV", name: "" }, ...ALT_TRANSLATIONS] as const).map((t) => {
             const on = choice === t.id;
@@ -396,6 +396,7 @@ export function ChapterReader(p: Props) {
       <div className="mx-auto mt-16 flex max-w-[62ch] flex-col items-center gap-3 text-center">
         <button
           type="button"
+          data-tour="done"
           onClick={() => {
             actions.setCompleted(p.bookId, p.chapter, !completedAt);
             if (!completedAt) toast("Chapter marked as read");

@@ -19,7 +19,7 @@ export function SiteFooter({ copyright }: { copyright: string }) {
         {[
           { h: "Read", l: [["/bible", "All 66 books"], ["/daily", "Daily reading"], ["/plans", "Reading plans"], ["/search", "Search"]] },
           { h: "Discover", l: [["/stories", "Bible stories"], ["/illustrations", "Chapter illustrations"], ["/explore/timeline", "Timeline"], ["/explore/characters", "Characters"], ["/explore/maps", "Maps"], ["/explore/dictionary", "Dictionary"]] },
-          { h: "Yours", l: [["/library", "Library"], ["/profile", "Reading history"], ["/verse-card", "Verse card studio"], ["/about", "About & licensing"]] },
+          { h: "Yours", l: [["/help", "How to use"], ["/library", "Library"], ["/profile", "Reading history"], ["/verse-card", "Verse card studio"], ["/about", "About & licensing"]] },
         ].map((col) => (
           <div key={col.h}>
             <p className="eyebrow mb-4">{col.h}</p>
