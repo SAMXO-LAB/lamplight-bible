@@ -4,7 +4,7 @@ export const metadata: Metadata = { title: "How to use" };
 
 const HOW: [string, string][] = [
   ["Read a chapter", "Open Bible, choose a book, then a chapter. Swipe left for the next chapter and right for the one before."],
-  ["Jump to another chapter", "Tap the chapter’s name at the top."],
+  ["Jump to another chapter", "Tap the chapter’s name at the bottom. Books are on the left, chapters on the right."],
   ["Watch the film", "Tap Watch under the chapter’s title. A storyteller reads it aloud. The language button in the film changes the words and the voice."],
   ["Change the Bible or language", "Tap the language button at the top of a chapter. There are about a thousand languages."],
   ["Highlight, note or share", "Tap a verse. Tap more verses to choose them together."],

@@ -63,7 +63,7 @@ export function ChapterScreen(x: Awaited<ReturnType<typeof loadChapter>>) {
             </div>
           </details>
         )}
-        <p className="pb-24 pt-6 text-center text-[0.75rem] leading-relaxed text-faint">{text?.translation.name} ({text?.translation.abbreviation}). {text?.translation.copyright}</p>
+        <p className="pb-6 pt-6 text-center text-[0.75rem] leading-relaxed text-faint">{text?.translation.name} ({text?.translation.abbreviation}). {text?.translation.copyright}</p>
         {text?.fumsToken && <Fums token={text.fumsToken} />}
       </div>
     </>

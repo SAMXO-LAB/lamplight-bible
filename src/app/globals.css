@@ -1266,15 +1266,16 @@ html[data-app] [class*="backdrop-blur"] { --tw-backdrop-blur: initial; }
 html[data-app] :is(a, button) { touch-action: manipulation; }
 
 .app-screen { min-height: 100dvh; padding: calc(var(--app-top) + 0.25rem) 0 calc(var(--app-bottom) + 1.75rem); }
-.app-screen-full { padding-bottom: env(safe-area-inset-bottom); }
+.app-screen-full { padding-bottom: var(--app-bottom); }
 /* words never run under the clock when the bar steps aside */
 .app-screen-full::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 30; height: env(safe-area-inset-top); background: var(--bg); }
 .app-page { max-width: 40rem; margin-inline: auto; padding-inline: 1rem; }
-.app-bar, .app-tabs { position: fixed; inset-inline: 0; z-index: 40; display: flex; background: var(--bg); transition: transform 0.22s ease-out; }
+.app-bar, .app-tabs, .app-turn { position: fixed; inset-inline: 0; z-index: 40; display: flex; background: var(--bg); transition: transform 0.22s ease-out; }
 .app-bar { top: 0; height: var(--app-top); align-items: center; padding: env(safe-area-inset-top) 0.5rem 0; }
-.app-tabs { bottom: 0; height: var(--app-bottom); padding: 0 0.25rem env(safe-area-inset-bottom); border-top: 1px solid var(--line); }
+.app-tabs, .app-turn { bottom: 0; height: var(--app-bottom); padding: 0 0.25rem env(safe-area-inset-bottom); border-top: 1px solid var(--line); }
+.app-turn { align-items: center; padding-inline: 0.5rem; }
 .app-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border-radius: 99px; color: var(--ink); }
-/* a chapter has five of them beside its name */
+/* a chapter has five of them in a row */
 .app-icons { display: flex; flex-shrink: 0; }
 .app-icons .app-icon { width: clamp(2.3rem, 10.6vw, 2.75rem); }
 .app-card { border-radius: 1rem; background: var(--raised); box-shadow: 0 0 0 1px color-mix(in oklab, var(--line) 65%, transparent); }
@@ -1285,10 +1286,8 @@ html[data-app] :is(a, button) { touch-action: manipulation; }
 :is(.app-icon, .app-row):active { background: color-mix(in oklab, var(--ink) 9%, transparent); }
 :is(.app-press, .app-main, .app-tabs a):active { opacity: 0.6; }
 
-/* reading: the bars step aside while scrolling down */
+/* reading: the bar on top steps aside while scrolling down */
 html[data-bars="off"] .app-bar { transform: translateY(-100%); }
-html[data-bars="off"] .app-turn { transform: translateY(150%); }
-.app-turn { transition: transform 0.22s ease-out; }
 html:is([data-choosing], [data-drawing]) .app-turn { display: none; }
 [data-reading] { touch-action: pan-y pinch-zoom; }
 html[data-app] :is(input, textarea):focus-visible { outline: none; }
