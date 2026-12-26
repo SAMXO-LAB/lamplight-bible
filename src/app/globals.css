@@ -631,6 +631,8 @@ html[data-focus="true"] [data-chrome] {
 }
 .hero-veil { background: linear-gradient(90deg, var(--hero-veil), transparent 60%); }
 .hero-cta { background-image: var(--hero-cta); color: var(--hero-cta-ink); }
+.hero-get { color: var(--hero-ink); border: 1.5px solid color-mix(in srgb, var(--hero-ink) 45%, transparent); background: color-mix(in srgb, var(--hero-bg) 40%, transparent); }
+.hero-get:hover { border-color: var(--hero-ink); }
 .home-hero .text-gold-shine { background-image: linear-gradient(100deg, var(--hero-shine)); }
 /* the header wears light type over dark pictures, and the theme's own ink over light ones */
 [data-over-art] { --ink: #fbf3e2; --muted: rgba(251, 243, 226, 0.78); --line: rgba(251, 243, 226, 0.25); }
