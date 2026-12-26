@@ -7,7 +7,9 @@ import type { SceneSpec } from "@/content/chapters";
 import { useToast } from "@/components/ui/Toast";
 import { LanguageButton } from "@/components/languages/LanguageButton";
 import { loadVerses, useLanguage, type ReadingLanguage } from "@/lib/languages";
+import { IN_APP } from "@/lib/app/env";
 import { formatRef, parseRef } from "@/lib/bible/refs";
+import { sharePicture } from "@/lib/share";
 import { useLibrary } from "@/lib/library/store";
 
 const RATIOS = [
@@ -254,23 +256,15 @@ export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Wo
   const share = async () => {
     const b = await blob();
     if (!b) return;
-    const file = new File([b], filename, { type: "image/png" });
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], text: `${reference} (${abbreviation})` });
-      } catch {
-        /* cancelled */
-      }
-    } else {
-      await download();
-      toast("Your device cannot share images directly, so the image was downloaded instead.");
-    }
+    if (await sharePicture(b, filename, `${reference} (${abbreviation})`)) return;
+    await download();
+    toast("Your device cannot share images directly, so the image was downloaded instead.");
   };
 
   const chip = (on: boolean) => `rounded-full border px-3.5 py-2 text-sm transition ${on ? "border-ink bg-ink text-bg" : "border-line text-ink hover:bg-ink/5"}`;
 
   return (
-    <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_380px]">
+    <div className="mt-12 app:mt-1 grid gap-10 lg:grid-cols-[1fr_380px]">
       <div className="flex items-start justify-center rounded-3xl bg-ink/[0.04] p-4 md:p-10">
         <canvas ref={canvasRef} lang={tag} className={`h-auto max-h-[78vh] w-auto max-w-full rounded-xl shadow-2xl transition-opacity ${!ready ? "opacity-0" : loading ? "opacity-50" : "opacity-100"}`} role="img" aria-label={`Preview of verse card for ${reference}${translated ? ` in ${lang?.english}` : ""}`} />
       </div>
@@ -322,8 +316,8 @@ export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Wo
           <div className="flex gap-2">{(["center", "left"] as const).map((a) => <button key={a} type="button" className={chip(align === a)} onClick={() => setAlign(a)}>{a === "center" ? "Centred" : "Left aligned"}</button>)}</div>
         </fieldset>
         <div className="flex flex-wrap gap-3 border-t border-line pt-6">
-          <button type="button" onClick={download} disabled={loading} className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm text-bg disabled:opacity-50"><Download className="h-4 w-4" /> Download PNG</button>
-          <button type="button" onClick={share} disabled={loading} className="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 text-sm text-ink hover:bg-ink/5 disabled:opacity-50"><Share2 className="h-4 w-4" /> Share</button>
+          {!IN_APP && <button type="button" onClick={download} disabled={loading} className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm text-bg disabled:opacity-50"><Download className="h-4 w-4" /> Download PNG</button>}
+          <button type="button" onClick={share} disabled={loading} className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm disabled:opacity-50 ${IN_APP ? "bg-ink text-bg" : "border border-line text-ink hover:bg-ink/5"}`}><Share2 className="h-4 w-4" /> {IN_APP ? "Save or share" : "Share"}</button>
         </div>
       </div>
     </div>

@@ -6,6 +6,8 @@ import { CURATED_COLLECTIONS, TOPICS } from "@/content/curated";
 import { PLANS } from "@/content/plans";
 import { SITE_URL } from "@/lib/site";
 
+export const dynamic = "force-static"; // The phone app's build has no server.
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const u = (path: string, priority = 0.5): MetadataRoute.Sitemap[number] => ({ url: `${SITE_URL}${path}`, priority });
   return [

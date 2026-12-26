@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* app:… classes work only in the phone app (see "The phone app" at the end). */
+@custom-variant app (html[data-app] &);
+
 /* ──────────────────────────────────────────────────────────────
    Design tokens. Every theme sets the same variables; components
    only ever reference tokens, so a theme switch restyles everything.
@@ -310,7 +313,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1242,3 +1244,58 @@ html[data-drawing] nav[aria-label="Mobile"] { display: none; }
 .legal-body li { position: relative; padding-left: 1.4rem; }
 .legal-body li::before { content: "✦"; position: absolute; left: 0; top: .1em; font-size: .7em; color: var(--accent); }
 .legal-body strong { color: var(--ink); font-weight: 600; }
+
+/* ───────────────────────── The phone app ─────────────────────────
+   The same pages as the website, with an app's manners: a bar on top, tabs below, flat colours
+   and quick changes. Everything here needs html[data-app], which only the app's build sets. */
+html[data-app] {
+  --app-top: calc(3.5rem + env(safe-area-inset-top));
+  --app-bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  scroll-behavior: auto;
+  scroll-padding-top: calc(var(--app-top) + 1rem);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+/* a picture fixed behind the page, and blur behind a bar, are what make scrolling stutter on phones */
+html[data-app] body { background-image: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+html[data-app] :is(input, textarea) { user-select: text; -webkit-user-select: text; }
+html[data-app] [class*="backdrop-blur"] { --tw-backdrop-blur: initial; }
+html[data-app] :is(a, button) { touch-action: manipulation; }
+
+.app-screen { min-height: 100dvh; padding: calc(var(--app-top) + 0.25rem) 0 calc(var(--app-bottom) + 1.75rem); }
+.app-screen-full { padding-bottom: env(safe-area-inset-bottom); }
+/* words never run under the clock when the bar steps aside */
+.app-screen-full::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 30; height: env(safe-area-inset-top); background: var(--bg); }
+.app-page { max-width: 40rem; margin-inline: auto; padding-inline: 1rem; }
+.app-bar, .app-tabs { position: fixed; inset-inline: 0; z-index: 40; display: flex; background: var(--bg); transition: transform 0.22s ease-out; }
+.app-bar { top: 0; height: var(--app-top); align-items: center; padding: env(safe-area-inset-top) 0.5rem 0; }
+.app-tabs { bottom: 0; height: var(--app-bottom); padding: 0 0.25rem env(safe-area-inset-bottom); border-top: 1px solid var(--line); }
+.app-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border-radius: 99px; color: var(--ink); }
+.app-card { border-radius: 1rem; background: var(--raised); box-shadow: 0 0 0 1px color-mix(in oklab, var(--line) 65%, transparent); }
+.app-row { display: flex; width: 100%; min-height: 3.5rem; align-items: center; gap: 0.9rem; padding: 0.6rem 1rem; text-align: left; }
+.app-main { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; border-radius: 99px; padding: 0 1.5rem; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
+/* a touch shows at once and never lingers */
+:is(.app-icon, .app-row, .app-press, .app-main, .app-tabs a) { transition: background-color 0.12s, opacity 0.12s; }
+:is(.app-icon, .app-row):active { background: color-mix(in oklab, var(--ink) 9%, transparent); }
+:is(.app-press, .app-main, .app-tabs a):active { opacity: 0.6; }
+
+/* reading: the bars step aside while scrolling down */
+html[data-bars="off"] .app-bar { transform: translateY(-100%); }
+html[data-bars="off"] .app-turn { transform: translateY(150%); }
+.app-turn { transition: transform 0.22s ease-out; }
+html:is([data-choosing], [data-drawing]) .app-turn { display: none; }
+[data-reading] { touch-action: pan-y pinch-zoom; }
+html[data-app] :is(input, textarea):focus-visible { outline: none; }
+/* one colour for what is chosen and for the main button */
+html[data-app] :is(.app-screen, [role="dialog"]) .bg-ink { background-color: var(--accent); }
+html[data-app] :is(.app-screen, [role="dialog"]) .text-bg { color: var(--accent-ink); }
+/* the headings the website sets large and in serif */
+html[data-app] .eyebrow { font-size: 0.82rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html[data-app] h2.display { font-family: var(--font-sans); font-size: 1.1rem; font-weight: 600; letter-spacing: 0; line-height: 1.3; }
+.app-details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 3.5rem; padding: 0 1rem; font-weight: 500; color: var(--ink); list-style: none; cursor: pointer; }
+.app-details > summary::-webkit-details-marker { display: none; }
+.app-details > summary::after { content: ""; width: 0.55rem; height: 0.55rem; margin-right: 0.2rem; border: solid var(--faint); border-width: 0 2px 2px 0; transform: translateY(-20%) rotate(45deg); transition: transform 0.15s; }
+.app-details[open] > summary::after { transform: translateY(20%) rotate(-135deg); }
+/* today's verse stands in the open sky of the theme's own picture */
+.app-verse { background: var(--hero-bg); }
+.app-verse-veil { background: linear-gradient(180deg, color-mix(in srgb, var(--hero-bg) 88%, transparent) 45%, transparent 92%); }

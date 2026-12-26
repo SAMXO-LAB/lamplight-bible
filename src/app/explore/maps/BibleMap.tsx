@@ -71,7 +71,7 @@ export function BibleMap() {
   const byId = useMemo(() => new Map(PLACES.map((p) => [p.id, p])), []);
 
   return (
-    <div className="mt-10 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+    <div className="mt-10 app:mt-0 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
       <div className="overflow-x-auto rounded-3xl border border-line bg-[#efe3c8]">
         <div className="flex gap-1 border-b border-line p-2">
           {VIEWS.map((v) => <button key={v.id} type="button" onClick={() => setViewId(v.id)} aria-pressed={viewId === v.id} className={`rounded-full px-4 py-1.5 text-sm ${viewId === v.id ? "bg-[#3b2614] text-[#efe3c8]" : "text-[#6b5637] hover:bg-black/5"}`}>{v.label}</button>)}

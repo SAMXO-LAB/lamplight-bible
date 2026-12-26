@@ -50,7 +50,7 @@ export function LanguageList({ current, onPick, bookId, bookName, page }: {
 
   return (
     <div>
-      <div className={`sticky z-10 pb-3 ${page ? "top-[calc(4rem+env(safe-area-inset-top))] bg-bg pt-3 md:top-[calc(72px+env(safe-area-inset-top))]" : "-top-px -mx-1 bg-raised px-1 pt-1"}`}>
+      <div className={`sticky z-10 pb-3 ${page ? "top-[calc(4rem+env(safe-area-inset-top))] bg-bg pt-3 md:top-[calc(72px+env(safe-area-inset-top))] app:top-(--app-top)" : "-top-px -mx-1 bg-raised px-1 pt-1"}`}>
         <label className="relative block">
           <span className="sr-only">Search languages</span>
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" strokeWidth={1.7} aria-hidden />

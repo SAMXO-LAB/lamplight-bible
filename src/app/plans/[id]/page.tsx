@@ -24,10 +24,10 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
     }),
   );
   return (
-    <div className="mx-auto max-w-4xl px-5 pb-10 pt-12 md:px-8 md:pt-16">
-      <p className="eyebrow"><Link href="/plans" className="hover:text-ink">Reading plans</Link> / {plan.length}</p>
-      <h1 className="display mt-3 text-5xl text-ink md:text-6xl">{plan.title}</h1>
-      <p className="mt-4 font-serif text-lg text-muted">{plan.description}</p>
+    <div className="mx-auto max-w-4xl px-5 pb-10 pt-12 app:px-4 app:pb-0 app:pt-1 md:px-8 md:pt-16">
+      <p className="eyebrow app:hidden"><Link href="/plans" className="hover:text-ink">Reading plans</Link> / {plan.length}</p>
+      <h1 className="app:hidden display mt-3 text-5xl text-ink md:text-6xl">{plan.title}</h1>
+      <p className="mt-4 font-serif text-lg text-muted app:mt-0">{plan.description}</p>
       <PlanTracker planId={plan.id} days={days} />
     </div>
   );

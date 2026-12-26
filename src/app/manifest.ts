@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { APP_BG } from "@/lib/theme-colors";
 
+export const dynamic = "force-static"; // The phone app's build has no server.
+
 /** Lets Bible Comet be installed as an app (home screen, desktop, and the Play Store wrapper). */
 export default function manifest(): MetadataRoute.Manifest {
   return {

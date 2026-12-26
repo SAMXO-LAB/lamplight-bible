@@ -17,13 +17,13 @@ export function DictionaryView() {
   );
   const letters = Array.from(new Set(list.map((d) => d.term[0].toUpperCase())));
   return (
-    <div className="mt-10">
+    <div className="mt-10 app:mt-0">
       <div className="flex flex-col gap-4 md:flex-row md:items-center">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a word, place or idea" aria-label="Filter dictionary" className="flex-1 rounded-full border border-line bg-raised px-5 py-3 text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none" />
         <div className="flex flex-wrap gap-1">{KINDS.map((k) => <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k} className={`rounded-full px-3 py-1.5 text-sm ${kind === k ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}>{k}</button>)}</div>
       </div>
       {letters.map((L) => (
-        <section key={L} className="mt-12">
+        <section key={L} className="mt-12 app:mt-6">
           <h2 className="font-display text-5xl text-accent">{L}</h2>
           <dl className="mt-4 divide-y divide-line border-y border-line">
             {list.filter((d) => d.term[0].toUpperCase() === L).map((d) => (

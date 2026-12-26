@@ -2,9 +2,11 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
+import { IN_APP } from "@/lib/app/env";
 
 export function Reveal({ children, delay = 0, className, y = 18 }: { children: ReactNode; delay?: number; className?: string; y?: number }) {
   const reduce = useReducedMotion();
+  if (IN_APP) return <div className={className}>{children}</div>; // an app shows its screen at once
   return (
     <motion.div
       className={className}

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { Languages, Maximize, Mic, MicOff, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Languages, Maximize, Mic, MicOff, Minimize, Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter } from "./languages";
 import { actions, useLibrary } from "@/lib/library/store";
 import { Narrator, type NarratorTrouble } from "./narrator";
+import { IN_APP } from "@/lib/app/env";
 import { deviceVoices, neuralSupported, VOICE_CREDIT } from "./voice";
 import { FilmScore } from "./score";
 import { PaintedFilm } from "./painted/film";
@@ -18,7 +19,7 @@ export type { FilmSection, FilmVerse } from "./timing";
 
 /** A finished video file for this chapter (for example one made with an AI video tool). It replaces the drawn film. */
 
-interface Props {
+export interface ChapterFilmProps {
   /** USFM book id and chapter, to load the chapter in other languages. */
   bookId: string;
   chapter: number;
@@ -30,6 +31,8 @@ interface Props {
   /** "The History of Creation", when the chapter has a guide. */
   title?: string;
   next?: { href: string; label: string } | null;
+  /** Given in the phone app, where the film opens over the whole screen, plays at once and closes again. */
+  onClose?: () => void;
 }
 
 const GOLD = "bg-[linear-gradient(180deg,#f6dc9a,#d6a64e_60%,#b5822f)] bg-clip-text text-transparent";
@@ -77,11 +80,11 @@ function subtitleLines(text: string) {
  * on the Bible Comet card leading to the next chapter. Everything is painted live on one canvas from
  * the storyboard, so every chapter has a film.
  */
-export function ChapterFilm(props: Props) {
+export function ChapterFilm(props: ChapterFilmProps) {
   return <DrawnFilm {...props} />;
 }
 
-function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Props) {
+function DrawnFilm({ bookId, chapter, sections, verses, label, title, next, onClose }: ChapterFilmProps) {
   const reduce = useReducedMotion();
   const n = sections.length;
   const [lang, setLang] = useState("en");
@@ -107,7 +110,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
   const [muted, setMuted] = useState(false);
   const [voice, setVoice] = useState(true);
   const [full, setFull] = useState(false);
-  const [theater, setTheater] = useState(false);
+  const [theater, setTheater] = useState(Boolean(onClose));
   const [idle, setIdle] = useState(false);
   const [speed, setSpeedState] = useState(1);
   const [speedMenu, setSpeedMenu] = useState(false);
@@ -390,10 +393,11 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     const el = root.current;
     if (!el) return;
     if (document.fullscreenElement) { void document.exitFullscreen(); return; }
+    if (onClose) { onClose(); return; }
     if (theater) { setTheater(false); return; }
-    if (el.requestFullscreen) el.requestFullscreen().catch(() => setTheater(true));
-    else setTheater(true); // iPhone Safari cannot put an element full screen
-  }, [theater]);
+    if (el.requestFullscreen && !IN_APP) el.requestFullscreen().catch(() => setTheater(true));
+    else setTheater(true); // iPhone Safari and the app cannot put an element full screen
+  }, [theater, onClose]);
 
   // The page behind stays still while the film fills the screen.
   useEffect(() => {
@@ -401,8 +405,30 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = "hidden";
-    return () => { html.style.overflow = before; };
+    html.dataset.filmBig = ""; // the app hides the phone's own bars meanwhile
+    return () => { html.style.overflow = before; delete html.dataset.filmBig; };
   }, [theater]);
+
+  // Escape, and the phone's Back button in the app, close the language menu first and then the big film.
+  useEffect(() => {
+    if (!theater && !langMenu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (langMenu) setLangMenu(false);
+      else if (onClose) onClose();
+      else setTheater(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [theater, langMenu, onClose]);
+
+  // Leaving the app stops the story; a browser tab may go on playing in the background.
+  useEffect(() => {
+    if (!IN_APP) return;
+    const onHide = () => { if (document.hidden && playingRef.current) pause(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [pause]);
 
   const wake = useCallback(() => {
     setIdle(false);
@@ -487,7 +513,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     let id: number | undefined;
     // Arriving from "Watch the next chapter" carries straight on. A page opened from a link has had no tap
     // yet, and browsers don't let it speak, so there the film waits at its play button.
-    if (window.location.hash === "#chapter-film") id = window.setTimeout(() => {
+    if (onClose) id = window.setTimeout(play, 60); // opened by a tap in the app
+    else if (window.location.hash === "#chapter-film") id = window.setTimeout(() => {
       root.current?.scrollIntoView({ block: "center" });
       if (navigator.userActivation?.hasBeenActive ?? true) play();
     }, 350);
@@ -536,7 +563,6 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
           const i = SPEEDS.indexOf(speedRef.current) + (e.key === ">" ? 1 : -1);
           if (i >= 0 && i < SPEEDS.length) setSpeed(SPEEDS[i]);
         }
-        else if (k === "escape" && theater) setTheater(false);
         wake();
       }}
     >
@@ -571,12 +597,12 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
 
         {started && (beat.kind === "caption" || beat.kind === "verse") && (
           <>
-            <p className="cf-sub pointer-events-none absolute left-[4cqw] top-[3.4cqw] max-w-[60%] text-[clamp(0.6rem,1.4cqw,0.9rem)] font-semibold uppercase tracking-[0.22em] text-[#f0d48e]">
+            <p className={`cf-sub pointer-events-none absolute max-w-[60%] ${onClose ? "left-15 top-[calc(1.35rem+env(safe-area-inset-top))]" : "left-[4cqw] top-[3.4cqw]"} text-[clamp(0.6rem,1.4cqw,0.9rem)] font-semibold uppercase tracking-[0.22em] text-[#f0d48e]`}>
               {beat.kind === "verse" ? `${label}:${beat.n}` : `${label}:${range(sections[sec].verses)}`}
             </p>
             {beat.kind === "caption" ? (
               /* each part opens like an episode segment: a title that wipes in */
-              <div key={`part${sec}`} className="pointer-events-none absolute inset-x-[5cqw] bottom-[clamp(4.2rem,11cqw,7rem)]">
+              <div key={`part${sec}`} className="pointer-events-none absolute inset-x-[5cqw] bottom-[clamp(4.2rem,11cqw,7rem)] app:bottom-[calc(6.5rem+env(safe-area-inset-bottom))]">
                 <p lang={L.code} className={`cf-part cf-sub text-[clamp(0.65rem,1.6cqw,1rem)] font-semibold text-[#f0d48e] ${english ? "uppercase tracking-[0.3em]" : "tracking-[0.04em]"}`}>
                   {english ? `Part ${sec + 1} of ${n}` : `${L.part} ${sec + 1} / ${n} · ${range(sections[sec].verses)}`}
                 </p>
@@ -587,8 +613,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
               </div>
             ) : (
               ls && (
-                <div className="pointer-events-none absolute inset-x-[clamp(1rem,7cqw,6rem)] bottom-[clamp(3.6rem,8.5cqw,5.2rem)] text-center">
-                  <p key={`${beat.i}-${line}`} lang={L.code} dir={L.rtl ? "rtl" : undefined} className="cf-in cf-sub mx-auto max-w-[46ch] font-serif text-[clamp(1rem,2.5cqw,1.75rem)] font-medium leading-snug" style={css("0s")}>
+                <div className="pointer-events-none absolute inset-x-[clamp(1rem,7cqw,6rem)] bottom-[clamp(3.6rem,8.5cqw,5.2rem)] text-center app:bottom-[calc(6.5rem+env(safe-area-inset-bottom))]">
+                  <p key={`${beat.i}-${line}`} lang={L.code} dir={L.rtl ? "rtl" : undefined} className="cf-in cf-sub mx-auto max-w-[46ch] font-serif text-[clamp(1rem,2.5cqw,1.75rem)] font-medium leading-snug app:text-[clamp(1.2rem,2.5cqw,1.75rem)]" style={css("0s")}>
                     {ls[Math.min(line, ls.length - 1)].text}
                   </p>
                 </div>
@@ -596,6 +622,12 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
             )}
             <Bug />
           </>
+        )}
+
+        {onClose && (
+          <button type="button" onClick={onClose} aria-label="Close the film" className={`absolute left-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-20 grid h-11 w-11 place-items-center rounded-full bg-black/45 text-white transition-opacity duration-300 ${showControls ? "" : "opacity-40"}`}>
+            <X className="h-5 w-5" aria-hidden />
+          </button>
         )}
 
         {/* Big play button when paused. */}
@@ -653,6 +685,11 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
                   </button>
                 ))}
               </div>
+              {onClose && offerOwn && (
+                <button type="button" onClick={() => { setLangMenu(false); chooseOwnVoice(!ownChosen); }} className="mt-3 w-full rounded-xl bg-white/5 px-3 py-2.5 text-left text-sm">
+                  {ownChosen ? "Use this phone’s own voice" : "Can’t hear the storyteller? Use Bible Comet’s voice"}
+                </button>
+              )}
               <p className="mt-3 text-[0.68rem] leading-snug text-white/60">Indian languages: {IRV_CREDIT}. The verses are read aloud in the language you pick. If your device has no voice for it, a narrator voice (about 37 MB) is downloaded once.</p>
             </div>
           </div>
@@ -675,10 +712,12 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
           </button>
         )}
 
+        {onClose && langNote && !langBusy && !downloading && <p className="pointer-events-none absolute inset-x-16 top-[calc(4rem+env(safe-area-inset-top))] z-10 rounded-2xl bg-black/60 px-3 py-1.5 text-center text-xs text-white" role="status">{langNote}</p>}
+
         {/* Controls. */}
         <div
           data-controls
-          className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2.5 pt-10 transition-opacity duration-300 sm:px-5 sm:pb-3.5 ${
+          className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2.5 app:pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-10 transition-opacity duration-300 sm:px-5 sm:pb-3.5 ${
             started && showControls ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         >
@@ -736,7 +775,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
             <span className="ml-auto hidden truncate text-xs text-white/70 sm:block">
               {sec < 0 ? label : sec >= n ? "Bible Comet" : `Part ${sec + 1} of ${n} · ${sections[sec].caption}`}
             </span>
-            <CtlButton label={big ? "Exit full screen" : "Full screen"} onClick={toggleFull} className="ml-auto sm:ml-2">
+            <CtlButton label={big ? "Exit full screen" : "Full screen"} onClick={toggleFull} className="ml-auto sm:ml-2 app:hidden">
               {big ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
             </CtlButton>
           </div>
@@ -840,6 +879,7 @@ function EndCard({ next, onReplay }: { next?: { href: string; label: string } | 
           {next && (
             <Link
               href={`${next.href}#chapter-film`}
+              replace={IN_APP}
               className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(180deg,#f3d48c,#c9963f)] px-[clamp(1.1rem,3.5cqw,2.4rem)] py-[clamp(0.55rem,1.3cqw,0.9rem)] text-[clamp(0.85rem,2.2cqw,1.4rem)] font-semibold text-[#1b140a] shadow-[0_10px_40px_rgba(214,170,80,0.35)] transition hover:brightness-105"
             >
               <Play className="h-[1em] w-[1em] fill-current" /> Watch {next.label}
@@ -854,7 +894,7 @@ function EndCard({ next, onReplay }: { next?: { href: string; label: string } | 
           </button>
         </div>
         <p className="cf-in mt-[2.4cqw] text-[clamp(0.65rem,1.5cqw,1rem)] font-medium tracking-[0.06em] text-[#bfb6a5]" style={css("1.7s")}>
-          biblecomet.com · Free on the web · Install the app on Android and iPhone
+          {IN_APP ? "Bible Comet · biblecomet.com" : "biblecomet.com · Free on the web · Install the app on Android and iPhone"}
         </p>
       </div>
     </div>

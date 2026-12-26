@@ -4,9 +4,9 @@ import { CONTACT_EMAIL, LEGAL_UPDATED } from "@/lib/site";
 
 export function LegalPage({ kicker, title, intro, children }: { kicker: string; title: string; intro: string; children: ReactNode }) {
   return (
-    <article className="legal mx-auto max-w-3xl px-5 pb-10 pt-12 md:pt-16">
-      <p className="eyebrow">{kicker}</p>
-      <h1 className="display mt-3 text-5xl text-ink md:text-6xl">{title}</h1>
+    <article className="legal mx-auto max-w-3xl px-5 pb-10 pt-12 app:px-4 app:pb-0 app:pt-1 md:pt-16">
+      <p className="eyebrow app:hidden">{kicker}</p>
+      <h1 className="app:hidden display mt-3 text-5xl text-ink md:text-6xl">{title}</h1>
       <p className="mt-4 text-sm text-muted">Last updated {LEGAL_UPDATED}</p>
       <p className="mt-6 font-serif text-xl leading-relaxed text-ink/85">{intro}</p>
       <div className="mt-10 space-y-12">{children}</div>

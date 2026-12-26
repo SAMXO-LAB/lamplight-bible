@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { IN_APP, remote } from "@/lib/app/env";
 import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter as loadIndian } from "@/components/film/languages";
 
 /**
@@ -156,14 +157,25 @@ export function coverage(l: ReadingLanguage) {
 type Pack = Record<string, Record<string, string[]>>;
 const packs = new Map<string, Promise<Pack>>();
 
+/** The website keeps opened texts with its service worker; the app keeps them itself, to be read without internet later. */
+async function fetchPack(url: string): Promise<Response> {
+  if (!IN_APP) return fetch(url);
+  const kept = await caches.open("bc-texts").catch(() => null);
+  const hit = await kept?.match(url);
+  if (hit) return hit;
+  const res = await fetch(url);
+  if (res.ok) await kept?.put(url, res.clone()).catch(() => {}); // no room is not a reason to show nothing
+  return res;
+}
+
 /** The verses of one chapter. Empty when this Bible does not have the chapter; rejects when it cannot be fetched. */
 export async function loadVerses(l: ReadingLanguage, bookId: string, chapter: number): Promise<LanguageVerse[]> {
   if (!l.code.startsWith("w:")) return loadIndian(languageOf(l.code).code, bookId, chapter);
   if (!hasBook(l, bookId)) return [];
   const book = BOOK_IDS.indexOf(bookId);
-  const url = `/texts/world/${l.code.slice(2)}/${PACK_STARTS.findLastIndex((s) => s <= book)}.json.br`;
+  const url = remote(`/texts/world/${l.code.slice(2)}/${PACK_STARTS.findLastIndex((s) => s <= book)}.json.br`);
   if (!packs.has(url)) {
-    packs.set(url, fetch(url).then((r) => {
+    packs.set(url, fetchPack(url).then((r) => {
       if (!r.ok) throw new Error(`No text at ${url}`);
       return r.json() as Promise<Pack>;
     }));

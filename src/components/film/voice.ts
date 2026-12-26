@@ -8,6 +8,7 @@
  * few work side by side, on a verse cut into short pieces and on the verses after it.
  */
 
+import { IN_APP, WEBSITE } from "@/lib/app/env";
 import { spokenEnglish } from "./spoken";
 
 type Clip = { url: string; duration: number } | null;
@@ -107,7 +108,7 @@ class Voices {
   private reader(k: number): Reader {
     const existing = this.readers[k];
     if (existing) return existing;
-    const r: Reader = { worker: new Worker("/voices/worker.mjs", { type: "module" }), lang: null, job: null };
+    const r: Reader = { worker: new Worker(IN_APP ? `/voices/worker.mjs?from=${WEBSITE}` : "/voices/worker.mjs", { type: "module" }), lang: null, job: null };
     const finish = (clip: Clip) => {
       const job = r.job;
       r.job = null;

@@ -1,6 +1,7 @@
 import "server-only";
 import { ApiBibleProvider } from "./apibible";
-import { KjvProvider } from "./kjv";
+import { diskLoader, KjvProvider } from "./kjv";
+import { passageOf } from "./passage";
 import type { ScriptureProvider } from "./types";
 
 export * from "./types";
@@ -28,7 +29,7 @@ export function getScripture(): ScriptureProvider {
 }
 
 export function getFallback(): ScriptureProvider {
-  return (fallback ??= new KjvProvider());
+  return (fallback ??= new KjvProvider(diskLoader));
 }
 
 /** Fetch a chapter from the primary provider, falling back to KJV (labelled) if the licensed source fails. */
@@ -41,12 +42,5 @@ export async function getChapterText(bookId: string, chapter: number) {
 
 /** Fetch a single verse (or range) as plain text, for verse-of-the-day and cards. */
 export async function getPassage(bookId: string, chapter: number, from: number, to = from) {
-  const ch = await getChapterText(bookId, chapter);
-  if (!ch) return null;
-  const verses = ch.verses.filter((v) => v.n >= from && v.n <= to);
-  return {
-    translation: ch.translation,
-    text: verses.map((v) => v.text.replace(/[[\]]/g, "")).join(" "),
-    verses,
-  };
+  return passageOf(await getChapterText(bookId, chapter), from, to);
 }

@@ -1,0 +1,66 @@
+# The Bible Comet phone app
+
+The same code as the website, built a second way and packed with [Capacitor](https://capacitorjs.com) as `com.biblecomet.app`.
+Everything in this folder is the Android side; the pages come from `src/`.
+
+## What is inside the app, and what is not
+
+| Inside, works without internet | Fetched from www.biblecomet.com |
+| --- | --- |
+| All pages, stories, chapter films, music, pictures | Recorded narrator voices (`public/voices/v1`) |
+| KJV, BSB and WEB, with search | The other world languages (`public/texts/world`), kept on the phone once read |
+| The 12 Indian languages | Sign-in and sync (Supabase) |
+
+## Two builds, one codebase
+
+`NEXT_PUBLIC_APP=1` turns on the app build in `next.config.ts` (a static export). Files named `*.web.ts(x)` exist only on the
+website and `*.app.ts(x)` only in the app; everything else is shared. Next's own metadata files (`sitemap.ts`, `robots.ts`,
+`manifest.ts`, `opengraph-image.tsx`) must keep their plain names. In code, `IN_APP` from `src/lib/app/env.ts` tells the two apart.
+
+## How the app looks
+
+`src/app/layout.app.tsx` frames every screen: a bar on top (`AppBar`), five tabs (`AppTabs`) and the screen between them.
+The names of the screens, the tabs and what Back does are in `src/lib/app/nav.ts`; the screens are in `src/components/app`,
+made of the few parts in `ui.tsx`. Pages shared with the website are trimmed with `app:` classes, such as `app:hidden`, which
+only work in the app. The rules for the app's look are at the end of `src/app/globals.css`.
+
+`public/app/stories` holds one picture for each story, taken from the chapter films. A new story needs one (1024 × 640, .webp).
+
+## Building
+
+Needs JDK 21, the Android SDK (platform 37) and, for the Capacitor command line, Node 24 or newer.
+
+```sh
+npm run app:web       # the pages, into /out (about 90 seconds)
+npm run app:sync      # copies them into mobile/android
+cd mobile/android
+./gradlew assembleDebug     # an .apk to try on a phone
+./gradlew bundleRelease     # the .aab for the Play Store
+```
+
+Raise `versionCode` (and `versionName`) in `android/app/build.gradle` for every upload to the Play Store.
+
+## Signing for the Play Store
+
+`bundleRelease` signs the file when these are set, and leaves it unsigned otherwise. Never commit the key or its passwords.
+
+```
+BIBLE_COMET_KEYSTORE            path of the upload key (.jks)
+BIBLE_COMET_KEYSTORE_PASSWORD
+BIBLE_COMET_KEY_ALIAS
+BIBLE_COMET_KEY_PASSWORD
+```
+
+For biblecomet.com links to open in the app, put the SHA-256 fingerprint that the Play Console shows under App signing in the
+website's `ANDROID_SHA256_CERT_FINGERPRINTS` setting on Vercel.
+
+## Signing in
+
+Google does not allow its sign-in page inside an app, so it opens in the phone's browser and comes back through
+`com.biblecomet.app://auth/callback`. That address must be listed in Supabase under Authentication, URL configuration,
+Redirect URLs, as `com.biblecomet.app://auth/callback**`.
+
+## Icons
+
+`node scripts/app-icons.mjs` draws the launcher icons again. The notification icon and the one-colour icon are
+`res/drawable/ic_notification.xml` and `ic_monochrome.xml`.

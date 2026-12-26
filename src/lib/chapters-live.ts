@@ -15,7 +15,8 @@ type ContentRow = {
 };
 type ArtRow = { chapter_id: string; storage_path: string | null; alt: string | null; artist: string | null; license: string | null; art_brief: string | null; status: ArtStatus };
 
-const client = supabaseConfigured
+// The phone app is built from the files in the repo, so building it never waits for the database.
+const client = supabaseConfigured && process.env.NEXT_PUBLIC_APP !== "1"
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: false },
       // A slow database must never hold up a chapter page: give up after 2.5 s and use the repo's text.

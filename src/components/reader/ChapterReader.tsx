@@ -17,7 +17,9 @@ import { useToast } from "@/components/ui/Toast";
 import { CollectionPicker } from "@/components/verse/CollectionPicker";
 import { shareOrCopy } from "@/components/verse/VerseActions";
 import { ReaderSettings } from "./ReaderSettings";
+import { IN_APP, publicUrl } from "@/lib/app/env";
 import { copyText } from "@/lib/clipboard";
+import { fetchChapter } from "@/lib/data";
 import { keyVersesOf } from "@/lib/scripture/keyVerses";
 import { hasBook, loadVerses, useLanguage } from "@/lib/languages";
 import { LanguageButton, LanguageCredit } from "@/components/languages/LanguageButton";
@@ -117,16 +119,15 @@ export function ChapterReader(p: Props) {
   const wantKey = choice === "default" ? null : `${choice}/${p.bookId}/${p.chapter}`;
   const [alt, setAlt] = useState<{ key: string; verses: ReaderVerse[]; abbreviation: string; name: string; copyright: string } | { key: string; failed: true } | null>(null);
   useEffect(() => {
-    if (!wantKey) return;
+    if (choice === "default" || !wantKey) return;
     let live = true;
-    fetch(`/api/chapter/${wantKey}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d: { verses: ReaderVerse[]; translation: { abbreviation: string; name: string; copyright: string } }) => {
+    fetchChapter(choice, p.bookId, p.chapter)
+      .then((d) => {
         if (live) setAlt({ key: wantKey, verses: d.verses, ...d.translation });
       })
       .catch(() => live && setAlt({ key: wantKey, failed: true }));
     return () => { live = false; };
-  }, [wantKey]);
+  }, [wantKey, choice, p.bookId, p.chapter]);
   const current = alt && alt.key === wantKey && !("failed" in alt) ? alt : null;
   const loadingAlt = Boolean(wantKey) && (!alt || alt.key !== wantKey);
   const altFailed = Boolean(wantKey) && alt?.key === wantKey && "failed" in alt;
@@ -202,6 +203,20 @@ export function ChapterReader(p: Props) {
     };
   }, [focus]);
 
+  // In the app the bar on top starts the drawing, and makes room for the menu of the chosen verses.
+  useEffect(() => {
+    if (!IN_APP) return;
+    const draw = () => { setSelected([]); setDrawing(true); };
+    window.addEventListener("bc:draw", draw);
+    return () => window.removeEventListener("bc:draw", draw);
+  }, []);
+  const choosing = selected.length > 0;
+  useEffect(() => {
+    if (!IN_APP) return;
+    document.documentElement.toggleAttribute("data-choosing", choosing);
+    return () => document.documentElement.removeAttribute("data-choosing");
+  }, [choosing]);
+
   // Keyboard: Escape clears selection / exits focus, arrow keys navigate chapters.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -232,7 +247,7 @@ export function ChapterReader(p: Props) {
   const selRef = sel.length ? `${p.bookId}.${p.chapter}.${sel[0]}${sel.length > 1 && contiguous ? `-${sel[sel.length - 1]}` : ""}` : "";
   const selText = sel.map((n) => (foreignVerses ? (t: string) => t : plain)(verses.find((v) => v.n === n)?.text ?? "")).join(" ");
   const quote = `“${selText}” — ${selLabel} (${abbreviation})`;
-  const permalink = typeof window !== "undefined" ? `${window.location.origin}/bible/${window.location.pathname.split("/")[2]}/${p.chapter}#v${sel[0]}` : "";
+  const permalink = typeof window !== "undefined" ? publicUrl(`/bible/${window.location.pathname.split("/")[2]}/${p.chapter}#v${sel[0]}`) : "";
 
   const fontCss = READER_FONTS.find((f) => f.id === reader.font)?.css;
   const style = {
@@ -262,50 +277,55 @@ export function ChapterReader(p: Props) {
 
   return (
     <div className="relative" style={reader.customBg ? { background: reader.customBg, borderRadius: 24 } : undefined}>
-      {/* Toolbar */}
-      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 -mx-5 mb-10 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-5 py-2.5 backdrop-blur-xl md:top-[calc(72px+env(safe-area-inset-top))] md:mx-0 md:rounded-full md:border md:px-3 [html[data-focus=true]_&]:top-[env(safe-area-inset-top)]" style={reader.customBg ? { background: `${reader.customBg}dd` } : undefined}>
-        <p className="truncate pl-1 font-display text-lg text-ink">{p.chapterLabel}</p>
-        <div className="flex items-center gap-1">
-          <button type="button" data-tour="bookmark" onClick={() => { const added = actions.toggleBookmark(p.bookId, p.chapter, null); toast(added ? "Chapter bookmarked" : "Bookmark removed"); }}
-            className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5" aria-label={chapterBookmark ? "Remove chapter bookmark" : "Bookmark this chapter"} aria-pressed={Boolean(chapterBookmark)}>
-            {chapterBookmark ? <BookmarkCheck className="h-[18px] w-[18px] text-accent" strokeWidth={1.6} /> : <Bookmark className="h-[18px] w-[18px]" strokeWidth={1.6} />}
-          </button>
-          <button type="button" data-tour="draw" onClick={() => { setSelected([]); setDrawing((d) => !d); }}
-            className={`grid h-9 w-9 place-items-center rounded-full hover:bg-ink/5 ${drawing ? "bg-accent text-accent-ink hover:bg-accent" : "text-ink/80"}`} aria-label={drawing ? "Stop drawing" : "Draw, paint and write on this chapter"} aria-pressed={drawing} title="Draw and paint">
-            <Paintbrush className="h-[18px] w-[18px]" strokeWidth={1.6} />
-          </button>
-          <Popover label="Reading settings" trigger={() => <span className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5"><Type className="h-[18px] w-[18px]" strokeWidth={1.6} /></span>}>
-            {() => <ReaderSettings />}
-          </Popover>
-          <button type="button" data-tour="focus" onClick={() => setFocus((f) => !f)} className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5" aria-label={focus ? "Exit reading mode" : "Distraction-free reading mode"} aria-pressed={focus}>
-            {focus ? <Minimize2 className="h-[18px] w-[18px]" strokeWidth={1.6} /> : <Maximize2 className="h-[18px] w-[18px]" strokeWidth={1.6} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Translation */}
-      <div data-chrome data-tour="language" className="mx-auto -mt-4 mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2" style={{ maxWidth: style.maxWidth }}>
-        <div role="radiogroup" aria-label="Translation" className="inline-flex rounded-full border border-line p-0.5">
-          {([{ id: "default", abbreviation: p.abbreviation || "KJV", name: "" }, ...ALT_TRANSLATIONS] as const).map((t) => {
-            const on = choice === t.id;
-            return (
-              <button key={t.id} type="button" role="radio" aria-checked={on} title={t.name || undefined}
-                onClick={() => actions.setReader({ translation: t.id as TranslationChoice })}
-                className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium tracking-wide transition ${on ? "text-bg" : "text-muted hover:text-ink"}`}>
-                {on && <motion.span layoutId="translation-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                <span className="relative">{t.abbreviation}</span>
+      {/* The app has a bar of its own for all of this (ReaderBar). */}
+      {!IN_APP && (
+        <>
+          {/* Toolbar */}
+          <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 -mx-5 mb-10 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-5 py-2.5 backdrop-blur-xl md:top-[calc(72px+env(safe-area-inset-top))] md:mx-0 md:rounded-full md:border md:px-3 [html[data-focus=true]_&]:top-[env(safe-area-inset-top)]" style={reader.customBg ? { background: `${reader.customBg}dd` } : undefined}>
+            <p className="truncate pl-1 font-display text-lg text-ink">{p.chapterLabel}</p>
+            <div className="flex items-center gap-1">
+              <button type="button" data-tour="bookmark" onClick={() => { const added = actions.toggleBookmark(p.bookId, p.chapter, null); toast(added ? "Chapter bookmarked" : "Bookmark removed"); }}
+                className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5" aria-label={chapterBookmark ? "Remove chapter bookmark" : "Bookmark this chapter"} aria-pressed={Boolean(chapterBookmark)}>
+                {chapterBookmark ? <BookmarkCheck className="h-[18px] w-[18px] text-accent" strokeWidth={1.6} /> : <Bookmark className="h-[18px] w-[18px]" strokeWidth={1.6} />}
               </button>
-            );
-          })}
-        </div>
-        <LanguageButton language={lang} bookId={p.bookId} bookName={p.bookName} onPick={(l) => actions.setReader({ language: l.code })} />
-        {!inEnglish && lang && !missing && (
-          <button type="button" role="switch" aria-checked={Boolean(reader.parallel)} onClick={() => actions.setReader({ parallel: !reader.parallel })}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${reader.parallel ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink"}`}>
-            {lang.english} + English
-          </button>
-        )}
-      </div>
+              <button type="button" data-tour="draw" onClick={() => { setSelected([]); setDrawing((d) => !d); }}
+                className={`grid h-9 w-9 place-items-center rounded-full hover:bg-ink/5 ${drawing ? "bg-accent text-accent-ink hover:bg-accent" : "text-ink/80"}`} aria-label={drawing ? "Stop drawing" : "Draw, paint and write on this chapter"} aria-pressed={drawing} title="Draw and paint">
+                <Paintbrush className="h-[18px] w-[18px]" strokeWidth={1.6} />
+              </button>
+              <Popover label="Reading settings" trigger={() => <span className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5"><Type className="h-[18px] w-[18px]" strokeWidth={1.6} /></span>}>
+                {() => <ReaderSettings />}
+              </Popover>
+              <button type="button" data-tour="focus" onClick={() => setFocus((f) => !f)} className="grid h-9 w-9 place-items-center rounded-full text-ink/80 hover:bg-ink/5" aria-label={focus ? "Exit reading mode" : "Distraction-free reading mode"} aria-pressed={focus}>
+                {focus ? <Minimize2 className="h-[18px] w-[18px]" strokeWidth={1.6} /> : <Maximize2 className="h-[18px] w-[18px]" strokeWidth={1.6} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Translation */}
+          <div data-chrome data-tour="language" className="mx-auto -mt-4 mb-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2" style={{ maxWidth: style.maxWidth }}>
+            <div role="radiogroup" aria-label="Translation" className="inline-flex rounded-full border border-line p-0.5">
+              {([{ id: "default", abbreviation: p.abbreviation || "KJV", name: "" }, ...ALT_TRANSLATIONS] as const).map((t) => {
+                const on = choice === t.id;
+                return (
+                  <button key={t.id} type="button" role="radio" aria-checked={on} title={t.name || undefined}
+                    onClick={() => actions.setReader({ translation: t.id as TranslationChoice })}
+                    className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium tracking-wide transition ${on ? "text-bg" : "text-muted hover:text-ink"}`}>
+                    {on && <motion.span layoutId="translation-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                    <span className="relative">{t.abbreviation}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <LanguageButton language={lang} bookId={p.bookId} bookName={p.bookName} onPick={(l) => actions.setReader({ language: l.code })} />
+            {!inEnglish && lang && !missing && (
+              <button type="button" role="switch" aria-checked={Boolean(reader.parallel)} onClick={() => actions.setReader({ parallel: !reader.parallel })}
+                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${reader.parallel ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink"}`}>
+                {lang.english} + English
+              </button>
+            )}
+          </div>
+        </>
+      )}
       {altFailed && <p className="mx-auto mb-6 text-center text-sm text-muted">That translation could not be loaded, so the {p.abbreviation} is shown.</p>}
       {langFailed && <p className="mx-auto mb-6 text-center text-sm text-muted">The {lang?.english} text of this chapter could not be loaded, so English is shown.</p>}
       {notTranslated && <p className="mx-auto mb-6 text-center text-sm text-muted" role="status">This {lang?.english} Bible does not have {missing ? p.bookName : p.chapterLabel} yet, so English is shown.</p>}
@@ -366,7 +386,7 @@ export function ChapterReader(p: Props) {
       </div>
       {foreignVerses && lang && <p className="mx-auto mt-8 text-center text-xs text-faint"><LanguageCredit language={lang} /></p>}
       {current && (!foreignVerses || parallel) && <p className={`mx-auto ${foreignVerses ? "mt-1" : "mt-8"} text-center text-xs text-faint`}>{current.name} ({current.abbreviation}). {current.copyright}</p>}
-      {p.endSlot}
+      {!IN_APP && p.endSlot}
 
       {/* Your notes in this chapter */}
       {notesByVerse.size > 0 && (
@@ -378,7 +398,7 @@ export function ChapterReader(p: Props) {
                 <li key={n.id} className="group flex gap-4">
                   <a href={`#v${v}`} className="font-display text-xl text-accent">{v}</a>
                   <p className="flex-1 whitespace-pre-wrap font-serif text-lg text-ink/90">{n.body}</p>
-                  <button type="button" onClick={() => { actions.deleteNote(n.id); toast("Note deleted"); }} className="self-start text-xs text-muted opacity-0 transition hover:text-ink group-hover:opacity-100 focus:opacity-100">Delete</button>
+                  <button type="button" onClick={() => { actions.deleteNote(n.id); toast("Note deleted"); }} className="self-start text-xs text-muted opacity-0 transition hover:text-ink group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100">Delete</button>
                 </li>
               )),
             )}
@@ -387,7 +407,7 @@ export function ChapterReader(p: Props) {
       )}
 
       {/* Completion */}
-      <div className="mx-auto mt-16 flex max-w-[62ch] flex-col items-center gap-3 text-center">
+      <div className="mx-auto mt-16 flex max-w-[62ch] flex-col app:mt-8 items-center gap-3 text-center">
         <button
           type="button"
           data-tour="done"
@@ -401,8 +421,9 @@ export function ChapterReader(p: Props) {
           {completedAt ? <CircleCheck className="h-4 w-4" /> : <Check className="h-4 w-4" />}
           {completedAt ? "Read" : "Mark chapter as read"}
         </button>
-        <p className="text-xs text-muted">Tap any verse to highlight, note, save or share it. Shift-click to select a range.</p>
+        <p className="text-xs text-muted">Tap any verse to highlight, note, save or share it.{!IN_APP && " Shift-click to select a range."}</p>
       </div>
+      {IN_APP && p.endSlot}
 
       {/* Floating verse action menu */}
       <AnimatePresence>
@@ -412,7 +433,7 @@ export function ChapterReader(p: Props) {
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 20, opacity: 0 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-x-3 bottom-20 z-50 mx-auto max-w-[52rem] rounded-3xl border border-line bg-raised/95 p-3 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:bottom-8"
+            className="fixed inset-x-3 bottom-20 z-50 app:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] app:bg-raised mx-auto max-w-[52rem] rounded-3xl border border-line bg-raised/95 p-3 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:bottom-8"
             role="toolbar"
             aria-label={`Actions for ${selLabel}`}
           >
@@ -437,7 +458,7 @@ export function ChapterReader(p: Props) {
               {contiguous && <ActionBtn icon={ImageDown} label="Image" href={`/verse-card?ref=${encodeURIComponent(selRef)}`} />}
               <ActionBtn icon={FolderPlus} label="Collect" onClick={() => setSheet("collection")} />
               <ActionBtn icon={NotebookPen} label="Note" onClick={() => { setNoteDraft(""); setSheet("note"); }} />
-              <ActionBtn icon={Sparkles} label="Visualize" onClick={() => { document.getElementById("chapter-art")?.scrollIntoView({ behavior: "smooth" }); setSelected([]); }} />
+              {!IN_APP && <ActionBtn icon={Sparkles} label="Visualize" onClick={() => { document.getElementById("chapter-art")?.scrollIntoView({ behavior: "smooth" }); setSelected([]); }} />}
               <ActionBtn icon={Search} label="Related" onClick={() => setSheet("related")} />
             </div>
           </motion.div>
