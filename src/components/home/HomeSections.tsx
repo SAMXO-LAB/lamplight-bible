@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Hero } from "@/components/home/Hero";
 import { HeroWallpaper } from "@/components/home/HeroWallpaper";
+import { AndroidApp } from "@/components/home/AndroidApp";
 import { ContinueReading } from "@/components/home/ContinueReading";
 import { BookCover } from "@/components/bible/BookCover";
 import { StoryCard } from "@/components/stories/StoryCard";
@@ -55,6 +56,8 @@ export function HomeSections({ verse, christmas }: { verse: ReactNode; christmas
           </div>
         </Reveal>
       </Section>
+
+      <Section label="Android app"><AndroidApp /></Section>
     </>
   );
 }

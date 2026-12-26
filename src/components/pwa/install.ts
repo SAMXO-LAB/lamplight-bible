@@ -8,7 +8,8 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-export type InstallMode = "prompt" | "ios" | "installed" | "none";
+/** On Android the offer is the real app, a file to download, and not the browser's shortcut. */
+export type InstallMode = "prompt" | "android" | "ios" | "installed" | "none";
 
 let deferred: BeforeInstallPromptEvent | null = null;
 let mode: InstallMode = "none";
@@ -37,11 +38,11 @@ let started = false;
 export function startInstallWatch() {
   if (started || typeof window === "undefined") return;
   started = true;
-  mode = isStandalone() ? "installed" : isIosSafari() ? "ios" : "none";
+  mode = isStandalone() ? "installed" : isIosSafari() ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "none";
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferred = e as BeforeInstallPromptEvent;
-    if (mode !== "installed") {
+    if (mode !== "installed" && mode !== "android") {
       mode = "prompt";
       emit();
     }
@@ -78,13 +79,18 @@ export function useIosHelp(): [boolean, (open: boolean) => void] {
 }
 
 /**
- * Starts installing: the browser's own dialog where there is one, or the
+ * Starts installing: the app's file on Android, the browser's own dialog where there is one, or the
  * Add to Home Screen steps on iPhone and iPad. Returns true if the person installed.
  */
 export async function promptInstall(): Promise<boolean> {
   if (mode === "ios") {
     iosHelp = true;
     emit();
+    return false;
+  }
+  if (mode === "android") {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a file to download, not a page
+    window.location.assign("/app/android");
     return false;
   }
   if (!deferred) return false;

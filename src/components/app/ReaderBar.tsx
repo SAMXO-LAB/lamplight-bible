@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, EllipsisVertical, Languages, Paintbrush, Palette, Share2 } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, ChevronUp, EllipsisVertical, Languages, Paintbrush, Palette, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -22,7 +22,7 @@ let turned: 1 | -1 | 0 = 0;
 const page = () => document.querySelector<HTMLElement>("[data-reading]");
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Phone app only: the bar over a chapter, the arrows below it, and turning the page with a swipe. */
+/** Phone app only: the tools over a chapter, the bar below it to change book and chapter, and turning the page with a swipe. */
 export function ReaderBar({ bookId, chapter, prev, next }: { bookId: string; chapter: number; prev?: string; next?: string }) {
   const router = useRouter();
   const toast = useToast();
@@ -33,7 +33,7 @@ export function ReaderBar({ bookId, chapter, prev, next }: { bookId: string; cha
   const [sheet, setSheet] = useState<null | "chapter" | "version" | "theme" | "text" | "more">(null);
   const close = () => setSheet(null);
 
-  // The bars step aside while reading on, and come back on the way up.
+  // The bar on top steps aside while reading on, and comes back on the way up. The one below stays.
   useEffect(() => {
     const root = document.documentElement;
     let last = window.scrollY;
@@ -113,16 +113,11 @@ export function ReaderBar({ bookId, chapter, prev, next }: { bookId: string; cha
     };
   }, [router, prev, next]);
 
-  const arrow = "app-press app-card pointer-events-auto grid h-12 w-12 place-items-center rounded-full! text-ink shadow-lg";
   return (
     <>
       <header className="app-bar">
         <button type="button" onClick={() => goBack(router, () => {})} aria-label="Back" className="app-icon"><ArrowLeft className="h-[22px] w-[22px]" strokeWidth={1.9} /></button>
-        <button type="button" onClick={() => setSheet("chapter")} aria-haspopup="dialog" aria-label={`${label}. Choose another chapter`} className="app-press min-h-11 min-w-0 flex-1 pl-0.5 text-left">
-          <span className="flex items-center gap-0.5 text-[1.05rem] font-semibold leading-tight text-ink"><span className="truncate">{label}</span><ChevronDown className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} aria-hidden /></span>
-          <span className="block truncate text-[0.75rem] leading-tight text-muted">{version}</span>
-        </button>
-        <div className="app-icons">
+        <div className="app-icons ml-auto">
           <button type="button" onClick={() => window.dispatchEvent(new Event("bc:draw"))} aria-label="Draw on this page" className="app-icon"><Paintbrush className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
           <button type="button" onClick={() => setSheet("version")} aria-haspopup="dialog" aria-label={`Bible and language: ${version}. Change`} className="app-icon"><Languages className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
           <button type="button" onClick={() => setSheet("theme")} aria-haspopup="dialog" aria-label="Theme" className="app-icon"><Palette className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
@@ -130,9 +125,13 @@ export function ReaderBar({ bookId, chapter, prev, next }: { bookId: string; cha
           <button type="button" onClick={() => setSheet("more")} aria-haspopup="dialog" aria-label="More" className="app-icon"><EllipsisVertical className="h-[20px] w-[20px]" strokeWidth={1.9} /></button>
         </div>
       </header>
-      <nav aria-label="Chapters" className="app-turn pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex justify-between">
-        {prev ? <Link href={prev} replace onClick={() => { turned = -1; }} aria-label="Previous chapter" className={arrow}><ChevronLeft className="h-6 w-6" /></Link> : <span />}
-        {next && <Link href={next} replace onClick={() => { turned = 1; }} aria-label="Next chapter" className={arrow}><ChevronRight className="h-6 w-6" /></Link>}
+      <nav aria-label="Chapters" className="app-turn">
+        {prev ? <Link href={prev} replace onClick={() => { turned = -1; }} aria-label="Previous chapter" className="app-icon"><ChevronLeft className="h-6 w-6" /></Link> : <span className="w-11" />}
+        <button type="button" onClick={() => setSheet("chapter")} aria-haspopup="dialog" aria-label={`${label}. Choose another book or chapter`} className="app-press min-h-12 min-w-0 flex-1 px-2 text-center">
+          <span className="flex items-center justify-center gap-1 text-[1.05rem] font-semibold leading-tight text-ink"><span className="truncate">{label}</span><ChevronUp className="h-4 w-4 shrink-0 text-accent" strokeWidth={2.2} aria-hidden /></span>
+          <span className="block truncate text-[0.75rem] leading-tight text-muted">{version}</span>
+        </button>
+        {next ? <Link href={next} replace onClick={() => { turned = 1; }} aria-label="Next chapter" className="app-icon"><ChevronRight className="h-6 w-6" /></Link> : <span className="w-11" />}
       </nav>
 
       <BookPicker open={sheet === "chapter"} onClose={close} book={book} chapter={chapter} />
