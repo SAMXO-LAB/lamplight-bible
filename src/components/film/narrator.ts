@@ -5,7 +5,7 @@
  * line is read by a voice that runs on the device (./voice.ts). A browser can also believe it is
  * speaking when nothing is heard, so the viewer can choose that voice too.
  */
-import { deviceVoices, neuralSupported, NEURAL_LANGUAGES } from "./voice";
+import { canMake, deviceVoices, neuralSupported } from "./voice";
 
 const PREFERRED = [
   /natural/i, /neural/i, /premium/i, /enhanced/i,
@@ -30,14 +30,14 @@ const FASTEST = 12;
  */
 export type NarratorTrouble = "blocked" | "no-voice";
 
-function pickVoice(lang: string): SpeechSynthesisVoice | null {
+function pickVoice(lang: string, code: string): SpeechSynthesisVoice | null {
   const base = lang.split("-")[0].toLowerCase();
-  // Urdu voices read the Arabic script, but the site's Urdu text is in Devanagari: use the on-device Urdu voice.
-  if (base === "ur") return null;
+  // Urdu voices read the Arabic script, but the IRV Urdu is in Devanagari: use the on-device Urdu voice.
+  if (code === "ur") return null;
   const all = window.speechSynthesis.getVoices().filter((v) => !failed.has(v.voiceURI));
   const voices = all.filter((v) => v.lang.replace("_", "-").toLowerCase().split("-")[0] === base);
   if (!voices.length) return null;
-  // for Indian languages, an Indian voice first
+  // for Indian languages an Indian voice first, for Chinese the one its letters belong to
   const exact = voices.filter((v) => v.lang.replace("_", "-").toLowerCase() === lang.toLowerCase());
   if (base !== "en" && exact.length) return exact.find((v) => /google|natural|neural/i.test(v.name)) ?? exact[0];
   for (const re of PREFERRED) {
@@ -69,16 +69,16 @@ export class Narrator {
 
   constructor() {
     if (!Narrator.available()) return;
-    this.voice = pickVoice(this.lang);
+    this.voice = pickVoice(this.lang, this.code);
     // Chrome loads its voices a moment after the page does.
-    window.speechSynthesis.addEventListener?.("voiceschanged", () => { this.voice = pickVoice(this.lang); });
+    window.speechSynthesis.addEventListener?.("voiceschanged", () => { this.voice = pickVoice(this.lang, this.code); });
   }
 
-  /** Read in another language: a BCP 47 tag such as "te-IN", and the site's language code ("te"). */
-  setLang(lang: string, code = lang.split("-")[0]) {
+  /** Read in another language: a BCP 47 tag such as "te-IN", and the name of our own voice for it ("te") or anything else. */
+  setLang(lang: string, code: string) {
     this.lang = lang;
     this.code = code;
-    if (Narrator.available()) this.voice = pickVoice(lang);
+    if (Narrator.available()) this.voice = pickVoice(lang, code);
   }
 
   /** Reading speed, 1 being normal (the film's speed setting). */
@@ -90,7 +90,7 @@ export class Narrator {
   /** Whether lines are read by the on-device voice rather than the browser's own. */
   private neural() {
     const needed = Narrator.prefersOwn() || silent.has(this.code) || !Narrator.available() || (this.code !== "en" && !this.voice);
-    return needed && neuralSupported() && NEURAL_LANGUAGES.includes(this.code);
+    return needed && neuralSupported() && canMake(this.code);
   }
 
   /** Whether the next line needs the on-device voice, which is not here yet. */
@@ -118,8 +118,8 @@ export class Narrator {
   }
 
   /** Wait (briefly) for the browser to list its voices, then say whether it has one for the language. */
-  static async hasRealVoice(lang: string) {
-    if (!Narrator.available() || Narrator.prefersOwn()) return false;
+  static async hasRealVoice(lang: string, code: string) {
+    if (!Narrator.available() || (Narrator.prefersOwn() && canMake(code)) || silent.has(code)) return false;
     const synth = window.speechSynthesis;
     if (!synth.getVoices().length) {
       await new Promise<void>((resolve) => {
@@ -127,7 +127,12 @@ export class Narrator {
         synth.addEventListener?.("voiceschanged", () => { window.clearTimeout(id); resolve(); }, { once: true });
       });
     }
-    return pickVoice(lang) !== null;
+    return pickVoice(lang, code) !== null;
+  }
+
+  /** Languages ("fr") the browser or phone has voices for. */
+  static languages() {
+    return new Set(Narrator.available() ? window.speechSynthesis.getVoices().map((v) => v.lang.split(/[-_]/)[0].toLowerCase()) : []);
   }
 
   /** Read a line; onBoundary reports how far through the line the voice is (a character index). */
@@ -140,6 +145,8 @@ export class Narrator {
       return;
     }
     if (!Narrator.available()) { onEnd(); this.onTrouble?.("no-voice"); return; }
+    // no voice for the language: an English one would only spell out strange words
+    if (this.code !== "en" && !this.voice) { onEnd(); return; }
     const synth = window.speechSynthesis;
     const id = ++this.token;
     synth.cancel();
@@ -158,7 +165,7 @@ export class Narrator {
       if (heard) { done(); return; }
       const used = this.voice?.voiceURI;
       if (used) failed.add(used);
-      this.voice = pickVoice(this.lang);
+      this.voice = pickVoice(this.lang, this.code);
       if (used && this.voice && failed.size < TRIES) { this.say(text, onEnd, onBoundary); return; }
       silent.add(this.code);
       done();

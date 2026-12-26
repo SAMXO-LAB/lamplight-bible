@@ -1,5 +1,6 @@
 /**
- * Languages the chapter films can be watched in. English uses the site's own text; the Indian
+ * English and the Indian languages, which the site carries itself; the films and the reader offer the
+ * rest of the world's too (src/lib/languages). English uses the site's own text; the Indian
  * languages use the Indian Revised Version (IRV) by Bridge Connectivity Solutions, CC BY-SA 4.0,
  * served as static files from public/texts/<code>/<BOOK>.json (built by scripts/build-world.py).
  */

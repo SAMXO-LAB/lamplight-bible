@@ -1,13 +1,14 @@
 "use client";
 
-import { Check, Search } from "lucide-react";
+import { Check, Search, Volume2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Narrator } from "@/components/film/narrator";
 import { FIRST_LANGUAGES, coverage, hasBook, loadLanguages, searchLanguages, type ReadingLanguage } from "@/lib/languages";
 
 const PAGE = 60;
 
 /** Every language in a list that can be searched by its name, its own name or a country. */
-export function LanguageList({ current, onPick, bookId, bookName, page }: {
+export function LanguageList({ current, onPick, bookId, bookName, page, narration }: {
   current: string;
   onPick: (l: ReadingLanguage) => void;
   /** Says so on languages that do not have this book yet. */
@@ -15,11 +16,14 @@ export function LanguageList({ current, onPick, bookId, bookName, page }: {
   bookName?: string;
   /** On a page of its own rather than in a sheet: names each translation's owner and licence too. */
   page?: boolean;
+  /** For a film: marks the languages that can be heard, not only read. */
+  narration?: boolean;
 }) {
   const [all, setAll] = useState<ReadingLanguage[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
+  const [device] = useState(() => (narration ? Narrator.languages() : new Set<string>()));
   const more = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
@@ -82,7 +86,9 @@ export function LanguageList({ current, onPick, bookId, bookName, page }: {
                   </span>
                   {page && (l.credit || l.licence) && <span className="mt-0.5 block text-xs text-faint">{[l.credit, l.licence?.name].filter(Boolean).join(" · ")}</span>}
                 </span>
-                <span className="shrink-0 text-right text-xs text-muted">{missing ? `No ${bookName} yet` : coverage(l)}</span>
+                <span className="flex shrink-0 items-center gap-1.5 text-right text-xs text-muted">
+                  {missing ? `No ${bookName} yet` : !narration ? coverage(l) : l.voice || device.has(l.speech.split("-")[0]) ? <><Volume2 className="h-3.5 w-3.5 text-accent" aria-hidden /> Voice</> : "Subtitles"}
+                </span>
                 <Check className={`h-4 w-4 shrink-0 text-accent ${l.code === current ? "" : "invisible"}`} strokeWidth={2} aria-hidden />
               </button>
             </li>

@@ -67,7 +67,7 @@ export const FEATURES: Feature[] = [
   // ── In a chapter ──
   {
     id: "film", group: "In a chapter", title: "Watch the chapter",
-    text: "Every chapter has a film. Press play: a storyteller reads it aloud while the words turn into moving pictures. You can change its language and speed.",
+    text: "Every chapter has a film. Press play: a storyteller reads it aloud while the words turn into moving pictures. You can change its speed, and its language: the list says which ones can be heard.",
     tour: { on: "chapter", target: "#chapter-film [role=region]" },
   },
   {

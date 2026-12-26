@@ -26,6 +26,8 @@ interface WorldEntry {
   b: string;
   /** The country it is listed under. */
   p?: string;
+  /** The voice that can read it aloud (scripts/build-world-voices.mjs). */
+  v?: string;
   r?: 1;
 }
 
@@ -46,6 +48,12 @@ export interface ReadingLanguage {
   /** Books it has, in the order of BOOK_IDS. */
   books: boolean[];
   count: number;
+  /** BCP 47 tag to look for a voice of the device's own with. */
+  speech: string;
+  /** Bible Comet's own narrator voice for it (components/film/voice.ts), if there is one. */
+  voice: string | null;
+  /** The word for "Part" on a film's title cards, where it is known. */
+  part?: string;
 }
 
 export interface LanguageVerse { n: number; text: string }
@@ -73,6 +81,13 @@ const TAGS: Record<string, string> = {
   "w:urdoucv": "ur", "w:arbnav": "ar", "w:arb-vd": "ar", "w:pesopcb": "fa", "w:pesOPV": "fa", "w:russyn": "ru", "w:srp1868": "sr-Cyrl", "w:srp1865": "sr-Latn",
 };
 
+/** Where a language is spoken in more than one way, the one the text is written for. */
+const SPEECH: Record<string, string> = { "zh-Hans": "zh-CN", "zh-Hant": "zh-TW", "sr-Cyrl": "sr-RS", "sr-Latn": "sr-RS", por: "pt-BR" };
+/** "swh" is "sw" to a browser or phone. */
+function speechTag(tag: string) {
+  try { return SPEECH[tag] ?? Intl.getCanonicalLocales(tag)[0]; } catch { return tag; }
+}
+
 /** Offered first in the list, after English and the Indian languages: the most widely spoken. */
 const WIDELY_SPOKEN = ["cmncbs", "cmn-cu89t", "spaRV1909", "arbnav", "poronbv", "fraLSG", "russyn", "urdoucv", "indayt", "deu1951", "JapKougo", "swhonen", "KorRV",
   "turytc", "vieovcb", "pesopcb", "tglulb", "thaKJV", "ita1927", "hausa", "yor", "ibo", "amh", "npioncb", "myajvb", "ukr1871", "polubg", "zul"].map((id) => `w:${id}`);
@@ -93,6 +108,9 @@ const BUILT_IN: ReadingLanguage[] = FILM_LANGUAGES.map((l) => ({
   rtl: Boolean(l.rtl),
   books: ALL_BOOKS,
   count: 66,
+  speech: l.speech,
+  voice: l.code,
+  part: l.part,
 }));
 
 /** 66 bits, padded to 17 hexadecimal digits. */
@@ -107,6 +125,7 @@ function fromEntry(e: WorldEntry): ReadingLanguage {
   return {
     code, name: e.n ?? e.en, english: e.en, title: e.t, credit: e.c, licence: LICENCES[e.l], place: e.p ?? "",
     iso: e.iso, tag: TAGS[code] ?? e.iso, rtl: Boolean(e.r), books, count: books.filter(Boolean).length,
+    speech: speechTag(TAGS[code] ?? e.iso), voice: e.v ? `mms-${e.v}` : null,
   };
 }
 
@@ -126,6 +145,13 @@ export function loadLanguages(): Promise<ReadingLanguage[]> {
 export const FIRST_LANGUAGES = BUILT_IN.length + WIDELY_SPOKEN.length;
 
 const builtIn = (code: string) => BUILT_IN.find((l) => l.code === code);
+
+/** English, which is always at hand. */
+export const ENGLISH = BUILT_IN[0];
+/** The language with this code, or null if there is none; rejects when the list cannot be fetched. */
+export async function findLanguage(code: string): Promise<ReadingLanguage | null> {
+  return builtIn(code) ?? (await loadLanguages()).find((l) => l.code === code) ?? null;
+}
 
 /** The language with this code; null while the world list is on its way. An unknown code is English. */
 export function useLanguage(code: string): ReadingLanguage | null {

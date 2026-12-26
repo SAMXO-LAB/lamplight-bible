@@ -4,12 +4,17 @@
  * The voices are Meta's MMS text-to-speech models (facebook/mms-tts-*, CC BY-NC 4.0), converted to
  * ONNX and quantized by scripts/build-voices.py, and run with ONNX Runtime Web (MIT). Each voice is
  * downloaded once (about 37 MB) and kept in the browser's cache, so it works offline afterwards.
+ * A language named "mms-yor" is one of the world's others: its voice is made here, from what Meta
+ * publishes (pour.mjs, about 113 MB to download, 37 MB kept).
  *
- * Messages in:  { type: "load", lang }  { type: "say", id, lang, text }  { type: "cancel", below }
+ * Messages in:  { type: "load", lang, kept? }  (kept: only if the voice is already here)
+ *                { type: "say", id, lang, text }  { type: "cancel", below }
  * Messages out: { type: "progress", lang, loaded, total }  { type: "ready", lang }
  *               { type: "audio", id, pcm, rate }  { type: "error", id?, lang?, message }
  */
 import * as ort from "/voices/ort/ort.wasm.min.mjs";
+import { tokens } from "./letters.mjs";
+import { pour } from "./pour.mjs";
 
 const VERSION = "v1";
 /** The phone app carries this file but not the voices, which it gets from the website: worker.mjs?from=https://… */
@@ -51,37 +56,50 @@ async function download(url, onProgress) {
   return bytes;
 }
 
-async function load(code) {
-  if (lang === code && session) return;
+/** One of our own small files, which the phone app has inside it. */
+async function own(name) {
+  const res = await fetch(`/voices/world/${name}`);
+  if (!res.ok) throw new Error(`No ${name} (${res.status})`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** A voice from public/voices/v1. */
+async function indian(code, onProgress) {
   const base = `${FROM}/voices/${VERSION}/${code}`;
-  meta = JSON.parse(new TextDecoder().decode(await download(`${base}.json`)));
-  const model = await download(`${base}.onnx`, (loaded, total) => self.postMessage({ type: "progress", lang: code, loaded, total }));
+  const { vocab, rate } = JSON.parse(new TextDecoder().decode(await download(`${base}.json`)));
+  return { meta: { vocab, rate }, model: await download(`${base}.onnx`, onProgress) };
+}
+
+/** A voice of any other language, made here the first time. */
+async function world(id, onProgress, kept) {
+  const { letters, roman } = JSON.parse(new TextDecoder().decode(await own(`${id}.json`)));
+  const vocab = Object.fromEntries(letters.map((c, n) => [c, n]));
+  const key = `/voices/${VERSION}/mms-${id}.onnx`; // voice.ts looks for it too
+  const cache = await caches.open(CACHE).catch(() => null);
+  const hit = await cache?.match(key);
+  let model = hit && new Uint8Array(await hit.arrayBuffer());
+  if (!model) {
+    if (kept) throw new Error("This voice is not here yet");
+    model = await pour(id, own, onProgress);
+    await cache?.put(key, new Response(model, { headers: { "content-type": "application/octet-stream" } })).catch(() => {});
+  }
+  return { meta: { vocab, roman, rate: 16000 }, model };
+}
+
+async function load(code, kept) {
+  if (lang === code && session) return;
+  const onProgress = (loaded, total) => self.postMessage({ type: "progress", lang: code, loaded, total });
+  const voice = code.startsWith("mms-") ? await world(code.slice(4), onProgress, kept) : await indian(code, onProgress);
+  const { model } = voice;
   const s = await ort.InferenceSession.create(model, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
   if (session) await session.release().catch(() => {});
   session = s;
+  meta = voice.meta;
   lang = code;
 }
 
-/** The model's characters, with a blank between each one (as the MMS VITS tokenizer does). */
-function tokenize(text) {
-  const t = meta.lower ? text.toLowerCase() : text;
-  const ids = [];
-  for (const ch of Array.from(t)) {
-    const id = meta.vocab[ch];
-    if (id !== undefined) ids.push(id);
-  }
-  // trim the spaces at either end
-  const space = meta.vocab[" "];
-  while (ids.length && ids[0] === space) ids.shift();
-  while (ids.length && ids[ids.length - 1] === space) ids.pop();
-  if (!meta.blank) return ids;
-  const out = new Array(ids.length * 2 + 1).fill(meta.pad);
-  ids.forEach((id, i) => { out[i * 2 + 1] = id; });
-  return out;
-}
-
 async function speak(text) {
-  const ids = tokenize(text);
+  const ids = tokens(text, meta.vocab, meta.roman);
   if (ids.length < 3) return new Float32Array(0);
   const n = ids.length;
   const feeds = {
@@ -98,7 +116,7 @@ self.onmessage = ({ data }) => {
   chain = chain.then(async () => {
     try {
       if (data.type === "load") {
-        await load(data.lang);
+        await load(data.lang, data.kept);
         self.postMessage({ type: "ready", lang: data.lang });
       } else if (data.type === "say") {
         if (data.id < skipBelow) return;

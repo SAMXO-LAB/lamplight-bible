@@ -371,9 +371,11 @@ body {
   font-weight: 600;
   color: var(--accent);
   vertical-align: 0.6em;
-  margin-right: 0.25em;
+  margin-inline: 0.7em 0.7em;
   letter-spacing: 0.02em;
 }
+/* a number that opens its paragraph has the margin of the page before it */
+.scripture p > .verse:first-child > .vnum:first-child { margin-inline-start: 0; }
 .dropcap::first-letter {
   float: left;
   font-family: var(--font-display);
@@ -399,8 +401,9 @@ html:is([data-theme="midnight"], [data-theme="christmas"], [data-theme="burgundy
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-.verse:hover {
-  background: color-mix(in oklab, var(--accent) 7%, transparent);
+/* on a phone, "hover" would stay behind on the last verse touched */
+@media (hover: hover) {
+  .verse:hover { background: color-mix(in oklab, var(--accent) 7%, transparent); }
 }
 .verse[data-selected="true"] {
   background: color-mix(in oklab, var(--accent) 14%, transparent);
@@ -1271,6 +1274,9 @@ html[data-app] :is(a, button) { touch-action: manipulation; }
 .app-bar { top: 0; height: var(--app-top); align-items: center; padding: env(safe-area-inset-top) 0.5rem 0; }
 .app-tabs { bottom: 0; height: var(--app-bottom); padding: 0 0.25rem env(safe-area-inset-bottom); border-top: 1px solid var(--line); }
 .app-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border-radius: 99px; color: var(--ink); }
+/* a chapter has five of them beside its name */
+.app-icons { display: flex; flex-shrink: 0; }
+.app-icons .app-icon { width: clamp(2.3rem, 10.6vw, 2.75rem); }
 .app-card { border-radius: 1rem; background: var(--raised); box-shadow: 0 0 0 1px color-mix(in oklab, var(--line) 65%, transparent); }
 .app-row { display: flex; width: 100%; min-height: 3.5rem; align-items: center; gap: 0.9rem; padding: 0.6rem 1rem; text-align: left; }
 .app-main { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; border-radius: 99px; padding: 0 1.5rem; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
