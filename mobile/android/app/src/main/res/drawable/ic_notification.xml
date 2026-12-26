@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shown in the status bar with the daily verse. Android uses only its shape. -->
+<!-- The comet of the icon, shown in the status bar with the daily verse. Android uses only its shape. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M10.9,2 h2.2 v3 h3 v2.2 h-3 v5.3 h-2.2 v-5.3 h-3 v-2.2 h3 z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M2,14 Q7.3,12.2 11.4,14.9 V21.5 Q7.3,19 2,20.6 Z M22,14 Q16.7,12.2 12.6,14.9 V21.5 Q16.7,19 22,20.6 Z" />
+    <group android:scaleX="0.0462" android:scaleY="0.0462" android:translateX="-14.24" android:translateY="1.26">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M330,358 Q547,332 704.6,187.5 L727.4,216.5 Q533,363 330,366 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M716,104 Q732,186 806,202 Q732,218 716,300 Q700,218 626,202 Q700,186 716,104 Z" />
+    </group>
 </vector>
