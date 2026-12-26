@@ -1,6 +1,7 @@
 /**
  * Installs out/now.apk on the simulated phone and lets the app update itself to out/next.apk, which this
  * computer serves in place of the website. Usage: node update.mjs <API level>. Pictures and a report go to out/.
+ * Then it changes the theme and looks at the app's icon.
  * Pages are used through the WebView's debugger, and the phone's own screens with real taps.
  */
 import { execFileSync } from "node:child_process";
@@ -88,7 +89,7 @@ function nodes() {
 const tap = ({ x, y }) => adb("shell", "input", "tap", String(x), String(y));
 const inFront = () => /mCurrentFocus=.*?([\w.]+)\/|topResumedActivity=.*? ([\w.]+)\//.exec(adb("shell", "dumpsys", "window", "windows") + adb("shell", "dumpsys", "activity", "activities"));
 const version = () => /versionName=(\S+)/.exec(adb("shell", "dumpsys", "package", APP))?.[1];
-const open = () => adb("shell", "am", "start", "-W", "-n", `${APP}/.MainActivity`);
+const open = () => adb("shell", "am", "start", "-W", "-n", `${APP}/.AppActivity`);
 
 try {
   const next = JSON.parse(readFileSync(`${OUT}version.json`, "utf8"));
@@ -130,7 +131,7 @@ try {
   await wait(1500);
   shot("switch-on");
   say("PASS the phone's switch opens, and is turned on");
-  if (adb("shell", "pidof", APP).trim() && !/MainActivity/.test(quiet("shell", "dumpsys", "activity", "activities").match(/topResumedActivity.*|mResumedActivity.*/)?.[0] ?? "")) adb("shell", "input", "keyevent", "4");
+  if (adb("shell", "pidof", APP).trim() && !/AppActivity/.test(quiet("shell", "dumpsys", "activity", "activities").match(/topResumedActivity.*|mResumedActivity.*/)?.[0] ?? "")) adb("shell", "input", "keyevent", "4");
   await wait(1500);
   if (!quiet("shell", "pidof", APP).trim()) { say("(this Android closed the app when the switch was turned on)"); open(); }
 
@@ -177,6 +178,35 @@ try {
     say((await text()).includes("Update available") ? "FAIL still offers the update" : "PASS no longer offers an update");
   }
   shot("new-version");
+
+  // the icon: put one on the home screen by hand, change the theme, leave the app
+  const icons = () => nodes().filter((n) => n.text === "Bible Comet");
+  const home = async () => { adb("shell", "input", "keyevent", "3"); await wait(2500); };
+  await home();
+  adb("shell", "input", "swipe", "540", "1900", "540", "500", "250");
+  await wait(2500);
+  const [inList] = icons();
+  if (inList) adb("shell", "input", "draganddrop", String(inList.x), String(inList.y), "540", "1100", "2500");
+  await wait(2000);
+  await home();
+  const placed = icons().length > 0;
+  shot("home-burgundy");
+  for (const theme of ["midnight", "rosewater", "burgundy"]) {
+    open();
+    await until("the app", () => page("!!window.Capacitor"));
+    const pid = adb("shell", "pidof", APP).trim();
+    await page(pages ? `document.documentElement.dataset.theme = "${theme}", 0` : `Capacitor.nativePromise("AppIcon", "set", { theme: "${theme}" })`);
+    await wait(1500);
+    await home();
+    await wait(2500);
+    shot(`home-${theme}`);
+    const entry = adb("shell", "cmd", "package", "query-activities", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", APP).match(/com\.biblecomet\.app\/\S+/g) ?? [];
+    const right = entry.length === 1 && entry[0].endsWith(theme === "burgundy" ? "/.MainActivity" : `/.icons.${theme}`);
+    say(`${right ? "PASS" : "FAIL"} the icon of ${theme}: ${entry.join(", ")}`);
+    if (adb("shell", "pidof", APP).trim() !== pid) say("FAIL the app was closed for its new icon");
+    if (placed) say(`${icons().length ? "PASS" : "FAIL"} the icon on the home screen stays there`);
+  }
+  if (!placed) say("(no icon could be put on this home screen)");
 } catch (e) {
   say(`FAIL ${e.message}`);
   shot("failed");

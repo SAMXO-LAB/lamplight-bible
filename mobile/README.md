@@ -83,3 +83,6 @@ Redirect URLs, as `com.biblecomet.app://auth/callback**`.
 
 The burgundy cover is in `mobile/icon`, in layers. `node scripts/app-icons.mjs` draws the launcher icons and the opening picture from it. The notification icon and the one-colour icon are
 `res/drawable/ic_notification.xml` and `ic_monochrome.xml`.
+
+Each theme has the icon in its own colours (`mobile/icon/themes.json`). `AppIconPlugin` turns the right one on when the person leaves
+the app. A new theme needs its colours there, an `<activity-alias>` in `AndroidManifest.xml` and its name in the plugin.

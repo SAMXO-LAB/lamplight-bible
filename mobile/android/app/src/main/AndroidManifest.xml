@@ -11,16 +11,11 @@
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
-            android:name=".MainActivity"
+            android:name=".AppActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:exported="true">
-
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
 
             <!-- Back from signing in with Google or from an email link -->
             <intent-filter>
@@ -48,6 +43,81 @@
             </intent-filter>
 
         </activity>
+
+        <!-- One icon for each theme, of which one is on (AppIconPlugin). The first is the icon of the burgundy theme. It keeps
+             the name of the app's screen in 1.4, so that the icon on people's home screens stays where it is. -->
+        <activity-alias android:name=".MainActivity" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_launcher" android:label="@string/title_activity_main" android:enabled="true" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.midnight" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_midnight" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.space" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_space" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.christmas" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_christmas" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.heavenly" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_heavenly" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.parchment" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_parchment" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.olive" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_olive" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.ocean" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_ocean" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.rosewater" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_rosewater" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.minimal" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_minimal" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.vintage" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_vintage" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".icons.celestial" android:targetActivity=".AppActivity" android:icon="@mipmap/ic_celestial" android:label="@string/title_activity_main" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <receiver android:name=".UpdatesReceiver" android:exported="false">
             <intent-filter>
