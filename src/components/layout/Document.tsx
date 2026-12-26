@@ -11,7 +11,7 @@ import "@fontsource-variable/inter";
 import "@fontsource/caveat/500.css";
 import "@/app/globals.css";
 import { SITE_URL } from "@/lib/site";
-import { APP_BG, DARK_THEMES, THEME_BG } from "@/lib/theme-colors";
+import { APP_BG, DARK_THEMES, START_THEME, THEME_BG } from "@/lib/theme-colors";
 import { APP_START } from "@/components/app/start";
 import { IN_APP } from "@/lib/app/env";
 
@@ -56,7 +56,7 @@ export function Document({ children }: { children: React.ReactNode }) {
   return (
     // data-app turns on the app's own look (see "The phone app" in globals.css).
     // data-scroll-behavior lets Next jump, not glide, to the top of a new page.
-    <html lang="en" data-theme="midnight" data-app={IN_APP ? "" : undefined} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="en" data-theme={START_THEME} data-app={IN_APP ? "" : undefined} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="dark" />
         {IN_APP && <script dangerouslySetInnerHTML={{ __html: APP_START }} />}

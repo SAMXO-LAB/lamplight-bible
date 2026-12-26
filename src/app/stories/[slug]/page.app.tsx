@@ -26,9 +26,9 @@ export default async function StoryPage({ params }: { params: Promise<{ slug: st
   return (
     <article className="app-page">
       <StoryPicture story={story} className="rounded-2xl" />
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Link href={href} className="app-main"><BookOpen className="h-[18px] w-[18px]" aria-hidden /> Read {label}</Link>
-        <Link href={`${href}#chapter-film`} className="app-press app-card flex min-h-12 items-center justify-center gap-2 rounded-full! font-semibold text-ink"><Play className="h-4 w-4 fill-current text-accent" aria-hidden /> Watch</Link>
+      <div className="mt-4 grid grid-cols-[1fr_auto] gap-3">
+        <Link href={href} className="app-main whitespace-nowrap"><BookOpen className="h-[18px] w-[18px]" aria-hidden /> Read {label}</Link>
+        <Link href={`${href}#chapter-film`} className="app-press app-card flex min-h-12 items-center justify-center gap-2 rounded-full! px-7 font-semibold text-ink"><Play className="h-4 w-4 fill-current text-accent" aria-hidden /> Watch</Link>
       </div>
       <p className="mt-5 px-1 text-[0.85rem] text-muted">{story.passage}</p>
       <div className="mt-2 space-y-4 px-1 font-serif text-[1.18rem] leading-[1.65] text-ink">

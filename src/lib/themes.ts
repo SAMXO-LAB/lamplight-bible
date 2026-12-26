@@ -1,3 +1,5 @@
+import { START_THEME } from "@/lib/theme-colors";
+
 export type ThemeId =
   | "parchment" | "heavenly" | "midnight" | "olive" | "burgundy"
   | "ocean" | "rosewater" | "minimal" | "vintage" | "celestial" | "christmas" | "space";
@@ -25,14 +27,14 @@ export const THEMES: ThemeDef[] = [
   { id: "celestial", name: "Celestial", mood: "Deep navy, stars, gold type", swatch: ["#0c1330", "#ebe6d6", "#e0c27a"], dark: true },
 ];
 
-export const DEFAULT_THEME: ThemeId = "midnight";
+export const DEFAULT_THEME: ThemeId = START_THEME;
 
 /** True from 1 December to 6 January (Epiphany). */
 export function isChristmasSeason(d = new Date()) {
   return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
 }
 
-/** The theme for someone who has never picked one. Midnight all year; Christmas is one tap away in the picker. */
+/** The theme for someone who has never picked one, the same all year; Christmas is one tap away in the picker. */
 export function seasonalTheme(): ThemeId {
   return DEFAULT_THEME;
 }

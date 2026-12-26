@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: "com.biblecomet.app",
   appName: "Bible Comet",
   webDir: "out", // made by `npm run app:web`
-  backgroundColor: "#0b0b0c",
+  backgroundColor: "#2a0f14",
   loggingBehavior: "debug",
   android: { path: "mobile/android" },
   ios: { path: "mobile/ios" },

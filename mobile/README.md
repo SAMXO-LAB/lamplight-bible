@@ -73,5 +73,5 @@ Redirect URLs, as `com.biblecomet.app://auth/callback**`.
 
 ## Icons
 
-`node scripts/app-icons.mjs` draws the launcher icons again. The notification icon and the one-colour icon are
+The burgundy cover is in `mobile/icon`, in layers. `node scripts/app-icons.mjs` draws the launcher icons and the opening picture from it. The notification icon and the one-colour icon are
 `res/drawable/ic_notification.xml` and `ic_monochrome.xml`.
