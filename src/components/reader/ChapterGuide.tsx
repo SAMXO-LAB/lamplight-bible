@@ -28,7 +28,7 @@ export function ChapterGuide({ label, abbreviation, events, characters, themes, 
 
   return (
     <section data-chrome className="cx mx-auto mt-24 max-w-5xl" aria-labelledby="experience">
-      <header className="cx-reveal text-center">
+      <header data-tour="guide" className="cx-reveal text-center">
         <p className="cx-kicker">Chapter guide</p>
         <h2 id="experience" className="display mt-3 text-[2.4rem] text-ink md:text-5xl">The chapter experience</h2>
         <div className="cx-orn" aria-hidden><span /><i>✦</i><span /></div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookA, CalendarRange, Clock, Compass, Headphones, Image as ImageIcon, Layers, Map, Sparkles, Users } from "lucide-react";
+import { BookA, CalendarRange, CircleHelp, Clock, Compass, Headphones, Image as ImageIcon, Layers, Map, Sparkles, Users } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
 
 export const metadata: Metadata = { title: "Explore", description: "Themes, timeline, characters, maps, dictionary, collections and reading plans." };
@@ -15,6 +15,7 @@ const ITEMS = [
   { href: "/plans", title: "Reading plans", text: "Seven days, thirty days, ninety days or the whole Bible in a year.", icon: CalendarRange },
   { href: "/daily", title: "Daily reading", text: "Today's chapter with its illustration and overview.", icon: Sparkles },
   { href: "/illustrations", title: "Chapter illustrations", text: "Every chapter's visual experience, and which are finished.", icon: ImageIcon },
+  { href: "/help", title: "How to use", text: "Every feature in plain words, and a tour that shows them one by one.", icon: CircleHelp },
   { href: "/about#audio", title: "Audio Bible", text: "Not available yet: needs a licensed audio recording.", icon: Headphones, muted: true },
 ];
 
