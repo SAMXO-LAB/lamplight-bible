@@ -19,7 +19,7 @@ for (const code of ["kjv", "bsb", "web"]) await cp(`data/${code}`, `${OUT}/scrip
 
 // Fetched from the website when someone asks for them (`remote` in src/lib/app/env.ts): 890 MB together.
 // The rest is for browsers and search engines only.
-const extra = ["voices/v1", "voices/README.md", "texts/world", "sw.js", "screenshots", "sitemap.xml", "robots.txt", "opengraph-image", ...(await readdir(OUT)).filter((f) => /^google.*\.html$/.test(f))];
+const extra = ["voices/v1", "voices/README.md", "texts/world", "sw.js", "screenshots", "app/bible-comet.apk", "sitemap.xml", "robots.txt", "opengraph-image", ...(await readdir(OUT)).filter((f) => /^google.*\.html$/.test(f))];
 for (const p of extra) await rm(path.join(OUT, p), { recursive: true, force: true });
 
 // The app opens at index.html and moves between pages with their .txt files, so the other .html files are not used.

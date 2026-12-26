@@ -23,10 +23,18 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // The phone app sends people here for a newer version (mobile/README.md, "A new version").
-    return [{ source: "/app/android", destination: "https://github.com/samxo-lab/lamplight-bible/releases/latest/download/bible-comet.apk", permanent: false }];
+    return [{ source: "/app/android", destination: "/app/bible-comet.apk", permanent: false }];
   },
   async headers() {
     return [
+      {
+        source: "/app/bible-comet.apk",
+        headers: [
+          { key: "Content-Type", value: "application/vnd.android.package-archive" },
+          { key: "Content-Disposition", value: 'attachment; filename="bible-comet.apk"' },
+          { key: "Cache-Control", value: "no-cache" }, // the name stays the same from version to version
+        ],
+      },
       {
         source: "/app/version.json",
         headers: [
