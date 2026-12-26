@@ -42,6 +42,11 @@ export interface Timeline {
 /** Characters a narrator reads a second: English, and the Indian scripts (which pack more sound into each letter). */
 export const ENGLISH_READ_RATE = 15.5;
 export const INDIC_READ_RATE = 11.5;
+/** The same for any other text, by how much its letters say: one Chinese sign is a syllable or more. */
+export function readRate(text: string) {
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Hangul}\p{Script=Ethiopic}\p{Script=Yi}]/u.test(text)) return 5;
+  return /[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}]/u.test(text) ? 13.5 : INDIC_READ_RATE;
+}
 
 /** About how long a narrator takes to read a line, at an unhurried pace. */
 export function readSeconds(text: string, rate = ENGLISH_READ_RATE) {

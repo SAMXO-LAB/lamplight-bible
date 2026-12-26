@@ -15,7 +15,8 @@ chapters and verses follow the English Bible, because the site's pages, links an
 Writes:
   public/texts/world/<id>/<pack>.json.br   {"GEN": {"1": ["verse 1", ...]}}; six packs per Bible, compressed with
                                            Brotli and served with that Content-Encoding (see next.config.ts)
-  src/content/world-bibles.json       the list of languages, with licence and credit
+  src/content/world-bibles.json       the list of languages, with licence and credit; run
+                                      scripts/build-world-voices.mjs afterwards to add their narrator voices
   public/texts/<code>/<BOOK>.json     the Indian Revised Version, refreshed from the same archives
 """
 import collections, concurrent.futures, csv, html, json, os, re, shutil, subprocess, sys, unicodedata, zipfile

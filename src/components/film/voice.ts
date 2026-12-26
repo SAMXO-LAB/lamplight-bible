@@ -4,7 +4,8 @@
  *
  * The speech is made in a Web Worker (public/voices/worker.mjs) by Meta's MMS text-to-speech models,
  * converted for the browser by scripts/build-voices.py. Each language's voice is downloaded once,
- * about 37 MB, and kept in the browser's cache. One worker makes speech slower than it is said, so a
+ * about 37 MB, and kept in the browser's cache. The other languages of the world have theirs made
+ * from Meta's published files on the device itself, a larger download that the viewer is asked about. One worker makes speech slower than it is said, so a
  * few work side by side, on a verse cut into short pieces and on the verses after it.
  */
 
@@ -26,14 +27,24 @@ function wav(pcm: Float32Array, rate: number) {
 }
 const SILENCE = typeof window === "undefined" ? "" : "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 
-/** Codes of the languages that have a voice in public/voices. */
-export const NEURAL_LANGUAGES = ["en", "te", "hi", "ml", "ta", "kn", "mr", "gu", "bn", "or", "pa", "as", "ur"];
+/** Codes of the languages that have a voice in public/voices/v1. */
+const OWN_VOICES = ["en", "te", "hi", "ml", "ta", "kn", "mr", "gu", "bn", "or", "pa", "as", "ur"];
 export const VOICE_CREDIT = "Narration voices: Meta MMS text-to-speech (CC BY-NC 4.0), run on your device";
-const MB = 37;
+/** "mms-yor": a voice the device makes itself, from the much larger file Meta publishes (public/voices/pour.mjs). */
+const isWorld = (code: string) => code.startsWith("mms-");
+/** Whether there is a voice of ours by this name. */
+export const canMake = (code: string) => isWorld(code) || OWN_VOICES.includes(code);
+/** What has to be downloaded for a voice, in MB. */
+export const voiceSize = (code: string) => (isWorld(code) ? 113 : 37);
+/** Whether a voice that is a large download is on the device already. */
+export async function isKept(code: string) {
+  if (!isWorld(code)) return true;
+  try { return Boolean(await (await caches.open("bc-voices-v1")).match(`/voices/v1/${code}.onnx`)); } catch { return false; }
+}
 
 /** Split a verse into pieces of a few seconds each, at its punctuation. */
 export function speechPieces(text: string): string[] {
-  const bits = text.replace(/\s+/g, " ").trim().split(/(?<=[,;:.?!।॥—])\s+/);
+  const bits = text.replace(/\s+/g, " ").trim().split(/(?<=[,;:.?!।॥—؟،؛۔።፣፤։၊။])\s+|(?<=[，、；：。？！])/);
   const out: string[] = [];
   for (const b of bits) {
     const last = out[out.length - 1];
@@ -47,6 +58,8 @@ export function speechPieces(text: string): string[] {
     if (p.length <= max * 1.3) return [p];
     const count = Math.ceil(p.length / max);
     const size = p.length / count;
+    // Thai, Burmese and others leave no spaces between words
+    if (p.split(" ").every((w) => w.length > max)) return Array.from({ length: count }, (_, i) => p.slice(Math.round(i * size), Math.round((i + 1) * size)));
     const parts: string[] = [""];
     for (const w of p.split(" ")) {
       const at = parts.length - 1;
@@ -92,9 +105,6 @@ class Voices {
   static supported() {
     return typeof window !== "undefined" && typeof Worker !== "undefined" && typeof WebAssembly !== "undefined" && typeof Audio !== "undefined" && "caches" in window;
   }
-
-  /** Download size of one voice, in MB. */
-  readonly size = MB;
 
   onStatus(fn: (lang: string, progress: number | "ready" | "failed") => void) {
     this.listeners.add(fn);
@@ -164,7 +174,7 @@ class Voices {
   isReady(lang: string) { return this.readyLang === lang; }
 
   /** Load the voice into one worker. */
-  private teach(r: Reader, lang: string, onProgress?: (p: number) => void) {
+  private teach(r: Reader, lang: string, kept: boolean, onProgress?: (p: number) => void) {
     return new Promise<boolean>((resolve) => {
       r.lang = null;
       const end = (ok: boolean) => {
@@ -182,26 +192,26 @@ class Voices {
       const onErr = () => end(false); // the worker could not start, or has crashed
       r.worker.addEventListener("message", onMsg);
       r.worker.addEventListener("error", onErr);
-      r.worker.postMessage({ type: "load", lang });
+      r.worker.postMessage({ type: "load", lang, kept });
     });
   }
 
   /** Download a language's voice (once) and get it ready. The workers speak one language at a time. */
   load(lang: string): Promise<boolean> {
-    if (!Voices.supported() || !NEURAL_LANGUAGES.includes(lang)) return Promise.resolve(false);
+    if (!Voices.supported() || !canMake(lang)) return Promise.resolve(false);
     if (this.current?.lang === lang) return this.current.loaded;
     this.readyLang = null;
     for (const r of this.readers) r.lang = null;
     this.readers.sort((a, b) => Number(!!a.job) - Number(!!b.job)); // a free worker learns it first
     this.drop((j) => j.lang !== lang);
-    const loaded = this.teach(this.reader(0), lang, (p) => { if (this.current?.lang === lang) this.emit(lang, p); }).then((ok) => {
+    const loaded = this.teach(this.reader(0), lang, false, (p) => { if (this.current?.lang === lang) this.emit(lang, p); }).then((ok) => {
       if (this.current?.lang !== lang) return false; // another language was chosen meanwhile
       if (!ok) { this.current = null; this.emit(lang, "failed"); return false; }
       this.readyLang = lang;
       this.emit(lang, "ready");
       this.pump();
       // the others take the voice from the cache, once the first can start reading
-      for (let k = 1; k < readerCount(); k++) void this.teach(this.reader(k), lang).then(() => this.pump());
+      for (let k = 1; k < readerCount(); k++) void this.teach(this.reader(k), lang, true).then(() => this.pump());
       return true;
     });
     this.current = { lang, loaded };

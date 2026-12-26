@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeft, Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, EllipsisVertical, Paintbrush, Share2 } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, EllipsisVertical, Languages, Paintbrush, Palette, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReaderSettings } from "@/components/reader/ReaderSettings";
 import { Sheet } from "@/components/ui/Sheet";
+import { ThemeSwatches } from "@/components/ui/ThemePicker";
 import { useToast } from "@/components/ui/Toast";
 import { shareOrCopy } from "@/components/verse/VerseActions";
 import { publicUrl } from "@/lib/app/env";
@@ -29,7 +30,7 @@ export function ReaderBar({ bookId, chapter, prev, next }: { bookId: string; cha
   const label = chapterLabel(book, chapter);
   const version = useVersionName();
   const bookmarked = useLibrary((s) => Object.values(s.bookmarks).some((b) => !b.deleted && b.bookId === bookId && b.chapter === chapter && b.verse === null));
-  const [sheet, setSheet] = useState<null | "chapter" | "version" | "text" | "more">(null);
+  const [sheet, setSheet] = useState<null | "chapter" | "version" | "theme" | "text" | "more">(null);
   const close = () => setSheet(null);
 
   // The bars step aside while reading on, and come back on the way up.
@@ -117,12 +118,17 @@ export function ReaderBar({ bookId, chapter, prev, next }: { bookId: string; cha
     <>
       <header className="app-bar">
         <button type="button" onClick={() => goBack(router, () => {})} aria-label="Back" className="app-icon"><ArrowLeft className="h-[22px] w-[22px]" strokeWidth={1.9} /></button>
-        <button type="button" onClick={() => setSheet("chapter")} aria-haspopup="dialog" aria-label={`${label}. Choose another chapter`} className="app-press flex min-h-11 min-w-0 flex-1 items-center gap-1 pl-1 text-[1.1rem] font-semibold text-ink">
-          <span className="truncate">{label}</span><ChevronDown className="h-[18px] w-[18px] shrink-0 text-muted" strokeWidth={2} aria-hidden />
+        <button type="button" onClick={() => setSheet("chapter")} aria-haspopup="dialog" aria-label={`${label}. Choose another chapter`} className="app-press min-h-11 min-w-0 flex-1 pl-0.5 text-left">
+          <span className="flex items-center gap-0.5 text-[1.05rem] font-semibold leading-tight text-ink"><span className="truncate">{label}</span><ChevronDown className="h-4 w-4 shrink-0 text-muted" strokeWidth={2} aria-hidden /></span>
+          <span className="block truncate text-[0.75rem] leading-tight text-muted">{version}</span>
         </button>
-        <button type="button" onClick={() => setSheet("version")} aria-haspopup="dialog" aria-label={`Bible to read: ${version}. Change`} className="app-press mx-1 max-w-24 truncate rounded-full bg-ink/[0.08] px-3 py-1.5 text-[0.85rem] font-semibold text-ink">{version}</button>
-        <button type="button" onClick={() => setSheet("text")} aria-haspopup="dialog" aria-label="Text settings" className="app-icon text-[1.1rem] font-semibold">Aa</button>
-        <button type="button" onClick={() => setSheet("more")} aria-haspopup="dialog" aria-label="More" className="app-icon -ml-1.5"><EllipsisVertical className="h-[21px] w-[21px]" strokeWidth={1.9} /></button>
+        <div className="app-icons">
+          <button type="button" onClick={() => window.dispatchEvent(new Event("bc:draw"))} aria-label="Draw on this page" className="app-icon"><Paintbrush className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
+          <button type="button" onClick={() => setSheet("version")} aria-haspopup="dialog" aria-label={`Bible and language: ${version}. Change`} className="app-icon"><Languages className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
+          <button type="button" onClick={() => setSheet("theme")} aria-haspopup="dialog" aria-label="Theme" className="app-icon"><Palette className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
+          <button type="button" onClick={() => setSheet("text")} aria-haspopup="dialog" aria-label="Text settings" className="app-icon text-[1.05rem] font-semibold">Aa</button>
+          <button type="button" onClick={() => setSheet("more")} aria-haspopup="dialog" aria-label="More" className="app-icon"><EllipsisVertical className="h-[20px] w-[20px]" strokeWidth={1.9} /></button>
+        </div>
       </header>
       <nav aria-label="Chapters" className="app-turn pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex justify-between">
         {prev ? <Link href={prev} replace onClick={() => { turned = -1; }} aria-label="Previous chapter" className={arrow}><ChevronLeft className="h-6 w-6" /></Link> : <span />}
@@ -131,12 +137,12 @@ export function ReaderBar({ bookId, chapter, prev, next }: { bookId: string; cha
 
       <BookPicker open={sheet === "chapter"} onClose={close} book={book} chapter={chapter} />
       <VersionSheet open={sheet === "version"} onClose={close} bookId={bookId} bookName={book.name} />
+      <Sheet open={sheet === "theme"} onClose={close} title="Theme"><div className="pt-1"><ThemeSwatches /></div></Sheet>
       <Sheet open={sheet === "text"} onClose={close} title="Text"><ReaderSettings /></Sheet>
       <Sheet open={sheet === "more"} onClose={close} title={label}>
         <div className="[&>section]:mt-1">
           <Group>
             <Row plain icon={bookmarked ? BookmarkCheck : Bookmark} label={bookmarked ? "Remove bookmark" : "Bookmark this chapter"} onClick={() => { toast(actions.toggleBookmark(bookId, chapter, null) ? "Chapter bookmarked" : "Bookmark removed"); close(); }} />
-            <Row plain icon={Paintbrush} label="Draw on this page" onClick={() => { close(); window.dispatchEvent(new Event("bc:draw")); }} />
             <Row plain icon={Share2} label="Share this chapter" onClick={() => { close(); void shareOrCopy(`${label} in Bible Comet`, publicUrl(`/bible/${book.slug}/${chapter}`), toast); }} />
           </Group>
         </div>

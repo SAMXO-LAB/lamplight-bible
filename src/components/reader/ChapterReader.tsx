@@ -334,7 +334,7 @@ export function ChapterReader(p: Props) {
       <div className="relative">
       <article ref={articleRef} lang={foreignVerses ? lang?.tag : undefined} dir={foreignVerses && lang?.rtl ? "rtl" : undefined} className={`scripture mx-auto transition-opacity duration-300 ${loadingAlt || loadingLang ? "opacity-40" : "opacity-100"}`} aria-busy={loadingAlt || loadingLang} style={style} aria-label={`${p.chapterLabel} text`} data-hl={reader.highlightStyle}>
         {paragraphs.map((para, pi) => (
-          <p key={pi} className={`${reader.paragraphs && !parallel ? "mb-[0.9em] indent-0" : "mb-[0.35em]"} ${pi === 0 && reader.dropCap && !foreignVerses ? "dropcap" : ""}`}>
+          <p key={pi} className={`${reader.paragraphs && !parallel ? "mb-[1.35em] indent-0" : "mb-[0.35em]"} ${pi === 0 && reader.dropCap && !foreignVerses ? "dropcap" : ""}`}>
             {para.map((v) => {
               const hl = hlMap.get(v.n);
               const isSel = selected.includes(v.n);

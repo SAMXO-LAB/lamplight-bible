@@ -45,12 +45,12 @@ class PhoneSpeech extends EventTarget {
     this.dispatchEvent(new Event("voiceschanged"));
   }
 
-  /** Voices kept on the phone. A name ending in "-language" is the engine's own first choice for that language. */
+  /** Voices kept on the phone first, then those it streams. A name ending in "-language" is the engine's own first choice for that language. */
   getVoices() {
     return this.all
-      .filter((v) => v.localService)
+      .filter((v) => v.localService || navigator.onLine)
       .map((v) => ({ ...v, default: /^en-(gb|us)-language$/i.test(v.voiceURI) }))
-      .sort((a, b) => Number(/-language$/.test(b.voiceURI)) - Number(/-language$/.test(a.voiceURI)));
+      .sort((a, b) => Number(b.localService) - Number(a.localService) || Number(/-language$/.test(b.voiceURI)) - Number(/-language$/.test(a.voiceURI)));
   }
 
   private begin() {
