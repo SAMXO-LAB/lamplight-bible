@@ -9,7 +9,7 @@ export function ChapterJump({ book, chapter }: { book: BookMeta; chapter: number
   const router = useRouter();
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest("input, textarea, select, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as Partial<HTMLElement>)?.closest?.("input, textarea, select, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
       const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (!dir) return;
       const t = adjacentChapter(book, chapter, dir as 1 | -1);

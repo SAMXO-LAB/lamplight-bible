@@ -604,7 +604,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next, onCl
       tabIndex={0}
       onPointerMove={wake}
       onKeyDown={(e) => {
-        if ((e.target as HTMLElement).closest("input")) return; // looking for a language
+        if ((e.target as Partial<HTMLElement>).closest?.("input")) return; // looking for a language
         const k = e.key.toLowerCase();
         if (k === " " || k === "k") { e.preventDefault(); if (playing) pause(); else play(); }
         else if (k === "arrowright") { e.preventDefault(); jumpBeat(1); }

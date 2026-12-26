@@ -3,6 +3,7 @@
  * node mobile/ios/check/run.mjs [name of the iPhone]. Results are in mobile/ios/check/out.
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -26,6 +27,12 @@ simctl("bootstatus", phone.udid, "-b");
 simctl("status_bar", phone.udid, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100");
 simctl("install", phone.udid, here("../App/build/Build/Products/Debug-iphonesimulator/App.app"));
 
+const picture = (name) => simctl("io", phone.udid, "screenshot", `${OUT}/${name}.png`);
+const camera = createServer((req, res) => {
+  if (/^\/[\w-]+$/.test(req.url)) picture(req.url.slice(1));
+  res.end();
+}).listen(8123);
+
 const log = [];
 let failed = true;
 await new Promise((done) => {
@@ -42,7 +49,7 @@ await new Promise((done) => {
       const said = line.match(/CHECK (\w+) ?(.*)/);
       if (!said) continue;
       const [, kind, text] = said;
-      if (kind === "shot") simctl("io", phone.udid, "screenshot", `${OUT}/${text}.png`);
+      if (kind === "shot") picture(text);
       else if (kind === "done") { failed = lines.some((l) => l.startsWith("FAIL")); return stop("Finished"); }
       else say(`${kind} ${text}`);
     }
@@ -51,6 +58,9 @@ await new Promise((done) => {
   app.stderr.on("data", read);
   app.on("close", () => { clearTimeout(late); done(); });
 });
+
+camera.close();
+camera.closeAllConnections();
 
 // then with real taps and swipes, App/Taps
 const taps = spawnSync("xcodebuild", [

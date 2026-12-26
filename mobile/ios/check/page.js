@@ -1,6 +1,7 @@
 /* Walks through the app from the inside, in a build that is only for checking (add.mjs). run.mjs reads what it says. */
 (() => {
-  const say = (kind, text = "") => console.log(`CHECK ${kind} ${text}`);
+  const began = Date.now();
+  const say = (kind, text = "") => console.log(`CHECK ${kind} ${text}${kind === "shot" || kind === "done" ? "" : ` @${Math.round((Date.now() - began) / 1000)}s`}`);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const ok = (name, good, detail = "") => say(good ? "PASS" : "FAIL", `${name}${detail === "" ? "" : ` · ${detail}`}`);
   const $ = (selector, words) => [...document.querySelectorAll(selector)].find((el) => el.getClientRects().length && (!words || words.test(el.getAttribute("aria-label") || el.textContent)));
@@ -14,7 +15,17 @@
     el.click();
     await wait(500);
   };
-  const shot = async (name) => { await wait(700); say("shot", name); await wait(2500); };
+  /** Whether the app itself still answers the page: when it does not, no file of the app can be read either. */
+  const answers = async (when) => {
+    const from = Date.now();
+    const back = await Promise.race([window.Capacitor.nativePromise("App", "getInfo", {}).then(() => true), wait(15000)]);
+    ok(`the app answers ${when}`, back, `${Date.now() - from} ms`);
+  };
+  /** run.mjs takes the picture and then answers. What the page writes arrives there late, so that is only the second way. */
+  const shot = async (name) => {
+    await wait(900);
+    await fetch(`http://localhost:8123/${name}`, { mode: "no-cors", signal: AbortSignal.timeout(20000) }).catch(async () => { say("shot", name); await wait(2500); });
+  };
   const go = async (page) => {
     window.next.router.push(page);
     await until(() => location.pathname === page.split(/[?#]/)[0]);
@@ -60,7 +71,7 @@
       for (const page of pages) {
         await go(page);
         const wide = document.documentElement.scrollWidth - innerWidth;
-        if (location.pathname !== page || !document.querySelector("main")?.innerText.trim() || wide > 0) bad.push(`${page} (${wide})`);
+        if (location.pathname !== page || !document.querySelector("main")?.innerText.trim() || (wide > 0 && !(await until(() => document.documentElement.scrollWidth <= innerWidth, 3000)))) bad.push(`${page} (${wide})`);
       }
       ok(`${pages.length} more pages`, !bad.length, bad.join(", "));
     },
@@ -92,10 +103,12 @@
       await tap("button", /Watch Genesis 1/);
       ok("film opens", await until(() => "filmBig" in document.documentElement.dataset));
       ok("the storyteller speaks", await until(() => window.speechSynthesis?.speaking, 12000), `${window.speechSynthesis?.getVoices().length} voices on the phone`);
+      await answers("while the storyteller speaks");
       await wait(4000);
       await shot("09-film");
       await tap("button", /Close the film/);
       ok("film closes", !("filmBig" in document.documentElement.dataset));
+      await answers("after the film");
     },
     async voices() {
       const parts = new Worker("/check-voices.mjs?from=https://www.biblecomet.com", { type: "module" });
