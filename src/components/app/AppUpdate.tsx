@@ -4,7 +4,7 @@ import { Download } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
-import { allowUpdates, checkForUpdate, DOWNLOAD, NO_UPDATE, onUpdate, startUpdate, stopUpdate, updateLater, updateState, type Release } from "@/lib/app/update";
+import { allowUpdates, checkForUpdate, DOWNLOAD, NO_UPDATE, onUpdate, startUpdate, stopUpdate, takeGoOn, updateLater, updateState, type Release } from "@/lib/app/update";
 import { Group, Row } from "./ui";
 
 const useUpdate = () => useSyncExternalStore(onUpdate, updateState, () => NO_UPDATE);
@@ -12,13 +12,14 @@ const percent = (done: number) => `${Math.floor(done * 100)}%`;
 
 /** Phone app only: on the home screen while a newer version waits. */
 export function UpdateCard() {
-  const { release, later, step, done } = useUpdate();
-  const [open, setOpen] = useState(false);
+  const { release, later, step, done, goOn } = useUpdate();
+  const [touched, setTouched] = useState<boolean>();
+  const open = touched ?? goOn;
   if (!release) return null;
   return (
     <>
-      {(!later || step === "ready") && <Group><Row icon={Download} label={step === "download" ? "Downloading the update" : step === "ready" ? "Update ready to install" : "Update available"} note={`Bible Comet ${release.name}`} value={step === "download" ? percent(done) : undefined} onClick={() => setOpen(true)} /></Group>}
-      <UpdateSheet release={release} open={open} onClose={() => setOpen(false)} />
+      {(!later || step === "ready") && <Group><Row icon={Download} label={step === "download" ? "Downloading the update" : step === "ready" ? "Update ready to install" : "Update available"} note={`Bible Comet ${release.name}`} value={step === "download" ? percent(done) : undefined} onClick={() => setTouched(true)} /></Group>}
+      <UpdateSheet release={release} open={open} onClose={() => setTouched(false)} />
     </>
   );
 }
@@ -58,6 +59,7 @@ function UpdateSheet({ release, open, onClose }: { release: Release; open: boole
   useEffect(() => { seen.current = open; return () => { seen.current = false; }; }, [open]);
   const watching = () => seen.current;
   const start = () => void startUpdate(watching);
+  useEffect(() => { if (open && takeGoOn()) void startUpdate(() => seen.current); }, [open]);
   const wrong = step === "offline" || step === "space" || step === "failed" ? WRONG[step] : "";
   return (
     <Sheet open={open} onClose={onClose} title={step === "allow" ? "Allow updates" : `Bible Comet ${release.name}`}>

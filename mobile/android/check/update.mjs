@@ -83,7 +83,7 @@ function nodes() {
   return [...quiet("shell", "cat", "/sdcard/ui.xml").matchAll(/<node [^>]*>/g)].map(([n]) => {
     const get = (k) => new RegExp(` ${k}="([^"]*)"`).exec(n)?.[1] ?? "";
     const [x1, y1, x2, y2] = get("bounds").match(/\d+/g).map(Number);
-    return { text: get("text"), type: get("class"), checked: get("checked") === "true", x: (x1 + x2) >> 1, y: (y1 + y2) >> 1 };
+    return { text: get("text"), type: get("class"), checkable: get("checkable") === "true", checked: get("checked") === "true", x: (x1 + x2) >> 1, y: (y1 + y2) >> 1 };
   });
 }
 const tap = ({ x, y }) => adb("shell", "input", "tap", String(x), String(y));
@@ -125,15 +125,17 @@ try {
     await page(`Capacitor.nativePromise("Updates", "allow", {}), 0`);
   }
 
-  const toggle = await until("the phone's switch", () => nodes().find((n) => /Switch/.test(n.type) && !n.checked), 40);
+  const toggle = await until("the phone's switch", () => nodes().find((n) => (n.checkable || /Switch/.test(n.type)) && !n.checked), 40);
   shot("switch");
   tap(toggle);
   await wait(1500);
   shot("switch-on");
   say("PASS the phone's switch opens, and is turned on");
-  if (adb("shell", "pidof", APP).trim() && !/AppActivity/.test(quiet("shell", "dumpsys", "activity", "activities").match(/topResumedActivity.*|mResumedActivity.*/)?.[0] ?? "")) adb("shell", "input", "keyevent", "4");
-  await wait(1500);
-  if (!quiet("shell", "pidof", APP).trim()) { say("(this Android closed the app when the switch was turned on)"); open(); }
+  if (!quiet("shell", "pidof", APP).trim()) say("(this Android closed the app when the switch was turned on)");
+  adb("shell", "input", "keyevent", "4");
+  await wait(2500);
+  shot("back");
+  if (!/biblecomet/.test(quiet("shell", "dumpsys", "activity", "activities").match(/topResumedActivity.*|mResumedActivity.*/)?.[0] ?? "")) { say("(the app did not come back by itself)"); open(); }
 
   if (pages) {
     const seen = await until("the download", async () => /Downloading|Installing/.exec(await text())?.[0] ?? (version() === next.name && "Installed"), 20);
@@ -210,7 +212,7 @@ try {
 } catch (e) {
   say(`FAIL ${e.message}`);
   shot("failed");
-  say(`(in front: ${inFront()?.[1] ?? inFront()?.[2]})`);
+  say(`(in front: ${inFront()?.[1] ?? inFront()?.[2]}: ${nodes().map((n) => n.text + (n.checkable ? ` [${n.checked ? "on" : "off"}]` : "")).filter(Boolean).slice(0, 40).join(" | ")})`);
   writeFileSync(`${OUT}log.txt`, quiet("logcat", "-d", "-t", "3000"));
 }
 writeFileSync(`${OUT}report.txt`, report.join("\n"));

@@ -12,12 +12,13 @@ export type Release = { code: number; name: string; size: string; news: string[]
 const FROM = process.env.NEXT_PUBLIC_UPDATES || WEBSITE;
 export const DOWNLOAD = `${FROM}/app/android`;
 const LATER = "bc:update-later";
+const ALLOWING = "bc:update-allowing";
 const EVERY = 6 * 60 * 60 * 1000;
 
 /** "allow": Android wants to be told once that this app may install its updates. "ready": downloaded while the person did something else. */
 export type Step = "" | "allow" | "download" | "ready" | "install" | "offline" | "space" | "failed";
-type State = { installed: string; release: Release | null; later: boolean; step: Step; done: number };
-export const NO_UPDATE: State = { installed: "", release: null, later: false, step: "", done: 0 };
+type State = { installed: string; release: Release | null; later: boolean; step: Step; done: number; goOn: boolean };
+export const NO_UPDATE: State = { installed: "", release: null, later: false, step: "", done: 0, goOn: false };
 let state = NO_UPDATE;
 let checkedAt = 0;
 const listeners = new Set<() => void>();
@@ -40,7 +41,10 @@ export async function checkForUpdate(): Promise<"new" | "current" | "failed"> {
     if (!isRelease(release)) return "failed";
     checkedAt = Date.now();
     const newer = release.code > Number(build);
-    set({ release: newer ? release : null, later: localStorage.getItem(LATER) === String(release.code) });
+    // Android 11 ends the app when the person allows updates; the update then goes on where it was
+    const goOn = Date.now() - Number(localStorage.getItem(ALLOWING)) < 5 * 60 * 1000;
+    localStorage.removeItem(ALLOWING);
+    set({ release: newer ? release : null, later: localStorage.getItem(LATER) === String(release.code), goOn });
     return newer ? "new" : "current";
   } catch {
     return "failed";
@@ -75,6 +79,9 @@ async function updates() {
   return found;
 }
 
+/** True once after the app was ended while the person allowed updates. */
+export const takeGoOn = () => { const { goOn } = state; if (goOn) state = { ...state, goOn: false }; return goOn; };
+
 const busy = () => state.step === "download" || state.step === "install";
 let downloaded = false;
 const problem = (e: unknown): Step => {
@@ -108,7 +115,10 @@ export async function startUpdate(watching: () => boolean) {
 export async function allowUpdates(watching: () => boolean) {
   try {
     const { plugin } = await updates();
-    if ((await plugin.allow()).allowed) await startUpdate(watching);
+    localStorage.setItem(ALLOWING, String(Date.now()));
+    const { allowed } = await plugin.allow();
+    localStorage.removeItem(ALLOWING);
+    if (allowed) await startUpdate(watching);
   } catch {
     set({ step: "failed" });
   }
