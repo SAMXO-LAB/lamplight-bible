@@ -21,8 +21,19 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    // The phone app sends people here for a newer version (mobile/README.md, "A new version").
+    return [{ source: "/app/android", destination: "https://github.com/samxo-lab/lamplight-bible/releases/latest/download/bible-comet.apk", permanent: false }];
+  },
   async headers() {
     return [
+      {
+        source: "/app/version.json",
+        headers: [
+          { key: "Cache-Control", value: "no-cache" },
+          { key: "Access-Control-Allow-Origin", value: "*" }, // the phone app asks for it from here
+        ],
+      },
       {
         // The service worker must always be re-checked so app updates reach people quickly.
         source: "/sw.js",

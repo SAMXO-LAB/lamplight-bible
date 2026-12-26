@@ -10,6 +10,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { ThemeSwatches } from "@/components/ui/ThemePicker";
 import { live, useLibrary } from "@/lib/library/store";
 import { THEMES } from "@/lib/themes";
+import { UpdateRow } from "./AppUpdate";
 import { DailyReminder } from "./DailyReminder";
 import { VersionSheet, useVersionName } from "./VersionSheet";
 import { Group, Row } from "./ui";
@@ -57,6 +58,7 @@ export function YouScreen() {
       </Group>
       <Group>
         <Row icon={CircleHelp} href="/help" label="How to use" />
+        <UpdateRow />
         <Row icon={Info} href="/about" label="About" />
         <Row icon={ShieldCheck} href="/privacy" label="Privacy" />
         {user && <Row icon={LogOut} label="Sign out" onClick={signOut} plain />}

@@ -15,6 +15,7 @@ import { pickDaily, refHref } from "@/lib/bible/refs";
 import { useLibrary } from "@/lib/library/store";
 import { isChristmasSeason } from "@/lib/themes";
 import { usePassages } from "@/lib/usePassages";
+import { UpdateCard } from "./AppUpdate";
 import { StoryPicture } from "./StoryPicture";
 import { useToday } from "./Today";
 import { Group, Row, Title } from "./ui";
@@ -35,6 +36,7 @@ export function HomeScreen({ art }: { art: ReactNode }) {
   return (
     <div className="app-page">
       <VerseCard now={now} art={art} />
+      <UpdateCard />
       <Continue />
       <Title href="/stories">Stories</Title>
       <ul key={stories[0]} className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4">

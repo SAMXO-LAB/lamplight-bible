@@ -6,6 +6,7 @@ import { APP_SCHEME, WEBSITE } from "@/lib/app/env";
 import { installPhoneSpeech } from "@/lib/app/speech";
 import { goBack } from "@/lib/app/nav";
 import { refreshReminder } from "@/lib/app/reminder";
+import { checkNowAndThen } from "@/lib/app/update";
 import { DARK_THEMES } from "@/lib/theme-colors";
 import { getSupabase } from "@/lib/supabase/client";
 
@@ -19,7 +20,7 @@ export function pageOf(address: string): string | null {
   return u.pathname + u.search + u.hash;
 }
 
-/** What makes the site behave as a phone app: the Back button, the status bar, links into the app, sign-in and reminders. */
+/** What makes the site behave as a phone app: the Back button, the status bar, links into the app, sign-in, reminders and updates. */
 export function AppShell() {
   const router = useRouter();
 
@@ -52,6 +53,8 @@ export function AppShell() {
         const href = (notification.extra as { href?: string } | undefined)?.href;
         if (href?.startsWith("/")) router.push(href);
       }));
+      keep(await App.addListener("resume", checkNowAndThen));
+      checkNowAndThen();
       const launch = await App.getLaunchUrl();
       // the page may load again while the app stays open; the address it was opened with counts once
       if (launch?.url && sessionStorage.getItem("app:launch") !== launch.url) {

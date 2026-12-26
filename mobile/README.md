@@ -38,7 +38,17 @@ cd mobile/android
 ./gradlew bundleRelease     # the .aab for the Play Store
 ```
 
-Raise `versionCode` (and `versionName`) in `android/app/build.gradle` for every upload to the Play Store.
+## A new version
+
+`public/app/version.json` numbers the Android build and tells installed apps (1.3 and later) that a newer one is out.
+
+1. In a pull request, raise `code` and `name`, and write what is new in `news`, one short line each.
+2. Build and sign the .apk, always with the same key, or phones refuse the update.
+3. Publish it as a GitHub release (tag `app-v1.4`, for example, marked as latest) with the file named `bible-comet.apk`.
+4. Merge the pull request. Once the website is live, apps show "Update available" on the home screen and under You.
+
+`/app/android` on the website leads to the file of the latest release. Once the app is on the Play Store, change that redirect in
+`next.config.ts` to its Play Store page, because Google does not allow Play apps to update themselves any other way.
 
 ## Signing for the Play Store
 
