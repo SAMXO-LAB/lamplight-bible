@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
+import { useInstallMode } from "@/components/pwa/install";
 
 const word: Variants = {
   hidden: { opacity: 0, y: 28 },
@@ -13,10 +14,11 @@ const word: Variants = {
 const LINE_1 = "Walk through the Bible,".split(" ");
 const LINE_2 = "one picture at a time.".split(" ");
 
-/** The opening view: one picture, one headline, one sentence and one main button. */
+/** The opening view: one picture, one headline, one sentence, one main button and the Android app. */
 export function Hero({ art }: { art: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
+  const iphone = useInstallMode() === "ios"; // the Android app is no use there
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "16%"]);
   const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
@@ -62,11 +64,17 @@ export function Hero({ art }: { art: ReactNode }) {
         <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 1 }} className="mt-6 max-w-lg text-pretty font-serif text-lg leading-relaxed text-(--hero-soft) md:text-xl">
           All 66 books, free to read, with a picture story for every chapter.
         </motion.p>
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 1.15 }} className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 max-[389px]:gap-x-4">
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 1.15 }} className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-3">
           <Link href="/bible" className="hero-cta group inline-flex items-center gap-3 rounded-full px-7 py-3.5 text-[0.95rem] font-semibold max-[389px]:px-5 transition hover:brightness-105">
             Start reading <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
           </Link>
-          <Link href="/stories" className="py-3 text-[0.95rem] text-(--hero-soft) underline-offset-[6px] transition hover:text-(--hero-ink) hover:underline">
+          {!iphone && (
+            // a file, not a page: next/link would try to open it
+            <a href="/app/android" aria-label="Download the Android app" className="hero-get inline-flex items-center gap-2.5 rounded-full px-6 py-3.5 text-[0.95rem] font-semibold max-[389px]:px-4 transition">
+              <Download className="h-[17px] w-[17px]" strokeWidth={2} aria-hidden /> Android app
+            </a>
+          )}
+          <Link href="/stories" className="py-3 sm:ml-5 text-[0.95rem] text-(--hero-soft) underline-offset-[6px] transition hover:text-(--hero-ink) hover:underline">
             Browse Bible stories
           </Link>
         </motion.div>
