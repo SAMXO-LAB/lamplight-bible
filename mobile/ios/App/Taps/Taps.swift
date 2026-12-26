@@ -96,4 +96,23 @@ final class Taps: XCTestCase {
         sleep(3)
         picture("27-share")
     }
+
+    /// The last one, because it changes the theme.
+    func testThemeIcon() {
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
+        app.navigationBars.buttons["Theme"].tap()
+        let midnight = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Midnight'")).firstMatch
+        XCTAssertTrue(midnight.waitForExistence(timeout: 10), "the themes")
+        midnight.tap()
+        // iOS says "You have changed the icon for Bible Comet", in the app or over it
+        let end = Date().addingTimeInterval(15)
+        while Date() < end, !app.alerts.firstMatch.exists, !phone.alerts.firstMatch.exists { usleep(300_000) }
+        let alert = app.alerts.firstMatch.exists ? app.alerts.firstMatch : phone.alerts.firstMatch
+        XCTAssertTrue(alert.exists, "the icon changes with the theme")
+        picture("29-icon-changed")
+        if alert.exists { alert.buttons.firstMatch.tap() }
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        picture("30-icon-midnight")
+    }
 }
