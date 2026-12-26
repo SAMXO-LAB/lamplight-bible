@@ -1,6 +1,6 @@
 {
-  "code": 5,
-  "name": "1.4",
+  "code": 6,
+  "name": "1.5",
   "size": "73 MB",
-  "news": ["A new burgundy Holy Bible icon", "Starts in the Royal Burgundy theme, unless you picked your own"]
+  "news": ["Updates install inside the app, without the browser"]
 }

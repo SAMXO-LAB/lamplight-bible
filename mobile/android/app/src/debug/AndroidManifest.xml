@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- So that a build for trying an update can fetch it from the computer (mobile/android/check). Never in a release. -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

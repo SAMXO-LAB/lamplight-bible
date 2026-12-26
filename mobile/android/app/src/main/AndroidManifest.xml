@@ -49,6 +49,12 @@
 
         </activity>
 
+        <receiver android:name=".UpdatesReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -71,6 +77,11 @@
     </queries>
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- The app downloads its updates from the website and installs them itself (UpdatesPlugin). Google Play does not
+         allow this: a version for the Play Store has to go without these two and without UpdatesPlugin. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- The daily verse may come a few minutes late, so the plugin's exact-alarm permission is not asked for. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />

@@ -38,6 +38,14 @@ cd mobile/android
 ./gradlew bundleRelease     # the .aab for the Play Store
 ```
 
+## Updates on Android
+
+The app installs its own updates: `src/lib/app/update.ts` sees a newer number in `public/app/version.json`, and `UpdatesPlugin.java`
+downloads the file from the website and hands it to Android, which takes it only when it is signed with the same key. The phone asks
+once to allow this. `.github/workflows/android.yml` tries a whole update on simulated phones (`mobile/android/check`).
+
+Google Play forbids this. A build for the Play Store has to go without `UpdatesPlugin`, `UpdatesReceiver` and their two permissions.
+
 ## A new version
 
 `public/app/version.json` numbers the Android build and tells installed apps (1.3 and later) that a newer one is out.

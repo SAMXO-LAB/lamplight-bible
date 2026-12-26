@@ -13,6 +13,7 @@ def newest = new groovy.json.JsonSlurper().parse(file('../../../public/app/versi
 android {
     namespace = "com.biblecomet.app"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures { buildConfig = true }
     defaultConfig {
         applicationId "com.biblecomet.app"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -38,6 +39,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // -Pshrink: like a release, to try an update with (mobile/android/check)
+            minifyEnabled project.hasProperty('shrink')
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
         release {
             if (uploadKey) signingConfig signingConfigs.upload
             minifyEnabled true
