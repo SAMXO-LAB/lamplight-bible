@@ -59,7 +59,7 @@ export function LibraryView() {
 
   return (
     <div>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface/60 px-5 py-4 text-sm">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 app:hidden rounded-2xl border border-line bg-surface/60 px-5 py-4 text-sm">
         {user ? (
           <p className="text-muted">Signed in as <span className="text-ink">{user.email}</span>. {sync === "synced" ? "Synced across your devices." : sync === "syncing" ? "Syncing…" : sync === "error" ? "Sync paused: we'll keep trying. Your changes are safe on this device." : ""}</p>
         ) : (
@@ -67,7 +67,7 @@ export function LibraryView() {
         )}
       </div>
 
-      <div role="tablist" aria-label="Library sections" className="no-scrollbar -mx-5 mb-10 flex gap-1 overflow-x-auto px-5">
+      <div role="tablist" aria-label="Library sections" className="no-scrollbar -mx-5 mb-10 flex gap-1 overflow-x-auto px-5 app:-mx-4 app:mb-4 app:px-4">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setOpenCol(null); }} className="relative flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm">
             {tab === id && <motion.span layoutId="lib-tab" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
@@ -108,7 +108,7 @@ export function LibraryView() {
             <ul className="grid gap-3 md:grid-cols-2">
               {current.keys.map((k) => (
                 <PassageCard key={k} refId={k} text={passages[k]?.text}>
-                  <button type="button" onClick={() => actions.removeFromCollection(current.id, k)} className="mt-3 inline-flex items-center gap-1 text-xs text-muted opacity-0 transition group-hover:opacity-100 focus:opacity-100 hover:text-ink"><X className="h-3 w-3" /> Remove</button>
+                  <button type="button" onClick={() => actions.removeFromCollection(current.id, k)} className="mt-3 inline-flex items-center gap-1 text-xs text-muted opacity-0 transition group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 hover:text-ink"><X className="h-3 w-3" /> Remove</button>
                 </PassageCard>
               ))}
             </ul>
@@ -120,7 +120,7 @@ export function LibraryView() {
         <ul className="grid gap-3 md:grid-cols-2">
           {highlights.map((h) => (
             <PassageCard key={h.id} refId={h.key} text={passages[h.key]?.text} accent={HIGHLIGHT_COLORS.find((c) => c.id === h.color)?.value}>
-              <button type="button" onClick={() => actions.clearHighlight([h.key])} className="mt-3 text-xs text-muted opacity-0 transition group-hover:opacity-100 focus:opacity-100 hover:text-ink">Remove highlight</button>
+              <button type="button" onClick={() => actions.clearHighlight([h.key])} className="mt-3 text-xs text-muted opacity-0 transition group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 hover:text-ink">Remove highlight</button>
             </PassageCard>
           ))}
         </ul>
@@ -134,7 +134,7 @@ export function LibraryView() {
                 <p className="whitespace-pre-wrap font-serif text-lg italic text-ink">{n.body}</p>
                 <p className="mt-2 text-xs text-faint">{new Date(n.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
               </div>
-              <button type="button" onClick={() => actions.deleteNote(n.id)} className="mt-3 text-xs text-muted opacity-0 transition group-hover:opacity-100 focus:opacity-100 hover:text-ink">Delete note</button>
+              <button type="button" onClick={() => actions.deleteNote(n.id)} className="mt-3 text-xs text-muted opacity-0 transition group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 hover:text-ink">Delete note</button>
             </PassageCard>
           ))}
         </ul>
@@ -149,7 +149,7 @@ export function LibraryView() {
               const k = `${b.bookId}.${b.chapter}.${b.verse}`;
               return (
                 <PassageCard key={b.id} refId={k} text={passages[k]?.text}>
-                  <button type="button" onClick={() => actions.toggleBookmark(b.bookId, b.chapter, b.verse)} className="mt-3 text-xs text-muted opacity-0 transition group-hover:opacity-100 focus:opacity-100 hover:text-ink">Remove bookmark</button>
+                  <button type="button" onClick={() => actions.toggleBookmark(b.bookId, b.chapter, b.verse)} className="mt-3 text-xs text-muted opacity-0 transition group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 hover:text-ink">Remove bookmark</button>
                 </PassageCard>
               );
             }

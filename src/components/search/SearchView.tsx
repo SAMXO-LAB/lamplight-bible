@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowRight, LoaderCircle, Search } from "lucide-react";
+import { IN_APP } from "@/lib/app/env";
 import { cleanQuery } from "@/lib/bible/parseQuery";
 import { fetchSearch } from "@/lib/data";
 import type { SearchResponse, Testament } from "@/lib/search";
@@ -88,9 +89,9 @@ export function SearchView() {
 
   return (
     <>
-      <form action="/search" className="relative mt-8" role="search" onSubmit={onSubmit}>
+      <form action="/search" className="relative mt-8 app:mt-0" role="search" onSubmit={onSubmit}>
         <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" strokeWidth={1.5} />
-        <input ref={input} name="q" onChange={onType} enterKeyHint="search" autoComplete="off" placeholder="A word, a phrase in quotes, a topic, or a reference like John 3:16" aria-label="Search the Bible"
+        <input ref={input} name="q" onChange={onType} enterKeyHint="search" autoComplete="off" placeholder={IN_APP ? "A word, or John 3:16" : "A word, a phrase in quotes, a topic, or a reference like John 3:16"} aria-label="Search the Bible"
           className="w-full rounded-full border border-line bg-raised py-4 pl-14 pr-32 font-serif text-xl text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none" />
         <button aria-busy={busy} className="absolute right-2 top-1/2 grid -translate-y-1/2 place-items-center rounded-full bg-ink px-6 py-2.5 text-sm text-bg">
           <span className={busy ? "invisible" : undefined}>Search</span>

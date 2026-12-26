@@ -25,9 +25,9 @@ export default function AboutPage() {
   const pct = (n: number) => `${((n / s.total) * 100).toFixed(1)}%`;
 
   return (
-    <article className="mx-auto max-w-3xl px-5 pb-10 pt-12 md:pt-16">
-      <p className="eyebrow">About Bible Comet</p>
-      <h1 className="display mt-3 text-5xl text-ink md:text-6xl">Not just reading the Bible. Experiencing every chapter.</h1>
+    <article className="mx-auto max-w-3xl px-5 pb-10 pt-12 app:px-4 app:pb-0 app:pt-1 md:pt-16">
+      <p className="eyebrow app:hidden">About Bible Comet</p>
+      <h1 className="app:hidden display mt-3 text-5xl text-ink md:text-6xl">Not just reading the Bible. Experiencing every chapter.</h1>
       <p className="mt-6 font-serif text-xl leading-relaxed text-ink/85">
         Bible Comet is a quiet, beautiful place to read Scripture: a careful reader, a guide to every chapter, and room to highlight, note and remember.
         This page says plainly where the words come from and what is still unfinished.
@@ -89,7 +89,7 @@ export default function AboutPage() {
           <Row label="Guides reviewed and published" value={s.guidesReviewed.toString()} />
           <Row label="Original illustrations approved" value={s.artApproved.toString()} note={`${s.artInProgress} in progress · ${s.artNeeded.toLocaleString()} still needed`} />
         </dl>
-        <p className="mt-5 text-sm text-muted">
+        <p className="app:hidden mt-5 text-sm text-muted">
           Until a chapter’s illustration is commissioned, it shows an atmospheric generated landscape, labelled as such.
           See the <Link href="/illustrations" className="underline underline-offset-4 hover:text-ink">illustrations gallery</Link>.
         </p>

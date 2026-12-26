@@ -264,7 +264,7 @@ export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Wo
   const chip = (on: boolean) => `rounded-full border px-3.5 py-2 text-sm transition ${on ? "border-ink bg-ink text-bg" : "border-line text-ink hover:bg-ink/5"}`;
 
   return (
-    <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_380px]">
+    <div className="mt-12 app:mt-1 grid gap-10 lg:grid-cols-[1fr_380px]">
       <div className="flex items-start justify-center rounded-3xl bg-ink/[0.04] p-4 md:p-10">
         <canvas ref={canvasRef} lang={tag} className={`h-auto max-h-[78vh] w-auto max-w-full rounded-xl shadow-2xl transition-opacity ${!ready ? "opacity-0" : loading ? "opacity-50" : "opacity-100"}`} role="img" aria-label={`Preview of verse card for ${reference}${translated ? ` in ${lang?.english}` : ""}`} />
       </div>

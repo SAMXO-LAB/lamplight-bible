@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { SceneArt } from "@/components/art/SceneArt";
 import { ArtStatusBadge } from "@/components/art/ArtStatusBadge";
@@ -27,7 +26,7 @@ export function dailyRefs(now: Date) {
   };
 }
 
-export function DailyView({ now, passages, extra }: { now: Date; passages: Record<string, DailyPassage>; extra?: ReactNode }) {
+export function DailyView({ now, passages }: { now: Date; passages: Record<string, DailyPassage> }) {
   const { verse: verseRef, cotd, key, earlier } = dailyRefs(now);
   const verse = passages[verseRef];
   const keyPassages = key.flatMap((r) => passages[r] ?? []);
@@ -57,7 +56,6 @@ export function DailyView({ now, passages, extra }: { now: Date; passages: Recor
       <section className="mt-20">
         <p className="eyebrow mb-4">Your plans today</p>
         <TodayInPlans />
-        {extra}
       </section>
 
       <section className="mt-20 grid gap-10 md:grid-cols-[1.1fr_1fr] md:items-center">

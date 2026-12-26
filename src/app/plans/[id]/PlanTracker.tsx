@@ -22,9 +22,9 @@ export function PlanTracker({ planId, days }: { planId: string; days: Day[] }) {
 
   if (!progress) {
     return (
-      <div className="mt-10">
+      <div className="mt-10 app:mt-5">
         <button type="button" onClick={() => actions.startPlan(planId)} className="rounded-full bg-ink px-7 py-3.5 text-bg">Start this plan today</button>
-        <ol className="mt-12 grid gap-2 sm:grid-cols-2">
+        <ol className="mt-12 app:mt-6 grid gap-2 sm:grid-cols-2">
           {days.slice(0, 14).map((d, i) => (
             <li key={i} className="flex gap-4 rounded-xl border border-line px-4 py-3 text-sm"><span className="w-14 text-muted">Day {i + 1}</span><span className="text-ink">{compress(d).map((c) => c.label).join(", ")}</span></li>
           ))}
@@ -42,7 +42,7 @@ export function PlanTracker({ planId, days }: { planId: string; days: Day[] }) {
   };
 
   return (
-    <div className="mt-10">
+    <div className="mt-10 app:mt-5">
       <div className="flex flex-wrap items-center gap-8 rounded-3xl border border-line bg-surface/60 p-6">
         <div className="relative grid place-items-center">
           <ProgressRing value={done / days.length} size={110} label={`${done} of ${days.length} days complete`} />
@@ -57,7 +57,7 @@ export function PlanTracker({ planId, days }: { planId: string; days: Day[] }) {
         </div>
         <button type="button" onClick={() => actions.leavePlan(progress.id)} className="text-xs text-muted underline underline-offset-4 hover:text-ink">Leave plan</button>
       </div>
-      <ol className="mt-10 grid gap-2 sm:grid-cols-2">
+      <ol className="mt-10 app:mt-5 grid gap-2 sm:grid-cols-2">
         {days.map((d, i) => {
           const isDone = progress.completedDays.includes(i);
           return (

@@ -17,6 +17,15 @@ Everything in this folder is the Android side; the pages come from `src/`.
 website and `*.app.ts(x)` only in the app; everything else is shared. Next's own metadata files (`sitemap.ts`, `robots.ts`,
 `manifest.ts`, `opengraph-image.tsx`) must keep their plain names. In code, `IN_APP` from `src/lib/app/env.ts` tells the two apart.
 
+## How the app looks
+
+`src/app/layout.app.tsx` frames every screen: a bar on top (`AppBar`), five tabs (`AppTabs`) and the screen between them.
+The names of the screens, the tabs and what Back does are in `src/lib/app/nav.ts`; the screens are in `src/components/app`,
+made of the few parts in `ui.tsx`. Pages shared with the website are trimmed with `app:` classes, such as `app:hidden`, which
+only work in the app. The rules for the app's look are at the end of `src/app/globals.css`.
+
+`public/app/stories` holds one picture for each story, taken from the chapter films. A new story needs one (1024 × 640, .webp).
+
 ## Building
 
 Needs JDK 21, the Android SDK (platform 37) and, for the Capacitor command line, Node 24 or newer.

@@ -11,7 +11,7 @@ const PERKS = [
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="mx-auto grid min-h-[86vh] max-w-6xl items-center gap-10 px-5 py-10 md:grid-cols-[1fr_1fr] md:px-8 md:py-14">
+    <div className="mx-auto grid min-h-[86vh] app:min-h-0 max-w-6xl items-center gap-10 px-5 py-10 md:grid-cols-[1fr_1fr] md:px-8 md:py-14">
       <div className="auth-art relative hidden min-h-[620px] overflow-hidden rounded-[28px] shadow-[0_40px_90px_-40px_rgba(20,10,40,.8)] md:block">
         <div className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full">
           <HeroWallpaper align="xMaxYMid" />
@@ -30,9 +30,9 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         </div>
       </div>
       <div className="auth-form mx-auto w-full max-w-md">
-        <h1 className="display text-5xl text-ink">{title}</h1>
+        <h1 className="display text-5xl text-ink app:text-3xl">{title}</h1>
         <p className="mt-3 font-serif text-lg text-muted">{subtitle}</p>
-        <div className="mt-9">{children}</div>
+        <div className="mt-9 app:mt-6">{children}</div>
         <Link href="/bible" className="mt-10 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-line px-4 py-3.5 text-sm text-muted transition hover:border-ink/30 hover:text-ink">
           <BookOpenText className="h-4 w-4" strokeWidth={1.6} /> Keep reading without an account
         </Link>

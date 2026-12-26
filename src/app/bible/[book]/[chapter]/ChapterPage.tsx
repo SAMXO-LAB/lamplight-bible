@@ -43,7 +43,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function ChapterPage({ params }: { params: Params }) {
+/** Everything a chapter is shown with, on the website and in the phone app. */
+export async function loadChapter(params: Params) {
   const x = await load(params);
   if (!x) notFound();
   const { book, chapter, exp } = x;
@@ -75,6 +76,12 @@ export default async function ChapterPage({ params }: { params: Params }) {
     : [prev, next].filter(Boolean).map((r) => ({ href: `/bible/${r!.book.slug}/${r!.chapter}`, label: chapterLabel(r!.book, r!.chapter) }));
 
   const keyVerses = (e?.keyVerses ?? []).map((n) => verses.find((v) => v.n === n)).filter(Boolean) as typeof verses;
+
+  return { book, chapter, exp, text, label, prev, next, e, verses, story, filmVerses, filmLength, topicsByVerse, related, relatedOrNearby, keyVerses };
+}
+
+export default async function ChapterPage({ params }: { params: Params }) {
+  const { book, chapter, exp, text, label, prev, next, e, verses, story, filmVerses, filmLength, topicsByVerse, related, relatedOrNearby, keyVerses } = await loadChapter(params);
 
   const jsonLd = {
     "@context": "https://schema.org",

@@ -1,6 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
+import { IN_APP } from "@/lib/app/env";
 import { actions, useLibrary } from "@/lib/library/store";
 import { ALT_TRANSLATIONS, READER_FONTS, type HighlightStyle, type TranslationChoice } from "@/lib/themes";
 import { ThemeSwatches } from "@/components/ui/ThemePicker";
@@ -27,18 +28,21 @@ function Seg<T extends string | boolean>({ value, options, onChange }: { value: 
   );
 }
 
+/** How the text looks. The app shows it in a sheet and keeps the Bible to read in a place of its own. */
 export function ReaderSettings() {
   const r = useLibrary((s) => s.reader);
   return (
-    <div className="no-scrollbar max-h-[min(70dvh,40rem)] w-[min(calc(100vw-1rem),24rem)] space-y-6 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-raised p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]">
+    <div className={`${IN_APP ? "" : "no-scrollbar max-h-[min(70dvh,40rem)] w-[min(calc(100vw-1rem),24rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-raised p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.35)]"} space-y-6`}>
       <Row label="Theme">
         <ThemeSwatches compact />
       </Row>
 
-      <Row label="Translation">
-        <Seg<TranslationChoice> value={r.translation ?? "default"} onChange={(v) => actions.setReader({ translation: v })}
-          options={[{ v: "default", l: "KJV" }, ...ALT_TRANSLATIONS.map((t) => ({ v: t.id as TranslationChoice, l: t.abbreviation }))]} />
-      </Row>
+      {!IN_APP && (
+        <Row label="Translation">
+          <Seg<TranslationChoice> value={r.translation ?? "default"} onChange={(v) => actions.setReader({ translation: v })}
+            options={[{ v: "default", l: "KJV" }, ...ALT_TRANSLATIONS.map((t) => ({ v: t.id as TranslationChoice, l: t.abbreviation }))]} />
+        </Row>
+      )}
 
       <Row label="Typeface">
         <div className="grid grid-cols-3 gap-1.5">
@@ -59,9 +63,11 @@ export function ReaderSettings() {
         <Row label={`Spacing · ${r.leading.toFixed(2)}`}>
           <input type="range" min={1.4} max={2.4} step={0.05} value={r.leading} onChange={(e) => actions.setReader({ leading: Number(e.target.value) })} className="w-full accent-[var(--accent)]" aria-label="Line spacing" />
         </Row>
-        <Row label={`Width · ${r.width}ch`}>
-          <input type="range" min={42} max={84} value={r.width} onChange={(e) => actions.setReader({ width: Number(e.target.value) })} className="w-full accent-[var(--accent)]" aria-label="Reading width" />
-        </Row>
+        {!IN_APP && (
+          <Row label={`Width · ${r.width}ch`}>
+            <input type="range" min={42} max={84} value={r.width} onChange={(e) => actions.setReader({ width: Number(e.target.value) })} className="w-full accent-[var(--accent)]" aria-label="Reading width" />
+          </Row>
+        )}
         <Row label="Highlight style">
           <Seg<HighlightStyle> value={r.highlightStyle} onChange={(v) => actions.setReader({ highlightStyle: v })} options={[{ v: "marker", l: "Marker" }, { v: "underline", l: "Line" }, { v: "glow", l: "Glow" }]} />
         </Row>
@@ -76,21 +82,23 @@ export function ReaderSettings() {
         </Row>
       </div>
 
-      <Row label="Custom colours">
-        <div className="flex items-center gap-4 text-sm text-muted">
-          <label className="flex items-center gap-2">
-            <input type="color" value={r.customBg ?? "#f8f3ea"} onChange={(e) => actions.setReader({ customBg: e.target.value })} className="h-8 w-8 cursor-pointer rounded-full border border-line bg-transparent" aria-label="Background colour" />
-            Page
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="color" value={r.customInk ?? "#2b2219"} onChange={(e) => actions.setReader({ customInk: e.target.value })} className="h-8 w-8 cursor-pointer rounded-full border border-line bg-transparent" aria-label="Text colour" />
-            Text
-          </label>
-          {(r.customBg || r.customInk) && (
-            <button type="button" className="text-xs underline underline-offset-4 hover:text-ink" onClick={() => actions.setReader({ customBg: null, customInk: null })}>Use theme colours</button>
-          )}
-        </div>
-      </Row>
+      {!IN_APP && (
+        <Row label="Custom colours">
+          <div className="flex items-center gap-4 text-sm text-muted">
+            <label className="flex items-center gap-2">
+              <input type="color" value={r.customBg ?? "#f8f3ea"} onChange={(e) => actions.setReader({ customBg: e.target.value })} className="h-8 w-8 cursor-pointer rounded-full border border-line bg-transparent" aria-label="Background colour" />
+              Page
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="color" value={r.customInk ?? "#2b2219"} onChange={(e) => actions.setReader({ customInk: e.target.value })} className="h-8 w-8 cursor-pointer rounded-full border border-line bg-transparent" aria-label="Text colour" />
+              Text
+            </label>
+            {(r.customBg || r.customInk) && (
+              <button type="button" className="text-xs underline underline-offset-4 hover:text-ink" onClick={() => actions.setReader({ customBg: null, customInk: null })}>Use theme colours</button>
+            )}
+          </div>
+        </Row>
+      )}
 
       <Row label="Coloured verses">
         <div className="flex flex-col gap-2 text-sm text-muted">

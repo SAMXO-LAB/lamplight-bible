@@ -1,5 +1,3 @@
-import { IN_APP } from "@/lib/app/env";
-
 /**
  * Every feature of the site in plain words. The guided tour (components/tour/SiteTour.tsx) walks
  * through the ones with a `tour`, in this order, and /help lists them all.
@@ -116,9 +114,7 @@ export const FEATURES: Feature[] = [
   // ── Keep and share ──
   { id: "verse-card", group: "Keep and share", title: "Verse cards", href: "/verse-card", text: "Turn a verse into a picture to send to friends. Choose the background, the shape and one of 13 languages, then download or share it." },
   { id: "collections", group: "Keep and share", title: "Collections", href: "/library", text: "Tap a verse, then Collect, to gather verses under a name of your own, such as “For hard days”." },
-  IN_APP
-    ? { id: "reminder", group: "Keep and share", title: "A verse every day", href: "/daily", text: "Turn on the daily verse reminder under Daily reading, choose a time, and a verse comes to you each day." }
-    : { id: "install", group: "Keep and share", title: "Use it as an app", text: "Bible Comet can sit on your home screen like an app, and chapters you have opened can be read without internet. Look for “Install the app” at the bottom of the page." },
+  { id: "install", group: "Keep and share", title: "Use it as an app", text: "Bible Comet can sit on your home screen like an app, and chapters you have opened can be read without internet. Look for “Install the app” at the bottom of the page." },
 
   // ── More to explore ──
   { id: "daily", group: "More to explore", title: "Daily reading", href: "/daily", text: "One chapter for today, with its picture and a short overview." },

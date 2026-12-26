@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 
 export default function LanguagesPage() {
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-10 pt-12 md:pt-16">
-      <h1 className="display text-5xl text-ink md:text-6xl">The Bible in your language</h1>
-      <p className="mt-5 font-serif text-xl leading-relaxed text-ink/85">
+    <div className="mx-auto max-w-3xl px-5 pb-10 pt-12 app:px-4 app:pb-0 app:pt-1 md:pt-16">
+      <h1 className="app:hidden display text-5xl text-ink md:text-6xl">The Bible in your language</h1>
+      <p className="app:hidden mt-5 font-serif text-xl leading-relaxed text-ink/85">
         {languages.toLocaleString("en")} languages, free to read. {whole} have the whole Bible; most of the others have the New Testament. Pick one to start reading.
       </p>
-      <div className="mt-7"><ReadIn /></div>
+      <div className="mt-7 app:mt-0"><ReadIn /></div>
       <p className="mt-12 text-sm leading-relaxed text-muted">
         The texts are shared by their translators and publishers, most of them through <a href="https://ebible.org" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-ink">eBible.org</a>, under
         the licences named above. The words are shown as published; only the chapter and verse numbers follow the English Bible. Some languages are not here because their Bibles may not be shared freely.

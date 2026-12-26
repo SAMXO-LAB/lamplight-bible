@@ -4,19 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { APP_SCHEME, WEBSITE } from "@/lib/app/env";
 import { installPhoneSpeech } from "@/lib/app/speech";
+import { goBack } from "@/lib/app/nav";
 import { refreshReminder } from "@/lib/app/reminder";
 import { DARK_THEMES } from "@/lib/theme-colors";
 import { getSupabase } from "@/lib/supabase/client";
 
 if (typeof window !== "undefined") installPhoneSpeech(); // before a film looks for a voice
-
-/** Things that lie over the page. Each of them closes with Escape, so Back presses Escape for them. */
-const OPEN = '[role=dialog], [role=toolbar][aria-label^="Actions for"]';
-function somethingOpen() {
-  const root = document.documentElement;
-  if (root.dataset.focus === "true" || "drawing" in root.dataset || "filmBig" in root.dataset) return true;
-  return [...document.querySelectorAll<HTMLElement>(OPEN)].some((el) => el.getClientRects().length > 0);
-}
 
 /** The page inside the app that an outside address stands for, or null. */
 export function pageOf(address: string): string | null {
@@ -53,14 +46,7 @@ export function AppShell() {
         const page = pageOf(address);
         if (page) router.push(page);
       };
-      keep(await App.addListener("backButton", ({ canGoBack }) => {
-        if (somethingOpen()) {
-          const target = document.activeElement ?? document.body;
-          target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-        } else if (window.location.pathname === "/") void App.minimizeApp();
-        else if (canGoBack) window.history.back();
-        else router.replace("/");
-      }));
+      keep(await App.addListener("backButton", () => goBack(router, () => void App.minimizeApp())));
       keep(await App.addListener("appUrlOpen", ({ url }) => open(url)));
       keep(await LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => {
         const href = (notification.extra as { href?: string } | undefined)?.href;
