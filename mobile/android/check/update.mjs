@@ -94,6 +94,8 @@ const open = () => adb("shell", "am", "start", "-W", "-n", `${APP}/.AppActivity`
 try {
   const next = JSON.parse(readFileSync(`${OUT}version.json`, "utf8"));
   adb("reverse", "tcp:8000", "tcp:8000");
+  // A slow simulated phone puts "Pixel Launcher isn't responding" over the screens this taps on. If Bible Comet itself hangs or closes, a step below still fails.
+  adb("shell", "settings", "put", "global", "hide_error_dialogs", "1");
   adb("install", `${OUT}now.apk`);
   if (API >= 33) adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS");
   const old = version();
