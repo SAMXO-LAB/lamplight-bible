@@ -44,7 +44,7 @@ export async function checkForUpdate(): Promise<"new" | "current" | "failed"> {
     // Android 11 ends the app when the person allows updates; the update then goes on where it was
     const goOn = Date.now() - Number(localStorage.getItem(ALLOWING)) < 5 * 60 * 1000;
     localStorage.removeItem(ALLOWING);
-    set({ release: newer ? release : null, later: localStorage.getItem(LATER) === String(release.code), goOn });
+    set({ release: newer ? release : null, later: localStorage.getItem(LATER) === String(release.code), goOn: goOn || state.goOn });
     return newer ? "new" : "current";
   } catch {
     return "failed";
@@ -80,7 +80,8 @@ async function updates() {
 }
 
 /** True once after the app was ended while the person allowed updates. */
-export const takeGoOn = () => { const { goOn } = state; if (goOn) state = { ...state, goOn: false }; return goOn; };
+let wentOn = false;
+export const takeGoOn = () => { const now = state.goOn && !wentOn; wentOn ||= now; return now; };
 
 const busy = () => state.step === "download" || state.step === "install";
 let downloaded = false;
