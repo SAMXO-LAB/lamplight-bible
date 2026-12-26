@@ -38,6 +38,14 @@ cd mobile/android
 ./gradlew bundleRelease     # the .aab for the Play Store
 ```
 
+## Updates on Android
+
+The app installs its own updates: `src/lib/app/update.ts` sees a newer number in `public/app/version.json`, and `UpdatesPlugin.java`
+downloads the file from the website and hands it to Android, which takes it only when it is signed with the same key. The phone asks
+once to allow this. `.github/workflows/android.yml` tries a whole update on simulated phones (`mobile/android/check`).
+
+Google Play forbids this. A build for the Play Store has to go without `UpdatesPlugin`, `UpdatesReceiver` and their two permissions.
+
 ## A new version
 
 `public/app/version.json` numbers the Android build and tells installed apps (1.3 and later) that a newer one is out.
@@ -75,3 +83,6 @@ Redirect URLs, as `com.biblecomet.app://auth/callback**`.
 
 The burgundy cover is in `mobile/icon`, in layers. `node scripts/app-icons.mjs` draws the launcher icons and the opening picture from it. The notification icon and the one-colour icon are
 `res/drawable/ic_notification.xml` and `ic_monochrome.xml`.
+
+Each theme has the icon in its own colours (`mobile/icon/themes.json`). `AppIconPlugin` turns the right one on when the person leaves
+the app. A new theme needs its colours there, an `<activity-alias>` in `AndroidManifest.xml` and its name in the plugin.
