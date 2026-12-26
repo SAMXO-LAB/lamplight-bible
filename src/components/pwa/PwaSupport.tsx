@@ -17,7 +17,7 @@ export function PwaSupport() {
   const mode = useInstallMode();
   const [iosHelp, setIosHelp] = useIosHelp();
   const [offered, setOffered] = useState(false);
-  const eligible = pathname === "/" && (mode === "prompt" || mode === "ios");
+  const eligible = pathname === "/" && mode !== "none" && mode !== "installed";
   const banner = offered && eligible;
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export function PwaSupport() {
             <img src="/icons/icon-192.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-lg leading-tight text-ink">Bible Comet app</p>
-              <p className="text-xs leading-snug text-muted">Full screen on your home screen, and works offline.</p>
+              <p className="text-xs leading-snug text-muted">{mode === "android" ? "The whole Bible on your phone, even without internet." : "Full screen on your home screen, and works offline."}</p>
             </div>
             <button
               type="button"
@@ -74,7 +74,7 @@ export function PwaSupport() {
               }}
               className="shrink-0 rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
             >
-              Install
+              {mode === "android" ? "Download" : "Install"}
             </button>
             <button type="button" onClick={dismiss} aria-label="Not now" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
               <X className="h-4 w-4" />
