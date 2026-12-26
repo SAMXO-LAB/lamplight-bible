@@ -55,6 +55,7 @@ export async function refreshReminder() {
       return [{
         id: FIRST_ID + i, channelId: CHANNEL, title: p.reference, body: p.text, largeBody: p.text, summaryText: "Verse of the day",
         smallIcon: "ic_notification", iconColor: "#d19a40", schedule: { at, allowWhileIdle: true }, extra: { href: refHref(p.ref) },
+        isExactNotification: false, // a few minutes late is fine; exact would send people to a settings screen first
       }];
     }),
   });
