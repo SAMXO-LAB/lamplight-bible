@@ -17,7 +17,7 @@ export function SiteFooter({ copyright }: { copyright: string }) {
           <p className="mt-6 max-w-sm text-xs leading-relaxed text-faint">{copyright}</p>
         </div>
         {[
-          { h: "Read", l: [["/bible", "All 66 books"], ["/daily", "Daily reading"], ["/plans", "Reading plans"], ["/search", "Search"]] },
+          { h: "Read", l: [["/bible", "All 66 books"], ["/languages", "Languages"], ["/daily", "Daily reading"], ["/plans", "Reading plans"], ["/search", "Search"]] },
           { h: "Discover", l: [["/stories", "Bible stories"], ["/illustrations", "Chapter illustrations"], ["/explore/timeline", "Timeline"], ["/explore/characters", "Characters"], ["/explore/maps", "Maps"], ["/explore/dictionary", "Dictionary"]] },
           { h: "Yours", l: [["/help", "How to use"], ["/library", "Library"], ["/profile", "Reading history"], ["/verse-card", "Verse card studio"], ["/about", "About & licensing"]] },
         ].map((col) => (

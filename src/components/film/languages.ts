@@ -1,7 +1,7 @@
 /**
  * Languages the chapter films can be watched in. English uses the site's own text; the Indian
  * languages use the Indian Revised Version (IRV) by Bridge Connectivity Solutions, CC BY-SA 4.0,
- * served as static files from public/texts/<code>/<BOOK>.json (built by scripts/build-indic.py).
+ * served as static files from public/texts/<code>/<BOOK>.json (built by scripts/build-world.py).
  */
 import type { FilmVerse } from "./timing";
 

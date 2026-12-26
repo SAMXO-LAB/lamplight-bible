@@ -66,9 +66,9 @@ export interface ReaderPrefs {
   redLetter: boolean;
   /** Key verses set in gold. */
   keyVerses: boolean;
-  /** Language to read in: "en", or an Indian language code ("te", "hi", "ml"…) for the Indian Revised Version. */
+  /** Language to read in, a code of src/lib/languages: "en", an Indian language ("te", "hi"…), or a Bible of the world list ("w:fraLSG"). */
   language?: string;
-  /** With an Indian language, show the English under each verse. */
+  /** In another language, show the English under each verse. */
   parallel?: boolean;
 }
 

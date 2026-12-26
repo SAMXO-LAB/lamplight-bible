@@ -72,7 +72,7 @@ export const FEATURES: Feature[] = [
   },
   {
     id: "language", group: "In a chapter", title: "Read in your language",
-    text: "Switch between three English translations, or choose Telugu, Hindi, Tamil or another Indian language from the list.",
+    text: "Switch between three English translations, or open the language list and search about a thousand languages by name or country.",
     tour: { on: "chapter", target: "[data-tour=language]" },
   },
   {

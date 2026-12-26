@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Bookmark, BookmarkCheck, Check, CircleCheck, Copy, FolderPlus, Highlighter, ImageDown, Maximize2, Minimize2,
-  NotebookPen, Paintbrush, Share2, Sparkles, Type, X, Eraser, Search, Languages,
+  NotebookPen, Paintbrush, Share2, Sparkles, Type, X, Eraser, Search,
 } from "lucide-react";
 import { actions, useLibrary } from "@/lib/library/store";
 import { ALT_TRANSLATIONS, HIGHLIGHT_COLORS, READER_FONTS, THEMES, type TranslationChoice } from "@/lib/themes";
@@ -19,7 +19,8 @@ import { shareOrCopy } from "@/components/verse/VerseActions";
 import { ReaderSettings } from "./ReaderSettings";
 import { copyText } from "@/lib/clipboard";
 import { keyVersesOf } from "@/lib/scripture/keyVerses";
-import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter } from "@/components/film/languages";
+import { hasBook, loadVerses, useLanguage } from "@/lib/languages";
+import { LanguageButton, LanguageCredit } from "@/components/languages/LanguageButton";
 
 export interface ReaderVerse {
   n: number;
@@ -131,26 +132,31 @@ export function ChapterReader(p: Props) {
   const altFailed = Boolean(wantKey) && alt?.key === wantKey && "failed" in alt;
   const englishVerses = current?.verses ?? p.verses;
 
-  // Indian languages: the Indian Revised Version, fetched on demand.
-  const langCode = FILM_LANGUAGES.some((l) => l.code === reader.language) ? reader.language! : "en";
-  const lang = languageOf(langCode);
-  const langKey = langCode === "en" ? null : `${langCode}/${p.bookId}/${p.chapter}`;
-  const [indic, setIndic] = useState<{ key: string; verses: ReaderVerse[] } | { key: string; failed: true } | null>(null);
+  // Every other language is fetched on demand. `lang` is null while the list of languages is on its way.
+  const wanted = reader.language ?? "en";
+  const lang = useLanguage(wanted);
+  const langCode = lang?.code ?? wanted;
+  const inEnglish = langCode === "en";
+  const missing = lang !== null && !hasBook(lang, p.bookId);
+  const langKey = inEnglish || missing ? null : `${langCode}/${p.bookId}/${p.chapter}`;
+  const [foreign, setForeign] = useState<{ key: string; verses: ReaderVerse[] } | { key: string; failed: true } | null>(null);
   useEffect(() => {
-    if (!langKey) return;
+    if (!langKey || !lang) return;
     let live = true;
-    loadChapter(langCode, p.bookId, p.chapter)
-      .then((vs) => { if (live) setIndic(vs.length ? { key: langKey, verses: vs } : { key: langKey, failed: true }); })
-      .catch(() => live && setIndic({ key: langKey, failed: true }));
+    loadVerses(lang, p.bookId, p.chapter)
+      .then((vs) => { if (live) setForeign({ key: langKey, verses: vs }); })
+      .catch(() => live && setForeign({ key: langKey, failed: true }));
     return () => { live = false; };
-  }, [langKey, langCode, p.bookId, p.chapter]);
-  const indicVerses = indic && indic.key === langKey && !("failed" in indic) ? indic.verses : null;
-  const loadingLang = Boolean(langKey) && (!indic || indic.key !== langKey);
-  const langFailed = Boolean(langKey) && indic?.key === langKey && "failed" in indic;
-  const parallel = Boolean(indicVerses && reader.parallel);
+  }, [langKey, lang, p.bookId, p.chapter]);
+  const fetched = langKey && foreign?.key === langKey ? foreign : null;
+  const loadingLang = Boolean(langKey) && !fetched;
+  const langFailed = fetched !== null && "failed" in fetched;
+  const foreignVerses = fetched && "verses" in fetched && fetched.verses.length ? fetched.verses : null;
+  const notTranslated = missing || (fetched !== null && !langFailed && !foreignVerses);
+  const parallel = Boolean(foreignVerses && reader.parallel);
   const englishByN = useMemo(() => new Map(englishVerses.map((v) => [v.n, v])), [englishVerses]);
-  const verses = indicVerses ?? englishVerses;
-  const abbreviation = indicVerses ? `IRV ${lang.english}` : current?.abbreviation ?? p.abbreviation;
+  const verses = foreignVerses ?? englishVerses;
+  const abbreviation = foreignVerses && lang ? (lang.licence ? `${lang.title}, ${lang.english}` : `IRV ${lang.english}`) : current?.abbreviation ?? p.abbreviation;
 
   const hlMap = useMemo(() => {
     const m = new Map<number, string>();
@@ -224,7 +230,7 @@ export function ChapterReader(p: Props) {
   const selLabel = sel.length ? `${p.chapterLabel}:${rangeLabel(sel)}` : "";
   const contiguous = sel.length > 0 && sel[sel.length - 1] - sel[0] === sel.length - 1;
   const selRef = sel.length ? `${p.bookId}.${p.chapter}.${sel[0]}${sel.length > 1 && contiguous ? `-${sel[sel.length - 1]}` : ""}` : "";
-  const selText = sel.map((n) => plain(verses.find((v) => v.n === n)?.text ?? "")).join(" ");
+  const selText = sel.map((n) => (foreignVerses ? (t: string) => t : plain)(verses.find((v) => v.n === n)?.text ?? "")).join(" ");
   const quote = `“${selText}” — ${selLabel} (${abbreviation})`;
   const permalink = typeof window !== "undefined" ? `${window.location.origin}/bible/${window.location.pathname.split("/")[2]}/${p.chapter}#v${sel[0]}` : "";
 
@@ -292,21 +298,8 @@ export function ChapterReader(p: Props) {
             );
           })}
         </div>
-        <label className="inline-flex items-center gap-1.5 rounded-full border border-line py-0.5 pl-3 pr-1 text-xs text-muted focus-within:border-ink/40">
-          <Languages className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden />
-          <span className="sr-only">Read in</span>
-          <select
-            value={langCode}
-            onChange={(e) => actions.setReader({ language: e.target.value })}
-            className="cursor-pointer appearance-none rounded-full bg-transparent py-1.5 pl-1 pr-2 text-xs font-medium text-ink focus:outline-none"
-            aria-label="Read in your language"
-          >
-            {FILM_LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>{l.code === "en" ? "English" : `${l.name} · ${l.english}`}</option>
-            ))}
-          </select>
-        </label>
-        {langCode !== "en" && (
+        <LanguageButton language={lang} bookId={p.bookId} bookName={p.bookName} onPick={(l) => actions.setReader({ language: l.code })} />
+        {!inEnglish && lang && !missing && (
           <button type="button" role="switch" aria-checked={Boolean(reader.parallel)} onClick={() => actions.setReader({ parallel: !reader.parallel })}
             className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${reader.parallel ? "border-ink bg-ink text-bg" : "border-line text-muted hover:text-ink"}`}>
             {lang.english} + English
@@ -314,13 +307,14 @@ export function ChapterReader(p: Props) {
         )}
       </div>
       {altFailed && <p className="mx-auto mb-6 text-center text-sm text-muted">That translation could not be loaded, so the {p.abbreviation} is shown.</p>}
-      {langFailed && <p className="mx-auto mb-6 text-center text-sm text-muted">The {lang.english} text of this chapter could not be loaded, so English is shown.</p>}
+      {langFailed && <p className="mx-auto mb-6 text-center text-sm text-muted">The {lang?.english} text of this chapter could not be loaded, so English is shown.</p>}
+      {notTranslated && <p className="mx-auto mb-6 text-center text-sm text-muted" role="status">This {lang?.english} Bible does not have {missing ? p.bookName : p.chapterLabel} yet, so English is shown.</p>}
 
       {/* Scripture */}
       <div className="relative">
-      <article ref={articleRef} lang={indicVerses ? lang.code : undefined} className={`scripture mx-auto transition-opacity duration-300 ${loadingAlt || loadingLang ? "opacity-40" : "opacity-100"}`} aria-busy={loadingAlt || loadingLang} style={style} aria-label={`${p.chapterLabel} text`} data-hl={reader.highlightStyle}>
+      <article ref={articleRef} lang={foreignVerses ? lang?.tag : undefined} dir={foreignVerses && lang?.rtl ? "rtl" : undefined} className={`scripture mx-auto transition-opacity duration-300 ${loadingAlt || loadingLang ? "opacity-40" : "opacity-100"}`} aria-busy={loadingAlt || loadingLang} style={style} aria-label={`${p.chapterLabel} text`} data-hl={reader.highlightStyle}>
         {paragraphs.map((para, pi) => (
-          <p key={pi} className={`${reader.paragraphs && !parallel ? "mb-[0.9em] indent-0" : "mb-[0.35em]"} ${pi === 0 && reader.dropCap && !indicVerses ? "dropcap" : ""}`}>
+          <p key={pi} className={`${reader.paragraphs && !parallel ? "mb-[0.9em] indent-0" : "mb-[0.35em]"} ${pi === 0 && reader.dropCap && !foreignVerses ? "dropcap" : ""}`}>
             {para.map((v) => {
               const hl = hlMap.get(v.n);
               const isSel = selected.includes(v.n);
@@ -346,11 +340,11 @@ export function ChapterReader(p: Props) {
                     className={`verse scroll-mt-40 focus-visible:outline-none ${isKey ? "key-verse" : ""} ${hl ? `hl-${reader.highlightStyle}` : ""}`}
                     style={hl ? ({ "--hl": hl } as React.CSSProperties) : undefined}
                   >
-                    {reader.verseNumbers && !(pi === 0 && v.n === para[0].n && reader.dropCap && !indicVerses) && <sup className="vnum" aria-hidden>{v.n}</sup>}
+                    {reader.verseNumbers && !(pi === 0 && v.n === para[0].n && reader.dropCap && !foreignVerses) && <sup className="vnum" aria-hidden>{v.n}</sup>}
                     {isKey && <span className="key-mark" aria-hidden>✦</span>}
-                    {renderVerse(v, redLetter)}
+                    {foreignVerses ? v.text : renderVerse(v, redLetter)}
                     {parallel && englishByN.get(v.n) && (
-                      <span className="mb-2 mt-0.5 block font-serif text-[0.78em] leading-snug text-muted" lang="en">{renderVerse(englishByN.get(v.n)!, redLetter)}</span>
+                      <span className="mb-2 mt-0.5 block font-serif text-[0.78em] leading-snug text-muted" lang="en" dir="ltr">{renderVerse(englishByN.get(v.n)!, redLetter)}</span>
                     )}
                     {(vn || vb) && (
                       <span className="ml-1 inline-flex translate-y-[-0.15em] gap-0.5 align-middle text-accent" aria-label={`${vn ? "Has a note" : ""} ${vb ? "Bookmarked" : ""}`}>
@@ -368,10 +362,10 @@ export function ChapterReader(p: Props) {
         ))}
         {verses.length === 0 && <p className="text-muted">This chapter could not be loaded right now.</p>}
       </article>
-      <ArtLayer key={`${p.bookId}.${p.chapter}.${choice}${indicVerses ? `.${langCode}` : ""}`} storageKey={`${p.bookId}.${p.chapter}.${choice}${indicVerses ? `.${langCode}` : ""}`} articleRef={articleRef} active={drawing} onClose={closeDrawing} theme={theme} dark={darkTheme} onSaveFailed={artSaveFailed} />
+      <ArtLayer key={`${p.bookId}.${p.chapter}.${choice}${foreignVerses ? `.${langCode}` : ""}`} storageKey={`${p.bookId}.${p.chapter}.${choice}${foreignVerses ? `.${langCode}` : ""}`} articleRef={articleRef} active={drawing} onClose={closeDrawing} theme={theme} dark={darkTheme} onSaveFailed={artSaveFailed} />
       </div>
-      {indicVerses && <p className="mx-auto mt-8 text-center text-xs text-faint">{lang.english} text: {IRV_CREDIT}.</p>}
-      {current && (!indicVerses || parallel) && <p className={`mx-auto ${indicVerses ? "mt-1" : "mt-8"} text-center text-xs text-faint`}>{current.name} ({current.abbreviation}). {current.copyright}</p>}
+      {foreignVerses && lang && <p className="mx-auto mt-8 text-center text-xs text-faint"><LanguageCredit language={lang} /></p>}
+      {current && (!foreignVerses || parallel) && <p className={`mx-auto ${foreignVerses ? "mt-1" : "mt-8"} text-center text-xs text-faint`}>{current.name} ({current.abbreviation}). {current.copyright}</p>}
       {p.endSlot}
 
       {/* Your notes in this chapter */}
