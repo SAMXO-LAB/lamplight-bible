@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { LogOut } from "lucide-react";
+import { DailyReminder } from "@/components/app/DailyReminder";
+import { IN_APP } from "@/lib/app/env";
 import { useAuth } from "@/components/providers/AppProviders";
 import { ReadingJourney } from "@/components/home/ReadingJourney";
 import { ThemeSwatches } from "@/components/ui/ThemePicker";
@@ -64,6 +66,8 @@ export function ProfileView() {
       </div>
 
       <ReadingJourney />
+
+      {IN_APP && <DailyReminder />}
 
       <section>
         <p className="eyebrow mb-4">Last 16 weeks</p>

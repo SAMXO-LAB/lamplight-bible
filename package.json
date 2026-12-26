@@ -7,9 +7,19 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check:stories": "tsx scripts/check-storyboards.ts"
+    "check:stories": "tsx scripts/check-storyboards.ts",
+    "app:web": "node scripts/app-web.mjs",
+    "app:sync": "cap sync android",
+    "app:android": "npm run app:web && npm run app:sync && cd mobile/android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor-community/text-to-speech": "^9.0.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/browser": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3",
     "@fontsource-variable/cormorant-garamond": "^5.3.1",
     "@fontsource-variable/crimson-pro": "^5.3.1",
     "@fontsource-variable/eb-garamond": "^5.3.1",
@@ -30,6 +40,8 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

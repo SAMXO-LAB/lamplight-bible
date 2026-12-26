@@ -19,13 +19,7 @@ import { CartoonScene } from "@/components/story/cartoon/CartoonScene";
 import { ChapterFilm } from "@/components/film/ChapterFilm";
 import { buildTimeline, roughLength } from "@/components/film/timing";
 
-export const revalidate = 86400;
-export const dynamicParams = true;
-export function generateStaticParams() {
-  return []; // rendered on first request, then cached
-}
-
-type Params = Promise<{ book: string; chapter: string }>;
+export type Params = Promise<{ book: string; chapter: string }>;
 
 async function load(params: Params) {
   const { book: slug, chapter: c } = await params;

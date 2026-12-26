@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowRight, LoaderCircle, Search } from "lucide-react";
 import { cleanQuery } from "@/lib/bible/parseQuery";
+import { fetchSearch } from "@/lib/data";
 import type { SearchResponse, Testament } from "@/lib/search";
 
 const EXAMPLES = ["love", "faith", "Jesus", "forgiveness", "fear", "anxiety", "hope", "\"eternal life\"", "God's promises", "John 3:16", "Psalm 23"];
@@ -13,14 +14,12 @@ const TYPING_PAUSE = 350;
 
 const cache = new Map<string, Promise<SearchResponse>>();
 
-/** Results for one address query, fetched once and kept while the site is open. */
-function load(params: string): Promise<SearchResponse> {
+/** Results for one query, fetched once and kept while the site is open. */
+function load(q: string, page = 1, t?: Testament): Promise<SearchResponse> {
+  const params = toParams(q, page, t);
   let p = cache.get(params);
   if (!p) {
-    p = fetch(`/api/search?${params}`).then((res) => {
-      if (!res.ok) throw new Error(`Search failed: ${res.status}`);
-      return res.json() as Promise<SearchResponse>;
-    });
+    p = fetchSearch(q, page, t);
     cache.set(params, p);
     p.catch(() => cache.delete(params)); // so the next try asks again
   }
@@ -83,7 +82,7 @@ export function SearchView() {
     clearTimeout(typing.current);
     typing.current = setTimeout(() => {
       const q = cleanQuery(input.current?.value ?? "");
-      if (q.length > 2) load(toParams(q)).catch(() => {});
+      if (q.length > 2) load(q).catch(() => {});
     }, TYPING_PAUSE);
   };
 
@@ -128,13 +127,13 @@ function Results({ onQuery, attempt, onBusy }: { onQuery: (q: string) => void; a
     if (!params) return onBusy(false);
     let alive = true;
     onBusy(true);
-    load(params)
+    load(q, page, testament)
       .then((data) => alive && setState({ params, data }), () => alive && setState({ params, failed: true }))
       .finally(() => alive && onBusy(false));
     return () => {
       alive = false;
     };
-  }, [params, attempt, onBusy]);
+  }, [params, q, page, testament, attempt, onBusy]);
 
   if (!q) return <Examples />;
   if (state.params !== params) return <Skeleton />;

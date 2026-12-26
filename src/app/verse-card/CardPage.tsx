@@ -1,17 +1,8 @@
-import type { Metadata } from "next";
 import { VerseCardStudio } from "@/components/verse/VerseCardStudio";
-import { DAILY_VERSES } from "@/content/curated";
-import { parseRef, pickDaily } from "@/lib/bible/refs";
-import { hash } from "@/lib/chapters";
-import { getChapterExperience } from "@/lib/chapters";
-import { loadPassage } from "@/lib/scripture/passages";
+import { parseRef } from "@/lib/bible/refs";
+import { getChapterExperience, hash } from "@/lib/chapters";
 
-export const metadata: Metadata = { title: "Verse card studio", description: "Create beautiful Scripture images for Instagram, WhatsApp and more." };
-
-export default async function VerseCardPage({ searchParams }: { searchParams: Promise<{ ref?: string }> }) {
-  const { ref: q } = await searchParams;
-  const ref = q && parseRef(q) ? q : pickDaily(DAILY_VERSES);
-  const passage = await loadPassage(ref);
+export function CardPage({ refId: ref, passage }: { refId: string; passage: { reference: string; text: string; translation: { abbreviation: string } } | null }) {
   const r = parseRef(ref)!;
   const exp = getChapterExperience(r.book.id, r.chapter)!;
   return (

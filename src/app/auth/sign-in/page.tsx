@@ -7,9 +7,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Eye, EyeOff } from "lucide-react";
 import { AuthShell, inputCls, primaryBtn } from "@/components/auth/AuthShell";
 import { NotConfigured } from "@/components/auth/NotConfigured";
+import { authCallback, IN_APP } from "@/lib/app/env";
 import { getSupabase } from "@/lib/supabase/client";
 
-function SignInForm() {
+function SignInForm({ failed }: { failed: boolean }) {
   const sb = getSupabase();
   const router = useRouter();
   const params = useSearchParams();
@@ -19,7 +20,7 @@ function SignInForm() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
-  const [msg, setMsg] = useState<{ kind: "error" | "info"; text: string } | null>(params.get("error") ? { kind: "error", text: "That sign-in link did not work. Please try again." } : null);
+  const [msg, setMsg] = useState<{ kind: "error" | "info"; text: string } | null>(failed ? { kind: "error", text: "That sign-in link did not work. Please try again." } : null);
 
   if (!sb) return <NotConfigured />;
 
@@ -32,7 +33,7 @@ function SignInForm() {
       if (error) setMsg({ kind: "error", text: error.message });
       else router.push("/library");
     } else {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${location.origin}/auth/callback?next=/library` } });
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: authCallback("/library") } });
       if (error) setMsg({ kind: "error", text: error.message });
       else if (!data.session) setMsg({ kind: "info", text: "Check your inbox to confirm your email address, then sign in." });
       else router.push("/library");
@@ -42,7 +43,10 @@ function SignInForm() {
 
   const google = async () => {
     setMsg(null);
-    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${location.origin}/auth/callback?next=/library` } });
+    // Google does not allow its sign-in page inside an app's own window, so the app opens it in the phone's browser.
+    // It comes back through the app's address (components/app/AppShell.tsx).
+    const { data, error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: authCallback("/library"), skipBrowserRedirect: IN_APP } });
+    if (IN_APP && data.url) await (await import("@capacitor/browser")).Browser.open({ url: data.url });
     if (error) setMsg({ kind: "error", text: /provider is not enabled|unsupported provider/i.test(error.message) ? "Google sign-in is not switched on yet. Please use your email address for now." : error.message });
   };
   const switchTo = (m: "in" | "up") => { setMode(m); setMsg(null); };
@@ -94,10 +98,16 @@ function SignInForm() {
   );
 }
 
+/** In the app this page can still be open when a sign-in comes back without success; it then starts afresh with the message. */
+function SignIn() {
+  const error = useSearchParams().get("error");
+  return <SignInForm key={error} failed={Boolean(error)} />;
+}
+
 export default function SignInPage() {
   return (
     <AuthShell title="Welcome to Bible Comet" subtitle="Sign in or create a free account to keep your reading history. You never need an account to read.">
-      <Suspense><SignInForm /></Suspense>
+      <Suspense><SignIn /></Suspense>
     </AuthShell>
   );
 }

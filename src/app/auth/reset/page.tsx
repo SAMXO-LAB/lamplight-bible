@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AuthShell, inputCls, primaryBtn } from "@/components/auth/AuthShell";
 import { NotConfigured } from "@/components/auth/NotConfigured";
+import { authCallback } from "@/lib/app/env";
 import { getSupabase } from "@/lib/supabase/client";
 
 export default function ResetPage() {
@@ -17,7 +18,7 @@ export default function ResetPage() {
         <form className="space-y-3" onSubmit={async (e) => {
           e.preventDefault();
           setState("busy");
-          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/auth/callback?next=/auth/update-password` });
+          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: authCallback("/auth/update-password") });
           setState(error ? error.message : "sent");
         }}>
           <input className={inputCls} type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />

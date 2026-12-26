@@ -1,8 +1,7 @@
-import "server-only";
 import { BOOKS, BOOK_BY_ID, chapterLabel } from "@/lib/bible/books";
 import { parseReferenceQuery } from "@/lib/bible/parseQuery";
 import { allChapterExperiences } from "@/lib/chapters";
-import { getChapterText, getScripture } from "@/lib/scripture";
+import type { ChapterText, ScriptureProvider } from "@/lib/scripture/types";
 import { TOPICS } from "@/content/curated";
 import { STORIES } from "@/content/stories";
 
@@ -29,7 +28,13 @@ export interface SearchResponse {
 
 const clean = (s?: string) => s?.replace(/[[\]]/g, "");
 
-export async function searchSite(q: string, page: number, testament?: Testament): Promise<SearchResponse> {
+/** Where the words come from: the website's scripture provider, or the texts inside the phone app. */
+export interface SearchSource {
+  scripture: ScriptureProvider;
+  chapterText: (bookId: string, chapter: number) => Promise<ChapterText | null>;
+}
+
+export async function searchSite({ scripture, chapterText }: SearchSource, q: string, page: number, testament?: Testament): Promise<SearchResponse> {
   const ref = parseReferenceQuery(q);
   const ql = q.toLowerCase().replace(/"/g, "");
   const has = (s: string) => s.toLowerCase().includes(ql);
@@ -42,7 +47,7 @@ export async function searchSite(q: string, page: number, testament?: Testament)
   let verses: SearchResponse["verses"] = null;
   if (!ref?.chapter) {
     const bookIds = testament ? BOOKS.filter((b) => b.testament === testament).map((b) => b.id) : undefined;
-    const result = await getScripture().search(q, { limit: SEARCH_PAGE_SIZE, offset: (page - 1) * SEARCH_PAGE_SIZE, bookIds });
+    const result = await scripture.search(q, { limit: SEARCH_PAGE_SIZE, offset: (page - 1) * SEARCH_PAGE_SIZE, bookIds });
     verses = {
       total: result.total,
       pages: Math.ceil(result.total / SEARCH_PAGE_SIZE),
@@ -51,7 +56,7 @@ export async function searchSite(q: string, page: number, testament?: Testament)
         result.hits.map(async (h) => {
           const book = BOOK_BY_ID.get(h.bookId)!;
           // The verses either side, so each hit can be read in context.
-          const ch = await getChapterText(h.bookId, h.chapter);
+          const ch = await chapterText(h.bookId, h.chapter);
           const near = (n: number) => clean(ch?.verses.find((v) => v.n === n)?.text);
           return { id: `${h.bookId}.${h.chapter}.${h.verse}`, label: `${chapterLabel(book, h.chapter)}:${h.verse}`, href: `/bible/${book.slug}/${h.chapter}#v${h.verse}`, text: h.text, before: near(h.verse - 1), after: near(h.verse + 1) };
         }),

@@ -17,7 +17,9 @@ import { useToast } from "@/components/ui/Toast";
 import { CollectionPicker } from "@/components/verse/CollectionPicker";
 import { shareOrCopy } from "@/components/verse/VerseActions";
 import { ReaderSettings } from "./ReaderSettings";
+import { publicUrl } from "@/lib/app/env";
 import { copyText } from "@/lib/clipboard";
+import { fetchChapter } from "@/lib/data";
 import { keyVersesOf } from "@/lib/scripture/keyVerses";
 import { hasBook, loadVerses, useLanguage } from "@/lib/languages";
 import { LanguageButton, LanguageCredit } from "@/components/languages/LanguageButton";
@@ -117,16 +119,15 @@ export function ChapterReader(p: Props) {
   const wantKey = choice === "default" ? null : `${choice}/${p.bookId}/${p.chapter}`;
   const [alt, setAlt] = useState<{ key: string; verses: ReaderVerse[]; abbreviation: string; name: string; copyright: string } | { key: string; failed: true } | null>(null);
   useEffect(() => {
-    if (!wantKey) return;
+    if (choice === "default" || !wantKey) return;
     let live = true;
-    fetch(`/api/chapter/${wantKey}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d: { verses: ReaderVerse[]; translation: { abbreviation: string; name: string; copyright: string } }) => {
+    fetchChapter(choice, p.bookId, p.chapter)
+      .then((d) => {
         if (live) setAlt({ key: wantKey, verses: d.verses, ...d.translation });
       })
       .catch(() => live && setAlt({ key: wantKey, failed: true }));
     return () => { live = false; };
-  }, [wantKey]);
+  }, [wantKey, choice, p.bookId, p.chapter]);
   const current = alt && alt.key === wantKey && !("failed" in alt) ? alt : null;
   const loadingAlt = Boolean(wantKey) && (!alt || alt.key !== wantKey);
   const altFailed = Boolean(wantKey) && alt?.key === wantKey && "failed" in alt;
@@ -232,7 +233,7 @@ export function ChapterReader(p: Props) {
   const selRef = sel.length ? `${p.bookId}.${p.chapter}.${sel[0]}${sel.length > 1 && contiguous ? `-${sel[sel.length - 1]}` : ""}` : "";
   const selText = sel.map((n) => (foreignVerses ? (t: string) => t : plain)(verses.find((v) => v.n === n)?.text ?? "")).join(" ");
   const quote = `“${selText}” — ${selLabel} (${abbreviation})`;
-  const permalink = typeof window !== "undefined" ? `${window.location.origin}/bible/${window.location.pathname.split("/")[2]}/${p.chapter}#v${sel[0]}` : "";
+  const permalink = typeof window !== "undefined" ? publicUrl(`/bible/${window.location.pathname.split("/")[2]}/${p.chapter}#v${sel[0]}`) : "";
 
   const fontCss = READER_FONTS.find((f) => f.id === reader.font)?.css;
   const style = {

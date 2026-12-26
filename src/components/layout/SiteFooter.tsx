@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandMark, Wordmark } from "@/components/ui/Logo";
 import { HomeLink } from "./HomeLink";
+import { IN_APP } from "@/lib/app/env";
 import { DEVELOPER_URL } from "@/lib/site";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
@@ -38,7 +39,7 @@ export function SiteFooter({ copyright }: { copyright: string }) {
           <p>© {new Date().getFullYear()} Bible Comet</p>
           <Link href="/privacy" className="transition hover:text-ink">Privacy Policy</Link>
           <Link href="/terms" className="transition hover:text-ink">Terms of Use</Link>
-          <InstallAppButton className="text-accent transition hover:text-ink" />
+          {!IN_APP && <InstallAppButton className="text-accent transition hover:text-ink" />}
         </div>
         <p className="font-display text-lg italic text-ink">
           Developed by{" "}

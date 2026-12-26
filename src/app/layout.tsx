@@ -24,6 +24,9 @@ import { getScripture } from "@/lib/scripture";
 import { SITE_URL } from "@/lib/site";
 import { APP_BG, DARK_THEMES, THEME_BG } from "@/lib/theme-colors";
 import { PwaSupport } from "@/components/pwa/PwaSupport";
+import { APP_START } from "@/components/app/start";
+import { AppShell } from "@/components/app/AppShell";
+import { IN_APP } from "@/lib/app/env";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -67,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-theme="midnight" suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="dark" />
+        {IN_APP && <script dangerouslySetInnerHTML={{ __html: APP_START }} />}
         <style dangerouslySetInnerHTML={{ __html: firstPaintCss }} />
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
@@ -77,13 +81,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ScrollProgress />
           <AnimationGovernor />
           <Snowfall />
-          <TranslationNotice />
+          {!IN_APP && <TranslationNotice />}
           <SiteTour />
           <SiteHeader />
           <main id="main">{children}</main>
           <SiteFooter copyright={scripture.copyright} />
           <MobileNav />
-          <PwaSupport />
+          {IN_APP ? <AppShell /> : <PwaSupport />}
         </AppProviders>
       </body>
     </html>

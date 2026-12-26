@@ -12,6 +12,8 @@
 import * as ort from "/voices/ort/ort.wasm.min.mjs";
 
 const VERSION = "v1";
+/** The phone app carries this file but not the voices, which it gets from the website: worker.mjs?from=https://… */
+const FROM = new URL(self.location.href).searchParams.get("from") ?? "";
 const CACHE = `bc-voices-${VERSION}`;
 ort.env.wasm.wasmPaths = "/voices/ort/";
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
@@ -51,8 +53,8 @@ async function download(url, onProgress) {
 
 async function load(code) {
   if (lang === code && session) return;
-  const base = `/voices/${VERSION}/${code}`;
-  meta = await (await fetch(`${base}.json`)).json();
+  const base = `${FROM}/voices/${VERSION}/${code}`;
+  meta = JSON.parse(new TextDecoder().decode(await download(`${base}.json`)));
   const model = await download(`${base}.onnx`, (loaded, total) => self.postMessage({ type: "progress", lang: code, loaded, total }));
   const s = await ort.InferenceSession.create(model, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
   if (session) await session.release().catch(() => {});

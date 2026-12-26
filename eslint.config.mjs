@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The app's Android project holds a copy of the built pages.
+    "mobile/**",
   ]),
 ]);
 

@@ -5,6 +5,8 @@ import { flatten } from "@/lib/og/flatten";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+export const dynamic = "force-static"; // The phone app's build has no server.
+
 export const alt = "Bible Comet: not just reading the Bible, experiencing every chapter";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

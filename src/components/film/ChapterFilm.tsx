@@ -7,6 +7,7 @@ import { Languages, Maximize, Mic, MicOff, Minimize, Pause, Play, RotateCcw, Vol
 import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter } from "./languages";
 import { actions, useLibrary } from "@/lib/library/store";
 import { Narrator, type NarratorTrouble } from "./narrator";
+import { IN_APP } from "@/lib/app/env";
 import { deviceVoices, neuralSupported, VOICE_CREDIT } from "./voice";
 import { FilmScore } from "./score";
 import { PaintedFilm } from "./painted/film";
@@ -391,8 +392,8 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     if (!el) return;
     if (document.fullscreenElement) { void document.exitFullscreen(); return; }
     if (theater) { setTheater(false); return; }
-    if (el.requestFullscreen) el.requestFullscreen().catch(() => setTheater(true));
-    else setTheater(true); // iPhone Safari cannot put an element full screen
+    if (el.requestFullscreen && !IN_APP) el.requestFullscreen().catch(() => setTheater(true));
+    else setTheater(true); // iPhone Safari and the app cannot put an element full screen
   }, [theater]);
 
   // The page behind stays still while the film fills the screen.
@@ -401,8 +402,29 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = "hidden";
-    return () => { html.style.overflow = before; };
+    html.dataset.filmBig = ""; // the app hides the phone's own bars meanwhile
+    return () => { html.style.overflow = before; delete html.dataset.filmBig; };
   }, [theater]);
+
+  // Escape, and the phone's Back button in the app, close the language menu first and then the big film.
+  useEffect(() => {
+    if (!theater && !langMenu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (langMenu) setLangMenu(false);
+      else setTheater(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [theater, langMenu]);
+
+  // Leaving the app stops the story; a browser tab may go on playing in the background.
+  useEffect(() => {
+    if (!IN_APP) return;
+    const onHide = () => { if (document.hidden && playingRef.current) pause(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [pause]);
 
   const wake = useCallback(() => {
     setIdle(false);
@@ -536,7 +558,6 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next }: Pr
           const i = SPEEDS.indexOf(speedRef.current) + (e.key === ">" ? 1 : -1);
           if (i >= 0 && i < SPEEDS.length) setSpeed(SPEEDS[i]);
         }
-        else if (k === "escape" && theater) setTheater(false);
         wake();
       }}
     >
@@ -854,7 +875,7 @@ function EndCard({ next, onReplay }: { next?: { href: string; label: string } | 
           </button>
         </div>
         <p className="cf-in mt-[2.4cqw] text-[clamp(0.65rem,1.5cqw,1rem)] font-medium tracking-[0.06em] text-[#bfb6a5]" style={css("1.7s")}>
-          biblecomet.com · Free on the web · Install the app on Android and iPhone
+          {IN_APP ? "Bible Comet · biblecomet.com" : "biblecomet.com · Free on the web · Install the app on Android and iPhone"}
         </p>
       </div>
     </div>

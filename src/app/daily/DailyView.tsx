@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { SceneArt } from "@/components/art/SceneArt";
 import { ArtStatusBadge } from "@/components/art/ArtStatusBadge";
@@ -7,30 +7,32 @@ import { VerseActions } from "@/components/verse/VerseActions";
 import { CHAPTER_OF_THE_DAY_POOL, DAILY_VERSES } from "@/content/curated";
 import { chapterHref, chapterLabel, dayIndex, pickDaily, refHref } from "@/lib/bible/refs";
 import { getChapterExperience, parseChapterId } from "@/lib/chapters";
-import { loadPassage, loadPassages } from "@/lib/scripture/passages";
 import { TodayInPlans } from "./TodayInPlans";
 
-export const revalidate = 3600;
-export const metadata: Metadata = {
-  title: "Daily reading",
-  description: "Today’s verse, the Chapter of the Day, and your reading plan for today.",
-};
+export interface DailyPassage { ref: string; reference: string; text: string; translation: { abbreviation: string } }
 
-export default async function DailyPage() {
-  const verseRef = pickDaily(DAILY_VERSES);
-  const cotdId = pickDaily(CHAPTER_OF_THE_DAY_POOL, 7);
-  const loc = parseChapterId(cotdId)!;
+/** Everything the page shows on a day, as references. */
+export function dailyRefs(now: Date) {
+  const loc = parseChapterId(pickDaily(CHAPTER_OF_THE_DAY_POOL, 7, now))!;
   const cotd = getChapterExperience(loc.book.id, loc.chapter)!;
-  const keyRefs = (cotd.entry?.keyVerses ?? []).slice(0, 3).map((v) => `${cotd.id}.${v}`);
-  const [verse, keyPassages] = await Promise.all([loadPassage(verseRef), loadPassages(keyRefs)]);
+  return {
+    verse: pickDaily(DAILY_VERSES, 0, now),
+    cotd,
+    key: (cotd.entry?.keyVerses ?? []).slice(0, 3).map((v) => `${cotd.id}.${v}`),
+    // The last six days of verses, so a missed day is never lost.
+    earlier: Array.from({ length: 6 }, (_, i) => {
+      const date = new Date(now.getTime() - (i + 1) * 86400000);
+      return { date, ref: DAILY_VERSES[dayIndex(date) % DAILY_VERSES.length] };
+    }),
+  };
+}
 
-  // The last six days of verses, so a missed day is never lost.
-  const earlier = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(Date.now() - (i + 1) * 86400000);
-    return { date: d, ref: DAILY_VERSES[dayIndex(d) % DAILY_VERSES.length] };
-  });
-  const earlierPassages = await loadPassages(earlier.map((e) => e.ref));
-  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+export function DailyView({ now, passages, extra }: { now: Date; passages: Record<string, DailyPassage>; extra?: ReactNode }) {
+  const { verse: verseRef, cotd, key, earlier } = dailyRefs(now);
+  const verse = passages[verseRef];
+  const keyPassages = key.flatMap((r) => passages[r] ?? []);
+  const earlierPassages = earlier.flatMap((e) => passages[e.ref] ?? []);
+  const today = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-10 pt-12 md:px-8 md:pt-16">
@@ -55,6 +57,7 @@ export default async function DailyPage() {
       <section className="mt-20">
         <p className="eyebrow mb-4">Your plans today</p>
         <TodayInPlans />
+        {extra}
       </section>
 
       <section className="mt-20 grid gap-10 md:grid-cols-[1.1fr_1fr] md:items-center">
