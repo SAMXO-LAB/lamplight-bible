@@ -10,9 +10,10 @@ public struct CapacitorView: UIViewControllerRepresentable {
 }
 
 class BibleCometViewController: CAPBridgeViewController {
+    private let swipe = SwipeBack()
+
     override func capacitorDidLoad() {
-        // An iPhone has no Back button: a swipe from the left edge goes back, as in every other app.
-        webView?.allowsBackForwardNavigationGestures = true
+        if let webView { swipe.follow(webView) }
         bridge?.registerPluginInstance(BarsPlugin())
         bridge?.registerPluginInstance(AppIconPlugin())
     }

@@ -25,6 +25,7 @@
 		B1BC00532FF0000000000001 /* vintage.icon in Resources */ = {isa = PBXBuildFile; fileRef = B1BC00522FF0000000000001 /* vintage.icon */; };
 		B1BC00552FF0000000000001 /* celestial.icon in Resources */ = {isa = PBXBuildFile; fileRef = B1BC00542FF0000000000001 /* celestial.icon */; };
 		B1BC00712FF0000000000001 /* AppIconPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1BC00722FF0000000000001 /* AppIconPlugin.swift */; };
+		B1BC00732FF0000000000001 /* SwipeBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1BC00742FF0000000000001 /* SwipeBack.swift */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
@@ -64,6 +65,7 @@
 		B1BC00522FF0000000000001 /* vintage.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = vintage.icon; sourceTree = "<group>"; };
 		B1BC00542FF0000000000001 /* celestial.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = celestial.icon; sourceTree = "<group>"; };
 		B1BC00722FF0000000000001 /* AppIconPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconPlugin.swift; sourceTree = "<group>"; };
+		B1BC00742FF0000000000001 /* SwipeBack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeBack.swift; sourceTree = "<group>"; };
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
@@ -113,6 +115,7 @@
 				9575E844302683A6004C1ED7 /* App.swift */,
 				B1BC00042FF0000000000001 /* BarsPlugin.swift */,
 				B1BC00722FF0000000000001 /* AppIconPlugin.swift */,
+				B1BC00742FF0000000000001 /* SwipeBack.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
@@ -270,6 +273,7 @@
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
 				B1BC00032FF0000000000001 /* BarsPlugin.swift in Sources */,
 				B1BC00712FF0000000000001 /* AppIconPlugin.swift in Sources */,
+				B1BC00732FF0000000000001 /* SwipeBack.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
