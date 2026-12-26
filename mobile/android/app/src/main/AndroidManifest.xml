@@ -60,6 +60,16 @@
         </provider>
     </application>
 
+    <!-- Finds the phone's browser for signing in with Google, and its voices for reading aloud. -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- The daily verse may come a few minutes late, so the plugin's exact-alarm permission is not asked for. -->
