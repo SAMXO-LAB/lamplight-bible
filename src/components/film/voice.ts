@@ -9,7 +9,7 @@
  * few work side by side, on a verse cut into short pieces and on the verses after it.
  */
 
-import { IN_APP, WEBSITE } from "@/lib/app/env";
+import { IN_APP, remote, WEBSITE } from "@/lib/app/env";
 import { spokenEnglish } from "./spoken";
 
 type Clip = { url: string; duration: number } | null;
@@ -39,7 +39,7 @@ export const voiceSize = (code: string) => (isWorld(code) ? 113 : 37);
 /** Whether a voice that is a large download is on the device already. */
 export async function isKept(code: string) {
   if (!isWorld(code)) return true;
-  try { return Boolean(await (await caches.open("bc-voices-v1")).match(`/voices/v1/${code}.onnx`)); } catch { return false; }
+  try { return Boolean(await (await caches.open("bc-voices-v1")).match(remote(`/voices/v1/${code}.onnx`))); } catch { return false; }
 }
 
 /** Split a verse into pieces of a few seconds each, at its punctuation. */

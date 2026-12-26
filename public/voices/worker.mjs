@@ -74,7 +74,7 @@ async function indian(code, onProgress) {
 async function world(id, onProgress, kept) {
   const { letters, roman } = JSON.parse(new TextDecoder().decode(await own(`${id}.json`)));
   const vocab = Object.fromEntries(letters.map((c, n) => [c, n]));
-  const key = `/voices/${VERSION}/mms-${id}.onnx`; // voice.ts looks for it too
+  const key = `${FROM}/voices/${VERSION}/mms-${id}.onnx`; // voice.ts looks for it too. A web address, because an iPhone keeps nothing under an app's own
   const cache = await caches.open(CACHE).catch(() => null);
   const hit = await cache?.match(key);
   let model = hit && new Uint8Array(await hit.arrayBuffer());

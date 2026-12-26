@@ -66,7 +66,7 @@ export class FilmScore {
       this.out = out;
       this.bus = bus;
     }
-    void this.ctx.resume();
+    if (this.ctx.state !== "closed") void this.ctx.resume();
     this.fadeTo(this.level(), 1.2);
     this.setShot(shot);
   }
@@ -75,7 +75,7 @@ export class FilmScore {
     if (!this.ctx) return;
     this.fadeTo(0, 0.25);
     const ctx = this.ctx;
-    window.setTimeout(() => { if (this.out && this.out.gain.value < 0.001) void ctx.suspend(); }, 320);
+    window.setTimeout(() => { if (this.out && this.out.gain.value < 0.001 && ctx.state !== "closed") void ctx.suspend(); }, 320);
   }
 
   setMuted(muted: boolean) {

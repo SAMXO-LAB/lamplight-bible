@@ -41,10 +41,10 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => { if (info.offset.y > 120 || info.velocity.y > 600) onClose(); }}
-            className={`relative flex max-h-[88dvh] w-full flex-col rounded-t-[28px] border border-b-0 border-line bg-raised shadow-[0_-20px_60px_-20px_rgba(0,0,0,.45)] sm:max-h-[85vh] sm:rounded-3xl sm:border-b ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
+            className={`app-sheet relative flex max-h-[88dvh] w-full flex-col rounded-t-[28px] border border-b-0 border-line bg-raised shadow-[0_-20px_60px_-20px_rgba(0,0,0,.45)] sm:max-h-[85vh] sm:rounded-3xl sm:border-b ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
           >
             <span aria-hidden className="mx-auto mt-2.5 block h-1.5 w-10 shrink-0 rounded-full bg-ink/15 sm:hidden" />
-            <div className="flex shrink-0 items-start justify-between gap-6 px-6 pb-4 pt-4 sm:px-8 sm:pt-7 app:px-5 app:pb-3 app:pt-3">
+            <div className="app-sheet-head flex shrink-0 items-start justify-between gap-6 px-6 pb-4 pt-4 sm:px-8 sm:pt-7 app:px-5 app:pb-3 app:pt-3">
               <h2 className="display text-[1.9rem] text-ink sm:text-3xl app:self-center app:font-sans! app:text-[1.15rem]! app:font-semibold! app:tracking-normal!">{title}</h2>
               <button type="button" onClick={onClose} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink/5 transition hover:bg-ink/10" aria-label="Close">
                 <X className="h-4 w-4" />

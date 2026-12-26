@@ -1,0 +1,58 @@
+# Builds the iPhone app on a Mac and walks through it on a simulated iPhone (mobile/ios/check),
+# once with the newest iOS and once with the one before. GitHub's Macs with Xcode 27 are often all taken.
+name: iPhone app
+
+on:
+  pull_request:
+    paths:
+      - mobile/ios/**
+      - capacitor.config.ts
+      - package-lock.json
+      - src/lib/app/**
+      - src/components/app/**
+      - .github/workflows/iphone.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ios: 27, mac: xcode-27, xcode: 27.2 }
+          - { ios: 26, mac: macos-26, xcode: 26.6 }
+    name: iOS ${{ matrix.ios }}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Make the pages
+        run: npm run app:web
+      - name: Put them in the app
+        run: |
+          npx cap sync ios
+          node mobile/ios/check/add.mjs
+      - name: Build for the simulator
+        run: npm run app:iphone
+      - name: Walk through the app
+        run: node mobile/ios/check/run.mjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: iphone-ios-${{ matrix.ios }}
+          path: mobile/ios/check/out
+          retention-days: 14

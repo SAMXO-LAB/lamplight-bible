@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, ChevronUp, EllipsisVertical, Languages, Paintbrush, Palette, Share2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, EllipsisVertical, Languages, Paintbrush, Palette, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -14,7 +14,7 @@ import { goBack } from "@/lib/app/nav";
 import { BOOK_BY_ID, chapterLabel } from "@/lib/bible/books";
 import { actions, useLibrary } from "@/lib/library/store";
 import { BookPicker } from "./BookPicker";
-import { Group, Row } from "./ui";
+import { BackIcon, Group, Row } from "./ui";
 import { VersionSheet, useVersionName } from "./VersionSheet";
 
 /** Which way the page was turned last; the next chapter comes in from that side. */
@@ -116,22 +116,22 @@ export function ReaderBar({ bookId, chapter, prev, next }: { bookId: string; cha
   return (
     <>
       <header className="app-bar">
-        <button type="button" onClick={() => goBack(router, () => {})} aria-label="Back" className="app-icon"><ArrowLeft className="h-[22px] w-[22px]" strokeWidth={1.9} /></button>
-        <div className="app-icons ml-auto">
-          <button type="button" onClick={() => window.dispatchEvent(new Event("bc:draw"))} aria-label="Draw on this page" className="app-icon"><Paintbrush className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
-          <button type="button" onClick={() => setSheet("version")} aria-haspopup="dialog" aria-label={`Bible and language: ${version}. Change`} className="app-icon"><Languages className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
-          <button type="button" onClick={() => setSheet("theme")} aria-haspopup="dialog" aria-label="Theme" className="app-icon"><Palette className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
-          <button type="button" onClick={() => setSheet("text")} aria-haspopup="dialog" aria-label="Text settings" className="app-icon text-[1.05rem] font-semibold">Aa</button>
-          <button type="button" onClick={() => setSheet("more")} aria-haspopup="dialog" aria-label="More" className="app-icon"><EllipsisVertical className="h-[20px] w-[20px]" strokeWidth={1.9} /></button>
+        <button type="button" onClick={() => goBack(router, () => {})} aria-label="Back" data-symbol="chevron.backward" className="app-icon"><BackIcon /></button>
+        <div className="app-icons app-tools ml-auto">
+          <button type="button" onClick={() => window.dispatchEvent(new Event("bc:draw"))} aria-label="Draw on this page" data-symbol="paintbrush.pointed" className="app-icon"><Paintbrush className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
+          <button type="button" onClick={() => setSheet("version")} aria-haspopup="dialog" aria-label={`Bible and language: ${version}. Change`} data-symbol="globe" className="app-icon"><Languages className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
+          <button type="button" onClick={() => setSheet("theme")} aria-haspopup="dialog" aria-label="Theme" data-symbol="paintpalette" className="app-icon"><Palette className="h-[20px] w-[20px]" strokeWidth={1.8} /></button>
+          <button type="button" onClick={() => setSheet("text")} aria-haspopup="dialog" aria-label="Text settings" data-symbol="textformat.size" className="app-icon text-[1.05rem] font-semibold">Aa</button>
+          <button type="button" onClick={() => setSheet("more")} aria-haspopup="dialog" aria-label="More" data-symbol="ellipsis" className="app-icon"><EllipsisVertical className="h-[20px] w-[20px] ios:hidden" strokeWidth={1.9} /><Ellipsis className="hidden h-[20px] w-[20px] ios:block" strokeWidth={1.9} /></button>
         </div>
       </header>
       <nav aria-label="Chapters" className="app-turn">
-        {prev ? <Link href={prev} replace onClick={() => { turned = -1; }} aria-label="Previous chapter" className="app-icon"><ChevronLeft className="h-6 w-6" /></Link> : <span className="w-11" />}
-        <button type="button" onClick={() => setSheet("chapter")} aria-haspopup="dialog" aria-label={`${label}. Choose another book or chapter`} className="app-press min-h-12 min-w-0 flex-1 px-2 text-center">
+        {prev ? <Link href={prev} replace onClick={() => { turned = -1; }} aria-label="Previous chapter" data-symbol="chevron.left" className="app-icon"><ChevronLeft className="h-6 w-6" /></Link> : <span className="w-11" />}
+        <button type="button" onClick={() => setSheet("chapter")} aria-haspopup="dialog" aria-label={`${label}. Choose another book or chapter`} data-symbol="" data-name={label} className="app-press min-h-12 min-w-0 flex-1 px-2 text-center">
           <span className="flex items-center justify-center gap-1 text-[1.05rem] font-semibold leading-tight text-ink"><span className="truncate">{label}</span><ChevronUp className="h-4 w-4 shrink-0 text-accent" strokeWidth={2.2} aria-hidden /></span>
           <span className="block truncate text-[0.75rem] leading-tight text-muted">{version}</span>
         </button>
-        {next ? <Link href={next} replace onClick={() => { turned = 1; }} aria-label="Next chapter" className="app-icon"><ChevronRight className="h-6 w-6" /></Link> : <span className="w-11" />}
+        {next ? <Link href={next} replace onClick={() => { turned = 1; }} aria-label="Next chapter" data-symbol="chevron.right" className="app-icon"><ChevronRight className="h-6 w-6" /></Link> : <span className="w-11" />}
       </nav>
 
       <BookPicker open={sheet === "chapter"} onClose={close} book={book} chapter={chapter} />

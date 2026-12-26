@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { APP_SCHEME, WEBSITE } from "@/lib/app/env";
+import { APP_SCHEME, onIphone, WEBSITE } from "@/lib/app/env";
 import { installPhoneSpeech } from "@/lib/app/speech";
+import { startGlass } from "@/lib/app/glass";
 import { goBack } from "@/lib/app/nav";
 import { refreshReminder } from "@/lib/app/reminder";
 import { checkNowAndThen } from "@/lib/app/update";
@@ -11,6 +12,9 @@ import { DARK_THEMES } from "@/lib/theme-colors";
 import { getSupabase } from "@/lib/supabase/client";
 
 if (typeof window !== "undefined") installPhoneSpeech(); // before a film looks for a voice
+
+// Films are heard even when an iPhone's ring switch is on silent, as in any video app.
+if (onIphone() && "audioSession" in navigator) (navigator.audioSession as { type: string }).type = "playback";
 
 /** The page inside the app that an outside address stands for, or null. */
 export function pageOf(address: string): string | null {
@@ -72,6 +76,8 @@ export function AppShell() {
     }
     return () => { gone = true; off.forEach((f) => f()); };
   }, [router]);
+
+  useEffect(startGlass, []);
 
   // The app's icon follows the theme, and the clock and battery in the status bar are light on dark themes and
   // dark on light ones. A film that fills the screen hides them.

@@ -41,7 +41,7 @@ export function CollectionPicker({ refs, onDone }: { refs: string[]; onDone: () 
           onDone();
         }}
       >
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="New collection name" className="min-w-0 flex-1 rounded-full border border-line bg-transparent px-4 py-2.5 text-sm text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none" />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="New collection name" className="min-w-0 flex-1 rounded-full border border-line bg-transparent px-4 py-2.5 text-sm text-ink app:text-base placeholder:text-faint focus:border-ink/40 focus:outline-none" />
         <button type="submit" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm text-bg"><Plus className="h-4 w-4" /> Create</button>
       </form>
     </div>
