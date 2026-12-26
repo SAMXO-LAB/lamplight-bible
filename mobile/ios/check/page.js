@@ -98,16 +98,24 @@
       ok("film closes", !("filmBig" in document.documentElement.dataset));
     },
     async voices() {
+      const parts = new Worker("/check-voices.mjs?from=https://www.biblecomet.com", { type: "module" });
+      await new Promise((r) => {
+        setTimeout(() => r(say("FAIL", "the parts of a voice · no end")), 150000);
+        parts.addEventListener("message", ({ data }) => (data === "done" ? r() : say(data.good ? "PASS" : "FAIL", `voice part ${data.text}`)));
+        parts.addEventListener("error", (e) => r(say("FAIL", `voice parts: ${e.message}`)));
+      });
+      parts.terminate();
       for (const lang of ["te", "mms-yor"]) {
         const worker = new Worker("/voices/worker.mjs?from=https://www.biblecomet.com", { type: "module" });
         const began = Date.now();
+        let far = "nothing downloaded";
         const answer = (type, ms) => new Promise((r) => {
-          setTimeout(() => r({ message: "no answer" }), ms);
-          worker.addEventListener("message", ({ data }) => { if (data.type === type || data.type === "error") r(data); });
+          setTimeout(() => r({ message: `no answer, ${far}` }), ms);
+          worker.addEventListener("message", ({ data }) => { if (data.type === "progress") far = `${data.loaded} of ${data.total} bytes`; if (data.type === type || data.type === "error") r(data); });
           worker.addEventListener("error", (e) => r({ message: `worker: ${e.message}` }));
         });
         worker.postMessage({ type: "load", lang });
-        const ready = await answer("ready", 120000);
+        const ready = await answer("ready", 90000);
         ok(`voice ${lang}`, ready.type === "ready", ready.message ?? `${Math.round((Date.now() - began) / 1000)} s`);
         if (ready.type === "ready") {
           worker.postMessage({ type: "say", id: 1, lang, text: lang === "te" ? "దేవుడు ప్రేమ" : "Ọlọ́run ni ìfẹ́" });

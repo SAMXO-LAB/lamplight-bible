@@ -43,22 +43,29 @@ final class Taps: XCTestCase {
         picture("21-timeline")
         app.navigationBars.buttons["Back"].tap()
         sees("Dictionary", "Back goes back")
+        words("Timeline").tap()
+        XCTAssertTrue(app.navigationBars.staticTexts["Timeline"].waitForExistence(timeout: 10))
+        swipeBack()
+        sees("Dictionary", "a swipe from the edge goes back")
+        if app.navigationBars.staticTexts["Timeline"].exists { app.navigationBars.buttons["Back"].tap() }
         words("Maps").tap()
         XCTAssertTrue(app.navigationBars.staticTexts["Maps"].waitForExistence(timeout: 10))
         swipeBack()
-        sees("Dictionary", "a swipe from the edge goes back")
+        sees("Dictionary", "a swipe from the edge goes back, also over the map")
         picture("22-swiped-back")
     }
 
     func testChapter() {
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30))
-        words("Psalm 23").tap()
+        // the home screen offers Psalm 23 until a chapter was read, and then that chapter
+        let (chapter, following) = words("Psalm 23").waitForExistence(timeout: 5) ? ("Psalm 23", "Psalm 24") : ("Genesis 1", "Genesis 2")
+        words(chapter).tap()
         let turn = app.toolbars.firstMatch
         XCTAssertTrue(turn.buttons["Next chapter"].waitForExistence(timeout: 15), "the chapter's bar")
         picture("23-chapter")
         turn.buttons["Next chapter"].tap()
-        XCTAssertTrue(turn.buttons["Psalm 24"].waitForExistence(timeout: 10), "the next chapter")
-        turn.buttons["Psalm 24"].tap()
+        XCTAssertTrue(turn.buttons[following].waitForExistence(timeout: 10), "the next chapter")
+        turn.buttons[following].tap()
         sees("Old Testament", "choosing another book")
         picture("24-books")
     }
@@ -86,6 +93,7 @@ final class Taps: XCTestCase {
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 30))
         app.webViews.buttons["Share"].firstMatch.tap()
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 12), "Apple's share menu")
+        sleep(3)
         picture("27-share")
     }
 }

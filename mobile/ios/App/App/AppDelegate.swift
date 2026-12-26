@@ -3,6 +3,9 @@ import Capacitor
 
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        #if DEBUG
+        setvbuf(stdout, nil, _IOLBF, 0) // so that check/run.mjs reads each line as it is written
+        #endif
         return true
     }
 

@@ -10,7 +10,7 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const simctl = (...args) => execFileSync("xcrun", ["simctl", ...args], { encoding: "utf8", maxBuffer: 1e8 });
 const OUT = here("out");
 const APP = "com.biblecomet.app";
-const LIMIT = 10 * 60_000;
+const LIMIT = 15 * 60_000;
 mkdirSync(OUT, { recursive: true });
 
 const phones = Object.entries(JSON.parse(simctl("list", "devices", "available", "-j")).devices)

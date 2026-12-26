@@ -34,7 +34,7 @@ classes). On iOS 26 and newer the bars are Apple's real ones, made of Liquid Gla
 
 ```sh
 npm run app:web && npx cap sync ios
-npm run app:iphone                     # builds for the simulator (needs a Mac with Xcode 27)
+npm run app:iphone                     # builds for the simulator (needs a Mac with Xcode 26 or newer)
 node mobile/ios/check/run.mjs          # walks through the app; pictures and a report in mobile/ios/check/out
 ```
 

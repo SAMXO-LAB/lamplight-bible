@@ -1373,8 +1373,8 @@ html[data-ios] .app-glyph[data-tile] > svg { width: 1.15rem; height: 1.15rem; co
 /* Apple's switch and its choice of two or three */
 html[data-ios] .app-knob { width: 4rem; height: 1.75rem; background: color-mix(in srgb, var(--ink) 20%, transparent); }
 html[data-ios] .app-knob[data-on] { background: #34c759; }
-html[data-ios] .app-knob > span { width: 2.45rem; border-radius: 99px; background: #fff; transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
-html[data-ios] .app-knob[data-on] > span { transform: translateX(1.3rem); translate: none; }
+html[data-ios] .app-knob > span { width: 2.45rem; border-radius: 99px; background: #fff; transition: translate 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+html[data-ios] .app-knob[data-on] > span { translate: 1.3rem 0; }
 html[data-ios] .app-segments { border-radius: 99px; padding: 0.15rem; }
 html[data-ios] .app-segments > button { min-height: 2.1rem; border-radius: 99px; color: var(--ink); }
 html[data-ios] .app-segments > button[aria-selected="true"] { font-weight: 600; background: color-mix(in srgb, var(--ink) 16%, var(--raised)); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / 0.16); }

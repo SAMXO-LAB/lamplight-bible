@@ -122,7 +122,11 @@ class BarsPlugin: CAPPlugin, CAPBridgedPlugin, UITabBarDelegate {
         guard keys != turnKeys else { return }
         turnKeys = keys
         if keys.isEmpty { return }
-        turn.items = Array(keys.map { [button($0)] }.joined(separator: [UIBarButtonItem.flexibleSpace()]))
+        // the name stays in the middle at the Bible's first and last chapter, which have one arrow
+        let gap = [UIBarButtonItem.fixedSpace(48)]
+        let first = keys.first?.symbol == "chevron.left" ? [] : [gap]
+        let last = keys.last?.symbol == "chevron.right" ? [] : [gap]
+        turn.items = Array((first + keys.map { [button($0)] } + last).joined(separator: [UIBarButtonItem.flexibleSpace()]))
     }
 }
 
