@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Languages, Share2 } from "lucide-react";
+import { Download, Share2 } from "lucide-react";
 import { SceneArt } from "@/components/art/SceneArt";
 import type { SceneSpec } from "@/content/chapters";
 import { useToast } from "@/components/ui/Toast";
-import { FILM_LANGUAGES, IRV_CREDIT, languageOf, loadChapter } from "@/components/film/languages";
+import { LanguageButton } from "@/components/languages/LanguageButton";
+import { loadVerses, useLanguage, type ReadingLanguage } from "@/lib/languages";
 import { formatRef, parseRef } from "@/lib/bible/refs";
 import { useLibrary } from "@/lib/library/store";
 
@@ -35,12 +36,38 @@ const PALETTES = [
 
 type Bg = "palette" | "scene" | "scene2" | "scene3";
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
-  const words = text.split(/\s+/);
+/** Scripts that write without spaces between words, so lines may also break inside a run of letters. */
+const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+
+/** The pieces a line may be made of; `space` when a space stands before the piece. */
+function pieces(text: string, tag: string) {
+  const out: { s: string; space: boolean }[] = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (!NO_SPACES.test(word) || !("Segmenter" in Intl)) {
+      out.push({ s: word, space: true });
+      continue;
+    }
+    let first = true, held = "";
+    for (const { segment, isWordLike } of new Intl.Segmenter(tag, { granularity: "word" }).segment(word)) {
+      // Punctuation stays with its word: opening marks with the next one, the rest with the one before.
+      if (/^[“‘「『（《〈(]$/.test(segment)) held += segment;
+      else if (!isWordLike && !first && !held) out[out.length - 1].s += segment;
+      else {
+        out.push({ s: held + segment, space: first });
+        held = "";
+        first = false;
+      }
+    }
+    if (held) out.push({ s: held, space: first });
+  }
+  return out;
+}
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number, tag: string) {
   const lines: string[] = [];
   let line = "";
-  for (const w of words) {
-    const t = line ? `${line} ${w}` : w;
+  for (const { s: w, space } of pieces(text, tag)) {
+    const t = line ? `${line}${space ? " " : ""}${w}` : w;
     if (ctx.measureText(t).width > maxW && line) {
       lines.push(line);
       line = w;
@@ -50,19 +77,22 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
   return lines;
 }
 
-interface Words { text: string; reference: string; abbreviation: string }
+interface Words { text: string; reference: string; abbreviation: string; credit?: string }
 
-/** The passage in one of the Indian languages, or null when that text does not have it. */
-async function passageIn(code: string, refId: string): Promise<Words | null> {
+/** The licences ask for this wherever a text is shared. */
+const creditOf = (l: ReadingLanguage) => (l.licence ? [...new Set([l.title, l.credit, l.licence.name])].filter(Boolean).join(" · ") : l.credit);
+
+/** The passage in another language, or null when that Bible does not have it. */
+async function passageIn(lang: ReadingLanguage, refId: string): Promise<Words | null> {
   const r = parseRef(refId);
   if (!r) return null;
-  const verses = await loadChapter(code, r.book.id, r.chapter);
+  const verses = await loadVerses(lang, r.book.id, r.chapter);
   // A verse this translation joins to the one before it is found there.
   const before = verses.filter((v) => v.n <= r.from).at(-1);
   const from = before && before.n < r.from ? before.n : r.from;
   const text = verses.filter((v) => v.n >= from && v.n <= r.to).map((v) => v.text).join(" ").trim();
   // The card adds its own quotation marks.
-  return text ? { text: text.replace(/^[“”"]+|[“”"]+$/g, "").trim(), reference: formatRef({ ...r, from }), abbreviation: "IRV" } : null;
+  return text ? { text: text.replace(/^[“”"]+|[“”"]+$/g, "").trim(), reference: formatRef({ ...r, from }), abbreviation: lang.licence ? lang.english : "IRV", credit: creditOf(lang) } : null;
 }
 
 export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Words & { refId: string; scene: SceneSpec; seed: number; altSeeds: number[] }) {
@@ -79,20 +109,24 @@ export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Wo
   // The language chosen here, or else the one the Bible is being read in.
   const readerLang = useLibrary((st) => st.reader.language);
   const [chosen, setChosen] = useState<string | null>(null);
-  const lang = languageOf(chosen ?? readerLang ?? "en");
+  const wanted = chosen ?? readerLang ?? "en";
+  const lang = useLanguage(wanted);
+  const inEnglish = (lang?.code ?? wanted) === "en";
   const [local, setLocal] = useState<{ key: string; words: Words | null } | null>(null);
-  const key = lang.code === "en" ? null : `${lang.code}/${refId}`;
+  const key = inEnglish ? null : `${lang?.code ?? wanted}/${refId}`;
   useEffect(() => {
-    if (!key) return;
+    if (!key || !lang) return;
     let live = true;
-    passageIn(lang.code, refId).catch(() => null).then((words) => { if (live) setLocal({ key, words }); });
+    passageIn(lang, refId).catch(() => null).then((words) => { if (live) setLocal({ key, words }); });
     return () => { live = false; };
-  }, [key, lang.code, refId]);
+  }, [key, lang, refId]);
   const loading = key !== null && local?.key !== key;
   const words = key !== null && local?.key === key ? local.words : null;
   const failed = key !== null && !loading && !words;
-  const { text, reference, abbreviation } = words ?? english;
-  const indian = words !== null;
+  const { text, reference, abbreviation, credit }: Words = words ?? english;
+  const translated = words !== null;
+  const tag = (translated && lang?.tag) || "en";
+  const rtl = translated && Boolean(lang?.rtl);
 
   const scenes: { spec: SceneSpec; seed: number }[] = [
     { spec: scene, seed },
@@ -152,14 +186,15 @@ export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Wo
     const maxW = w - pad * 2;
     const maxH = h * (ratio.id === "wide" ? 0.56 : 0.6);
     const quoted = `“${text}”`;
-    // Indian letters come from the device's own fonts, upright and with more room between the lines
-    const face = (px: number) => `${font.italic && !indian ? "italic " : ""}${font.weight} ${px}px ${font.family}, serif`;
-    const leading = indian ? 1.55 : 1.32;
+    // Other letters come from the device's own fonts, upright and with more room between the lines
+    const others = translated && /[^\u0000-\u017f\u2010-\u2026]/.test(text);
+    const face = (px: number) => `${font.italic && !translated ? "italic " : ""}${font.weight} ${px}px ${others ? "" : `${font.family}, `}serif`;
+    const leading = translated ? 1.55 : 1.32;
     let size = Math.min(w, h) * 0.085;
     let lines: string[] = [];
     for (; size > 18; size -= 2) {
       ctx.font = face(size);
-      lines = wrap(ctx, quoted, maxW);
+      lines = wrap(ctx, quoted, maxW, tag);
       if (lines.length * size * leading <= maxH) break;
     }
     const lh = size * leading;
@@ -167,11 +202,14 @@ export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Wo
     const top = (h - block) / 2 - size * 0.2;
     ctx.fillStyle = ink;
     ctx.textBaseline = "top";
-    ctx.textAlign = align;
-    const x = align === "center" ? w / 2 : pad;
+    // "Left aligned" means the side a line starts from, which is the right in Arabic or Hebrew
+    ctx.textAlign = align === "center" ? "center" : rtl ? "right" : "left";
+    const x = align === "center" ? w / 2 : rtl ? w - pad : pad;
+    ctx.direction = rtl ? "rtl" : "ltr";
     if (onArt) { ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 24; }
     lines.forEach((l, i) => ctx.fillText(l, x, top + i * lh));
     ctx.shadowBlur = 0;
+    ctx.direction = "ltr";
 
     // reference
     const refSize = Math.max(22, Math.min(w, h) * 0.03);
@@ -183,27 +221,26 @@ export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Wo
     ctx.fillText(label, x, refY);
     if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
     // rule
-    ctx.fillRect(align === "center" ? w / 2 - 30 : pad, refY - size * 0.35, 60, 2);
+    ctx.fillRect(align === "center" ? w / 2 - 30 : rtl ? w - pad - 60 : pad, refY - size * 0.35, 60, 2);
 
     // watermark
     ctx.font = `500 ${Math.max(16, refSize * 0.7)}px "Instrument Sans Variable"`;
     ctx.fillStyle = onArt ? "rgba(251,243,226,0.6)" : palette.ink + "88";
     ctx.textAlign = "center";
     ctx.fillText("BIBLE COMET", w / 2, h - pad * 0.6);
-    if (indian) {
-      // the licence of the Indian texts asks for this wherever they are shared
-      ctx.font = `400 ${Math.max(13, refSize * 0.45)}px "Instrument Sans Variable"`;
-      ctx.fillText(IRV_CREDIT, w / 2, h - pad * 0.6 + refSize * 0.95);
+    if (credit) {
+            ctx.font = `400 ${Math.max(13, refSize * 0.45)}px "Instrument Sans Variable"`;
+      ctx.fillText(credit, w / 2, h - pad * 0.6 + refSize * 0.95);
     }
     setReady(true);
-  }, [ratio, font, palette, bg, align, text, reference, abbreviation, indian]);
+  }, [ratio, font, palette, bg, align, text, reference, abbreviation, credit, translated, tag, rtl]);
 
   useEffect(() => {
     draw();
   }, [draw]);
 
   const blob = () => new Promise<Blob | null>((res) => canvasRef.current?.toBlob(res, "image/png"));
-  const filename = `${reference.replace(/[^\w]+/g, "-").toLowerCase()}-${indian ? `${lang.code}-` : ""}${ratio.id}.png`;
+  const filename = `${reference.replace(/[^\w]+/g, "-").toLowerCase()}-${translated ? `${lang?.tag}-` : ""}${ratio.id}.png`;
 
   const download = async () => {
     const b = await blob();
@@ -235,20 +272,14 @@ export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Wo
   return (
     <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_380px]">
       <div className="flex items-start justify-center rounded-3xl bg-ink/[0.04] p-4 md:p-10">
-        <canvas ref={canvasRef} className={`h-auto max-h-[78vh] w-auto max-w-full rounded-xl shadow-2xl transition-opacity ${!ready ? "opacity-0" : loading ? "opacity-50" : "opacity-100"}`} role="img" aria-label={`Preview of verse card for ${reference}${indian ? ` in ${lang.english}` : ""}`} />
+        <canvas ref={canvasRef} lang={tag} className={`h-auto max-h-[78vh] w-auto max-w-full rounded-xl shadow-2xl transition-opacity ${!ready ? "opacity-0" : loading ? "opacity-50" : "opacity-100"}`} role="img" aria-label={`Preview of verse card for ${reference}${translated ? ` in ${lang?.english}` : ""}`} />
       </div>
       <div className="space-y-8">
         <div>
-          <label htmlFor="card-language" className="eyebrow mb-3 block">Language</label>
-          <div className="relative">
-            <Languages className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" strokeWidth={1.6} aria-hidden />
-            <select id="card-language" value={lang.code} onChange={(e) => setChosen(e.target.value)}
-              className="w-full cursor-pointer rounded-full border border-line bg-raised py-3 pl-11 pr-4 text-base text-ink focus:border-ink/40 focus:outline-none">
-              {FILM_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.code === "en" ? "English" : `${l.name} · ${l.english}`}</option>)}
-            </select>
-          </div>
+          <p className="eyebrow mb-3">Language</p>
+          <LanguageButton large language={lang} bookId={parseRef(refId)?.book.id} bookName={parseRef(refId)?.book.name} onPick={(l) => setChosen(l.code)} />
           <p className="mt-2 text-xs text-muted" role="status">
-            {loading ? `Getting the ${lang.english} text…` : failed ? `${lang.english} could not be loaded for this verse, so the card is in English.` : indian ? `Text: ${IRV_CREDIT}` : "Choose the language for your card."}
+            {loading ? `Getting the ${lang?.english ?? ""} text…` : failed ? `${lang?.english} does not have this verse yet, or it could not be loaded, so the card is in English.` : translated ? `Text: ${credit}` : "Choose the language for your card."}
           </p>
         </div>
         <fieldset>
@@ -287,7 +318,7 @@ export function VerseCardStudio({ refId, scene, seed, altSeeds, ...english }: Wo
         </fieldset>
         <fieldset>
           <legend className="eyebrow mb-3">Typography</legend>
-          {!indian && <div className="mb-3 flex flex-wrap gap-2">{FONTS.map((f) => <button key={f.id} type="button" className={chip(font.id === f.id)} style={{ fontFamily: f.family, fontStyle: f.italic ? "italic" : "normal" }} onClick={() => setFont(f)}>{f.label}</button>)}</div>}
+          {!translated && <div className="mb-3 flex flex-wrap gap-2">{FONTS.map((f) => <button key={f.id} type="button" className={chip(font.id === f.id)} style={{ fontFamily: f.family, fontStyle: f.italic ? "italic" : "normal" }} onClick={() => setFont(f)}>{f.label}</button>)}</div>}
           <div className="flex gap-2">{(["center", "left"] as const).map((a) => <button key={a} type="button" className={chip(align === a)} onClick={() => setAlign(a)}>{a === "center" ? "Centred" : "Left aligned"}</button>)}</div>
         </fieldset>
         <div className="flex flex-wrap gap-3 border-t border-line pt-6">

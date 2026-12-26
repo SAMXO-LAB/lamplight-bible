@@ -44,6 +44,11 @@ export default function AboutPage() {
             Every chapter can be read in three translations, all in the public domain: the King James Version (KJV, 1769), the Berean Standard Bible (BSB)
             and the World English Bible (WEB). Choose one with the switch above each chapter; your choice is remembered.
           </p>
+          <p>
+            It can also be read in about a thousand other languages, wherever the translators share their text freely. The{" "}
+            <Link href="/languages" className="underline underline-offset-4 hover:text-accent">list of languages</Link> names every translation, who owns it and its licence.
+            Some of them may be used without charge only. Their words are shown as published; only the chapter and verse numbers follow the English Bible.
+          </p>
           <div className="rounded-2xl border border-line bg-surface/60 p-5 font-sans text-base">
             <p className="eyebrow">Current status</p>
             <p className="mt-2 text-ink">

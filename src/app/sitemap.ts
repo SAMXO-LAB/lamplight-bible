@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const u = (path: string, priority = 0.5): MetadataRoute.Sitemap[number] => ({ url: `${SITE_URL}${path}`, priority });
   return [
     u("/", 1),
-    ...["/bible", "/stories", "/explore", "/search", "/daily", "/plans", "/illustrations", "/help", "/about"].map((p) => u(p, 0.8)),
+    ...["/bible", "/stories", "/explore", "/search", "/daily", "/plans", "/illustrations", "/languages", "/help", "/about"].map((p) => u(p, 0.8)),
     ...["/explore/themes", "/explore/timeline", "/explore/characters", "/explore/maps", "/explore/dictionary"].map((p) => u(p, 0.6)),
     ...BOOKS.map((b) => u(`/bible/${b.slug}`, 0.7)),
     ...allChapters().map(({ book, chapter }) => u(`/bible/${book.slug}/${chapter}`, 0.6)),
