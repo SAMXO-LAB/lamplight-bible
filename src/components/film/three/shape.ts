@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Euler, Matrix4, Quaternion, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, Euler, Matrix3, Matrix4, Quaternion, Vector3 } from "three";
 
 /**
  * Builds the solid things of the 3D films out of simple bodies. A Shape is one mesh with a colour on every corner,
@@ -28,6 +28,8 @@ export class Shape {
   readonly i: number[] = [];
   /** How far each corner moves in the wind. */
   readonly w: number[] = [];
+  /** Which way each corner faces; 0, 0, 0 is worked out from the triangles around it. */
+  readonly n: number[] = [];
   private readonly stack: Matrix4[] = [new Matrix4()];
   private readonly v = new Vector3();
   private windy = 0;
@@ -44,7 +46,7 @@ export class Shape {
 
   private point(x: number, y: number, z: number, col: V3, a: number, shade = 1) {
     this.v.set(x, y, z).applyMatrix4(this.m);
-    this.p.push(this.v.x, this.v.y, this.v.z); this.c.push(col[0] * shade, col[1] * shade, col[2] * shade, a); this.w.push(this.windy * Math.max(0, this.v.y));
+    this.p.push(this.v.x, this.v.y, this.v.z); this.c.push(col[0] * shade, col[1] * shade, col[2] * shade, a); this.w.push(this.windy * Math.max(0, this.v.y)); this.n.push(0, 0, 0);
     return this.p.length / 3 - 1;
   }
   private stuff(s: Stuff, rough: number): [V3, number] { return typeof s === "string" ? [tint(s), rough] : [tint(s[0]), s[1]]; }
@@ -114,7 +116,7 @@ export class Shape {
       });
       for (let i = 0; i < id.length - 1; i++) for (let j = 0; j < n; j++) { const k = whole ? (j + 1) % n : j + 1; this.i.push(id[i][j], id[i][k], id[i + 1][k], id[i][j], id[i + 1][k], id[i + 1][j]); }
       if (t.close !== false && whole) for (const [row, up] of [[id[0], false], [id[id.length - 1], true]] as const) {
-        const e = row.map((q) => { const x = this.p.length / 3; this.p.push(this.p[q * 3], this.p[q * 3 + 1], this.p[q * 3 + 2]); this.c.push(...this.c.slice(q * 4, q * 4 + 4)); this.w.push(this.w[q]); return x; });
+        const e = row.map((q) => { const x = this.p.length / 3; this.p.push(this.p[q * 3], this.p[q * 3 + 1], this.p[q * 3 + 2]); this.c.push(...this.c.slice(q * 4, q * 4 + 4)); this.w.push(this.w[q]); this.n.push(0, 0, 0); return x; });
         for (let j = 1; j < n - 1; j++) if (up) this.i.push(e[0], e[j], e[j + 1]); else this.i.push(e[0], e[j + 1], e[j]);
       }
     });
@@ -173,11 +175,11 @@ export class Shape {
     return this;
   }
 
-  /** Ready-made corners, for instance a part of a person: `color` gives the stuff of each corner. */
-  add(pos: ArrayLike<number>, index: ArrayLike<number>, color: (i: number) => readonly [number, number, number, number], t: Turn = {}, mirror = false) {
+  /** Ready-made corners, for instance a part of a person: `color` gives the stuff of each corner, `facing` which way it looks. */
+  add(pos: ArrayLike<number>, index: ArrayLike<number>, color: (i: number) => readonly [number, number, number, number], t: Turn = {}, mirror = false, facing?: ArrayLike<number>) {
     this.put(t, () => {
-      const k = this.p.length / 3, n = pos.length / 3, flip = this.m.determinant() < 0 !== mirror, s = mirror ? -1 : 1;
-      for (let i = 0; i < n; i++) { const c = color(i); this.v.set(pos[i * 3] * s, pos[i * 3 + 1], pos[i * 3 + 2]).applyMatrix4(this.m); this.p.push(this.v.x, this.v.y, this.v.z); this.c.push(c[0], c[1], c[2], c[3]); this.w.push(this.windy * Math.max(0, this.v.y)); }
+      const k = this.p.length / 3, n = pos.length / 3, flip = this.m.determinant() < 0 !== mirror, s = mirror ? -1 : 1, turn = new Matrix3().getNormalMatrix(this.m);
+      for (let i = 0; i < n; i++) { const c = color(i); this.v.set(pos[i * 3] * s, pos[i * 3 + 1], pos[i * 3 + 2]).applyMatrix4(this.m); this.p.push(this.v.x, this.v.y, this.v.z); this.c.push(c[0], c[1], c[2], c[3]); this.w.push(this.windy * Math.max(0, this.v.y)); if (facing) { this.v.set(facing[i * 3] * s, facing[i * 3 + 1], facing[i * 3 + 2]).applyMatrix3(turn).normalize(); this.n.push(this.v.x, this.v.y, this.v.z); } else this.n.push(0, 0, 0); }
       for (let i = 0; i < index.length; i += 3) if (flip) this.i.push(k + index[i], k + index[i + 2], k + index[i + 1]); else this.i.push(k + index[i], k + index[i + 1], k + index[i + 2]);
     });
     return this;
@@ -191,6 +193,8 @@ export class Shape {
     g.setAttribute("sway", new BufferAttribute(new Float32Array(this.w), 1));
     g.setIndex(new BufferAttribute(n > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1));
     g.computeVertexNormals();
+    const own = this.n, to = g.getAttribute("normal").array;
+    for (let i = 0; i < own.length; i += 3) if (own[i] || own[i + 1] || own[i + 2]) { to[i] = own[i]; to[i + 1] = own[i + 1]; to[i + 2] = own[i + 2]; }
     return g;
   }
 }

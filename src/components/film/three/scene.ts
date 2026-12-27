@@ -179,7 +179,7 @@ export class Scene3D {
       const bed = lying && (has("bed") || afloat === "ship"); if (bed) { drop("bed"); const b = make("bed", light, id)!; add(b.g, px, y, z, afloat ? boatGroup : this.party); y += 0.56; }
       const seat = c.pose === "sit" && has("throne") && ["king", "queen", "pharaoh", "man", "elder", "jesus"].includes(c.role);
       if (seat) { drop("throne"); const q = make("throne", light, id)!; q.g.rotation.y = turn * 0.5; add(q.g, px, y, z - 0.25); y += 0.42; }
-      else if (c.pose === "sit" || c.pose === "eat" || c.pose === "play") { const q = new Shape(); q.ball([0.34, 0.3, 0.3], ["#9a8c7c", 0.96], { at: [0, 0.24, 0], lumpy: 0.12, seed: id, seg: 18 }); if (inside(place) || afloat) { q.p.length = q.c.length = q.i.length = q.w.length = 0; q.box(0.6, 0.42, 0.5, ["#7a4c2c", 0.88], { at: [0, 0.21, 0], soft: 0.04 }); } const m = build(q); m.rotation.y = turn; add(m, px - Math.sin(turn) * 0.1, y, z - 0.12 * Math.cos(turn), afloat ? boatGroup : this.party); }
+      else if (c.pose === "sit" || c.pose === "eat" || c.pose === "play") { const q = new Shape(); q.ball([0.34, 0.3, 0.3], ["#9a8c7c", 0.96], { at: [0, 0.24, 0], lumpy: 0.12, seed: id, seg: 18 }); if (inside(place) || afloat) { q.p.length = q.c.length = q.i.length = q.w.length = q.n.length = 0; q.box(0.6, 0.42, 0.5, ["#7a4c2c", 0.88], { at: [0, 0.21, 0], soft: 0.04 }); } const m = build(q); m.rotation.y = turn; add(m, px - Math.sin(turn) * 0.1, y, z - 0.12 * Math.cos(turn), afloat ? boatGroup : this.party); }
       a.root.rotation.y = turn; const scale = afloat ? 0.86 : 1; if (scale !== 1) a.root.scale.multiplyScalar(scale);
       add(a.root, px, y, z, afloat ? boatGroup : this.party);
       this.actors.push({ a, index });

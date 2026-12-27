@@ -43,3 +43,6 @@ next-env.d.ts
 
 # pictures and builds of the phone app checks
 /mobile/android/check/out
+
+# python
+__pycache__/
