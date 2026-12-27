@@ -140,7 +140,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   const p = url.pathname;
-  if (p.startsWith("/_next/static/") || p.startsWith("/icons/") || /\.(?:woff2?|ttf|otf)$/.test(p)) {
+  if (p.startsWith("/_next/static/") || p.startsWith("/icons/") || p.startsWith("/film3d/") || /\.(?:woff2?|ttf|otf)$/.test(p)) {
     event.respondWith(cacheFirst(event, STATIC));
     return;
   }

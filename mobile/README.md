@@ -1,7 +1,7 @@
-# The Bible Comet phone app
+# The Bible Comet phone apps
 
-The same code as the website, built a second way and packed with [Capacitor](https://capacitorjs.com) as `com.biblecomet.app`.
-Everything in this folder is the Android side; the pages come from `src/`.
+The same code as the website, built a second way and packed with [Capacitor](https://capacitorjs.com) as `com.biblecomet.app`:
+`android` for Android and `ios` for iPhone. The pages come from `src/`.
 
 ## What is inside the app, and what is not
 
@@ -26,7 +26,25 @@ only work in the app. The rules for the app's look are at the end of `src/app/gl
 
 `public/app/stories` holds one picture for each story, taken from the chapter films. A new story needs one (1024 × 640, .webp).
 
-## Building
+## iPhone
+
+`html[data-ios]`, set before the first paint, turns on the look of Apple's own apps (the end of `src/app/globals.css`, and `ios:`
+classes). On iOS 26 and newer the bars are Apple's real ones, made of Liquid Glass: `BarsPlugin.swift` draws what
+`src/lib/app/glass.ts` reads from the pages' own bars, by their `data-symbol`. In code, use `onIphone` and `useIphone`.
+
+```sh
+npm run app:web && npx cap sync ios
+npm run app:iphone                     # builds for the simulator (needs a Mac with Xcode 26 or newer)
+node mobile/ios/check/run.mjs          # walks through the app; pictures and a report in mobile/ios/check/out
+```
+
+Without a Mac: a pull request that touches the app does all of this on GitHub (`.github/workflows/iphone.yml`). For the check,
+`check/add.mjs` puts a script inside the app that visits every kind of page, and `App/Taps` then uses it with real taps.
+
+An iPhone gets its updates from the App Store, so the app never offers them itself. Apple asks for its own sign-in wherever
+Google's is offered; until that is there, the iPhone app signs in by email only.
+
+## Building for Android
 
 Needs JDK 21, the Android SDK (platform 37) and, for the Capacitor command line, Node 24 or newer.
 
@@ -46,7 +64,7 @@ once to allow this. `.github/workflows/android.yml` tries a whole update on simu
 
 Google Play forbids this. A build for the Play Store has to go without `UpdatesPlugin`, `UpdatesReceiver` and their two permissions.
 
-## A new version
+## A new Android version
 
 `public/app/version.json` numbers the Android build and tells installed apps (1.3 and later) that a newer one is out.
 
@@ -81,8 +99,10 @@ Redirect URLs, as `com.biblecomet.app://auth/callback**`.
 
 ## Icons
 
-The burgundy cover is in `mobile/icon`, in layers. `node scripts/app-icons.mjs` draws the launcher icons and the opening picture from it. The notification icon and the one-colour icon are
-`res/drawable/ic_notification.xml` and `ic_monochrome.xml`.
+The burgundy cover is in `mobile/icon`, in layers. `node scripts/app-icons.mjs` draws the icons and opening pictures of both apps from
+it. On the iPhone that is `AppIcon.icon`, the layers from which iOS makes the glass, dark and tinted icons. On Android the notification
+icon and the one-colour icon are `res/drawable/ic_notification.xml` and `ic_monochrome.xml`.
 
 Each theme has the icon in its own colours (`mobile/icon/themes.json`). `AppIconPlugin` turns the right one on when the person leaves
-the app. A new theme needs its colours there, an `<activity-alias>` in `AndroidManifest.xml` and its name in the plugin.
+the app; an iPhone does it a moment after the theme changed, and says so. A new theme needs its colours there, its name in both
+`AppIconPlugin`s, an `<activity-alias>` in `AndroidManifest.xml` and its `.icon` in the Xcode project.

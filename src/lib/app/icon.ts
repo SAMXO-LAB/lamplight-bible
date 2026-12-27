@@ -7,5 +7,5 @@ let last = "";
 export async function themeIcon(theme: string) {
   if (theme === last) return;
   last = theme;
-  await icon.set({ theme }).catch(() => {});
+  await icon.set({ theme }).catch((e) => console.warn("[icon]", e));
 }

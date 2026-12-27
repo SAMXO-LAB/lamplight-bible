@@ -2,6 +2,7 @@
 
 /* app:… classes work only in the phone app (see "The phone app" at the end). */
 @custom-variant app (html[data-app] &);
+@custom-variant ios (html[data-ios] &);
 
 /* ──────────────────────────────────────────────────────────────
    Design tokens. Every theme sets the same variables; components
@@ -1306,3 +1307,86 @@ html[data-app] h2.display { font-family: var(--font-sans); font-size: 1.1rem; fo
 /* today's verse stands in the open sky of the theme's own picture */
 .app-verse { background: var(--hero-bg); }
 .app-verse-veil { background: linear-gradient(180deg, color-mix(in srgb, var(--hero-bg) 88%, transparent) 45%, transparent 92%); }
+
+.app-glyph { display: contents; }
+.app-glyph > svg { flex-shrink: 0; }
+.app-tools { display: flex; flex-shrink: 0; }
+.app-tab-here, .app-large-title { display: none; }
+
+/* ─────────────────── The phone app on an iPhone ───────────────────
+   The look of Apple's own apps: large titles, glass that floats over the page, inset lists and the
+   phone's own typeface. html[data-ios] is set before the first paint (components/app/start.ts). */
+html[data-ios] {
+  --font-sans: -apple-system, system-ui, sans-serif;
+  --app-top: calc(3.25rem + env(safe-area-inset-top));
+  --app-float: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.8rem));
+  --app-bottom: calc(3.875rem + var(--app-float) + 0.5rem);
+  --glass: color-mix(in srgb, var(--raised) 64%, transparent);
+  --glass-edge: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+html[data-ios] body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+html[data-ios] :is(.app-tools, .app-bar > .app-icon, .app-tabs, .app-turn, .app-toast) {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: 0 0 0 0.5px var(--glass-edge), inset 0 1px 0 color-mix(in srgb, #fff 16%, transparent), 0 8px 28px -8px rgb(0 0 0 / 0.35);
+}
+
+/* the bar on top is only its buttons; what passes under them fades away */
+html[data-ios] .app-bar { justify-content: space-between; padding-inline: 1rem; background: none; pointer-events: none; }
+html[data-ios] .app-bar > * { pointer-events: auto; }
+html[data-ios] :is(.app-bar, body)::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -1rem; pointer-events: none; background: linear-gradient(var(--bg) 35%, transparent); }
+html[data-ios] body::before { position: fixed; z-index: 30; inset: auto 0 0; height: var(--app-bottom); background: linear-gradient(transparent, var(--bg) 85%); }
+html[data-ios] .app-bar .app-icon { border-radius: 99px; }
+html[data-ios] .app-tools { margin-left: auto; }
+html[data-ios] .app-tools:empty { display: none; }
+html[data-ios] .app-title { position: absolute; inset-inline: 4.5rem; display: block; padding: 0; text-align: center; font-size: 1.0625rem; letter-spacing: -0.01em; pointer-events: none; }
+html[data-ios] .app-title-root { display: flex; justify-content: center; opacity: 0; transition: opacity 0.2s; }
+html[data-ios] .app-title-root > * { font-size: 1.15rem; }
+html[data-ios] .app-title-root > img { display: none; }
+html[data-ios][data-under] .app-title-root { opacity: 1; }
+html[data-ios] .app-large-title { display: flex; align-items: center; gap: 0.7rem; max-width: 40rem; margin: 0 auto 0.85rem; padding: 0 1.25rem; font-size: 2.125rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; color: var(--ink); }
+
+/* iOS 26 and newer: Apple's own bars lie over these (lib/app/glass.ts) */
+html[data-glass] :is(.app-bar, .app-tabs, .app-turn) { visibility: hidden; }
+
+/* the tabs, and the chapter's bar in their place, float over the page */
+html[data-ios] :is(.app-tabs, .app-turn) { inset-inline: 1.3rem; bottom: var(--app-float); height: 3.875rem; max-width: 30rem; margin-inline: auto; padding: 0.25rem; }
+html[data-ios] .app-tabs a { position: relative; gap: 0.1rem; font-size: 0.66rem; font-weight: 600; }
+html[data-ios] .app-tabs a:not([aria-current]) { color: var(--ink); }
+html[data-ios] .app-tabs a[aria-current] svg { fill: color-mix(in srgb, currentColor 28%, transparent); }
+html[data-ios] .app-tab-here { display: block; position: absolute; inset: 0.25rem auto 0.25rem 0.25rem; width: calc((100% - 0.5rem) / 5); border-radius: 99px; background: color-mix(in srgb, var(--ink) 11%, transparent); transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1); }
+html[data-ios] .app-turn { padding-inline: 0.55rem; }
+
+/* inset lists: round cards without an outline, hairlines that begin at the words, icons on coloured tiles */
+html[data-ios] .app-card { border-radius: 1.625rem; box-shadow: none; }
+html[data-ios] .app-row { min-height: 3.25rem; }
+html[data-ios] .app-card.divide-y > * { position: relative; border: 0; }
+html[data-ios] .app-card.divide-y > * + *::before { content: ""; position: absolute; top: 0; right: 1rem; left: 1rem; height: 0.5px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+html[data-ios] .app-card.divide-y > * + *:has(.app-glyph)::before { left: 3.55rem; }
+html[data-ios] .app-glyph { display: grid; place-items: center; flex-shrink: 0; width: 1.8rem; height: 1.8rem; border-radius: 0.5rem; }
+html[data-ios] .app-glyph[data-tile] { background: linear-gradient(color-mix(in srgb, var(--tile) 82%, #fff), var(--tile)); }
+html[data-ios] .app-glyph[data-tile] > svg { width: 1.15rem; height: 1.15rem; color: #fff; stroke-width: 2.1; }
+
+/* Apple's switch and its choice of two or three */
+html[data-ios] .app-knob { width: 4rem; height: 1.75rem; background: color-mix(in srgb, var(--ink) 20%, transparent); }
+html[data-ios] .app-knob[data-on] { background: #34c759; }
+html[data-ios] .app-knob > span { width: 2.45rem; border-radius: 99px; background: #fff; transition: translate 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+html[data-ios] .app-knob[data-on] > span { translate: 1.3rem 0; }
+html[data-ios] .app-segments { border-radius: 99px; padding: 0.15rem; }
+html[data-ios] .app-segments > button { min-height: 2.1rem; border-radius: 99px; color: var(--ink); }
+html[data-ios] .app-segments > button[aria-selected="true"] { font-weight: 600; background: color-mix(in srgb, var(--ink) 16%, var(--raised)); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / 0.16); }
+
+/* a sheet floats a little above the edge, its title in the middle */
+html[data-ios] .app-sheet { margin: 0 0.5rem 0.5rem; border: 0; border-radius: 2.2rem; background: color-mix(in srgb, var(--raised) 84%, transparent); -webkit-backdrop-filter: blur(36px) saturate(180%); backdrop-filter: blur(36px) saturate(180%); box-shadow: 0 0 0 0.5px var(--glass-edge), 0 20px 60px -20px rgb(0 0 0 / 0.6); overflow: hidden; }
+html[data-ios] .app-sheet > span:first-child { width: 2.25rem; height: 0.3rem; margin-top: 0.35rem; }
+html[data-ios] .app-sheet-head { position: relative; min-height: 3.4rem; align-items: center; justify-content: flex-end; }
+html[data-ios] .app-sheet-head > h2 { position: absolute; inset-inline: 4rem; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-size: 1.0625rem !important; }
+html[data-ios] .app-toast { color: var(--ink); font-weight: 500; }
+
+/* the search field: the keyboard's own Search key does the rest */
+html[data-ios] .app-search input { padding: 0.72rem 1rem 0.72rem 2.9rem; border: 0; font-family: var(--font-sans); font-size: 1.0625rem; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+html[data-ios] .app-search > svg { left: 1rem; width: 1.15rem; height: 1.15rem; }
+html[data-ios] .app-search > button { display: none; }

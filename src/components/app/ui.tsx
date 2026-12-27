@@ -1,8 +1,18 @@
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /** The few building blocks every screen of the phone app is made of. */
+
+/** The arrow of Android, the chevron of an iPhone. */
+export function BackIcon() {
+  return (
+    <>
+      <ArrowLeft className="h-[22px] w-[22px] ios:hidden" strokeWidth={1.9} aria-hidden />
+      <ChevronLeft className="-ml-0.5 hidden h-[25px] w-[25px] ios:block" strokeWidth={2.1} aria-hidden />
+    </>
+  );
+}
 
 export function Title({ children, href, more = "See all" }: { children: ReactNode; href?: string; more?: string }) {
   return (
@@ -23,9 +33,16 @@ export function Group({ title, children }: { title?: string; children: ReactNode
   );
 }
 
+/** The icon at the start of a row. */
+export function Glyph({ icon: Icon, tint }: { icon: LucideIcon; tint?: string }) {
+  return <span aria-hidden className="app-glyph" data-tile={tint ? "" : undefined} style={{ "--tile": tint } as CSSProperties}><Icon className="h-[21px] w-[21px] text-accent" strokeWidth={1.7} /></span>;
+}
+
 /** One row: an icon, a name, what it is set to, and an arrow when it opens something. */
-export function Row({ icon: Icon, label, note, value, href, onClick, plain }: {
+export function Row({ icon: Icon, tint, label, note, value, href, onClick, plain }: {
   icon?: LucideIcon;
+  /** iPhone: the colour of the small tile the icon stands on, as in Apple's Settings. */
+  tint?: string;
   label: ReactNode;
   /** A second, quieter line. */
   note?: ReactNode;
@@ -37,7 +54,7 @@ export function Row({ icon: Icon, label, note, value, href, onClick, plain }: {
 }) {
   const inner = (
     <>
-      {Icon && <Icon className="h-[21px] w-[21px] shrink-0 text-accent" strokeWidth={1.7} aria-hidden />}
+      {Icon && <Glyph icon={Icon} tint={tint} />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[1rem] text-ink">{label}</span>
         {note && <span className="block truncate text-[0.82rem] text-muted">{note}</span>}
@@ -53,7 +70,7 @@ export function Row({ icon: Icon, label, note, value, href, onClick, plain }: {
 /** Two to four choices side by side, one of them on. */
 export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" aria-label={label} className="flex rounded-xl bg-ink/[0.07] p-1">
+    <div role="tablist" aria-label={label} className="app-segments flex rounded-xl bg-ink/[0.07] p-1">
       {options.map(([id, name]) => (
         <button key={id} type="button" role="tab" aria-selected={value === id} onClick={() => onChange(id)}
           className={`min-h-10 flex-1 rounded-lg px-2 text-[0.88rem] font-medium ${value === id ? "bg-accent text-accent-ink" : "text-muted"}`}>
@@ -75,7 +92,7 @@ export function Toggle({ label, on, onChange, disabled }: { label: string; on: b
 }
 export function Knob({ on }: { on: boolean }) {
   return (
-    <span aria-hidden className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-accent" : "bg-ink/20"}`}>
+    <span aria-hidden data-on={on ? "" : undefined} className={`app-knob relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-accent" : "bg-ink/20"}`}>
       <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-bg shadow transition-transform ${on ? "translate-x-5" : ""}`} />
     </span>
   );

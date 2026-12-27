@@ -61,7 +61,8 @@ export default function PrivacyPage() {
       <LegalSection id="retention" title="Keeping and deleting your data">
         <p>
           We keep your account data for as long as your account exists. You can delete any note, highlight or collection yourself at any time.
-          To delete your whole account and everything linked to it, contact us (see below) from the email address on the account and we will remove it within 30 days.
+          To delete your whole account and everything linked to it, open You in the phone app and tap Delete account. You can also contact us (see below) from the
+          email address on the account, and we will remove it within 30 days.
         </p>
       </LegalSection>
 

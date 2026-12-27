@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "check:stories": "tsx scripts/check-storyboards.ts",
+    "app:iphone": "node mobile/ios/check/build.mjs",
     "app:web": "node scripts/app-web.mjs",
     "app:sync": "cap sync android",
     "app:android": "npm run app:web && npm run app:sync && cd mobile/android && ./gradlew assembleDebug"
@@ -37,15 +38,18 @@
     "perfect-freehand": "^1.2.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.1",
     "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.188.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",

@@ -168,8 +168,10 @@ try {
   say(resumed ? "PASS the download went on after the connection broke" : "FAIL the download did not go on where it broke off");
   await wait(3000);
   shot("after");
-  const notes = quiet("shell", "dumpsys", "notification", "--noredact");
-  say(notes.includes("Bible Comet is up to date") ? "PASS the notification says it is up to date" : "FAIL no notification after the update");
+  // Android tells the app that it was replaced only once everything is in place, and closes an app that was opened before that.
+  const since = Date.now();
+  await until("the notification after the update", () => quiet("shell", "dumpsys", "notification", "--noredact").includes("Bible Comet is up to date"), 60);
+  say(`PASS the notification says it is up to date (${Math.round((Date.now() - since) / 1000) + 3} s after the new version was in)`);
   adb("shell", "cmd", "statusbar", "expand-notifications");
   await wait(1500);
   shot("notification");
@@ -215,7 +217,10 @@ try {
   say(`FAIL ${e.message}`);
   shot("failed");
   say(`(in front: ${inFront()?.[1] ?? inFront()?.[2]}: ${nodes().map((n) => n.text + (n.checkable ? ` [${n.checked ? "on" : "off"}]` : "")).filter(Boolean).slice(0, 40).join(" | ")})`);
-  writeFileSync(`${OUT}log.txt`, quiet("logcat", "-d", "-t", "3000"));
+  const log = quiet("logcat", "-d", "-t", "8000");
+  writeFileSync(`${OUT}log.txt`, log);
+  // what the phone itself did to the app, readable without downloading the log
+  log.split("\n").filter((l) => l.includes(APP) && /Killing|Force stop|ANR in|FATAL|has died|am_kill|START u0|PACKAGE_REPLACED|crash/i.test(l)).slice(-25).forEach((l) => say(`log ${l.slice(6, 220)}`));
 }
 writeFileSync(`${OUT}report.txt`, report.join("\n"));
 const failed = report.some((l) => l.startsWith("FAIL"));

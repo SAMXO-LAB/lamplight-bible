@@ -3,7 +3,7 @@
 import { useSyncExternalStore, useState } from "react";
 import { Bell } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
-import { Knob } from "./ui";
+import { Glyph, Knob } from "./ui";
 import { reminderTime, setReminder, stopReminder } from "@/lib/app/reminder";
 
 const CHANGED = "bc:reminder-changed";
@@ -34,7 +34,7 @@ export function DailyReminder() {
   return (
     <div>
       <button type="button" role="switch" aria-checked={on} disabled={busy} onClick={toggle} className="app-row">
-        <Bell className="h-[21px] w-[21px] shrink-0 text-accent" strokeWidth={1.7} aria-hidden />
+        <Glyph icon={Bell} tint="#ff3b30" />
         <span className="flex-1 text-[1rem] text-ink">Daily verse reminder</span>
         <Knob on={on} />
       </button>

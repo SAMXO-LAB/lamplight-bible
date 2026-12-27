@@ -1,6 +1,9 @@
 /** True in the phone app's build (see mobile/README.md), false on the website. */
 export const IN_APP = process.env.NEXT_PUBLIC_APP === "1";
 
+/** True in the iPhone app, which marks its pages before they are drawn (components/app/start.ts). Pages are made beforehand, without knowing the phone: while drawing one, use `useIphone` (iphone.ts). */
+export const onIphone = () => IN_APP && typeof window !== "undefined" && "ios" in document.documentElement.dataset;
+
 /** The website, for links that are shared from the app and for the large files it does not carry. */
 export const WEBSITE = "https://www.biblecomet.com";
 

@@ -1,5 +1,6 @@
 import { DAILY_VERSES } from "@/content/curated";
 import { pickDaily, refHref } from "@/lib/bible/refs";
+import { onIphone } from "./env";
 import { passages } from "./scripture";
 
 /**
@@ -46,7 +47,7 @@ export async function refreshReminder() {
   const times = nextTimes(time);
   const refs = times.map((at) => pickDaily(DAILY_VERSES, 0, at));
   const verses = new Map((await passages([...new Set(refs)])).map((p) => [p.ref, p]));
-  await phone.createChannel({ id: CHANNEL, name: "Verse of the day", description: "One verse a day, at the time you chose", importance: 3 });
+  if (!onIphone()) await phone.createChannel({ id: CHANNEL, name: "Verse of the day", description: "One verse a day, at the time you chose", importance: 3 });
   await clear();
   await phone.schedule({
     notifications: times.flatMap((at, i) => {

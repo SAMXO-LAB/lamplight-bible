@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, Bookmark, CircleHelp, Info, Languages, LogOut, Palette, ShieldCheck, Type, UserRound } from "lucide-react";
+import { BookOpenCheck, Bookmark, CircleHelp, Info, Languages, LogOut, Palette, ShieldCheck, Trash2, Type, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useJourney } from "@/components/home/ReadingJourney";
@@ -8,9 +8,11 @@ import { useAuth } from "@/components/providers/AppProviders";
 import { ReaderSettings } from "@/components/reader/ReaderSettings";
 import { Sheet } from "@/components/ui/Sheet";
 import { ThemeSwatches } from "@/components/ui/ThemePicker";
+import { useIphone } from "@/lib/app/iphone";
 import { live, useLibrary } from "@/lib/library/store";
 import { THEMES } from "@/lib/themes";
 import { UpdateRow } from "./AppUpdate";
+import { DeleteAccount } from "./DeleteAccount";
 import { DailyReminder } from "./DailyReminder";
 import { VersionSheet, useVersionName } from "./VersionSheet";
 import { Group, Row } from "./ui";
@@ -24,7 +26,8 @@ export function YouScreen() {
   const kept = useLibrary((s) => live(s.highlights).length + live(s.notes).length + live(s.bookmarks).length);
   const theme = useLibrary((s) => THEMES.find((t) => t.id === s.theme)?.name);
   const version = useVersionName();
-  const [sheet, setSheet] = useState<null | "theme" | "text" | "version">(null);
+  const iphone = useIphone();
+  const [sheet, setSheet] = useState<null | "theme" | "text" | "version" | "delete">(null);
   const close = () => setSheet(null);
   const name = (user?.user_metadata?.full_name as string | undefined) || user?.email;
   const who = (
@@ -47,25 +50,27 @@ export function YouScreen() {
       </dl>
 
       <Group>
-        <Row icon={Bookmark} href="/library" label="Saved" note="Highlights, notes, bookmarks" />
-        <Row icon={BookOpenCheck} href="/plans" label="Reading plans" />
+        <Row icon={Bookmark} tint="#ff9500" href="/library" label="Saved" note="Highlights, notes, bookmarks" />
+        <Row icon={BookOpenCheck} tint="#34c759" href="/plans" label="Reading plans" />
       </Group>
       <Group title="Settings">
-        <Row icon={Palette} label="Theme" value={theme} onClick={() => setSheet("theme")} />
-        <Row icon={Languages} label="Bible" value={version} onClick={() => setSheet("version")} />
-        <Row icon={Type} label="Text" onClick={() => setSheet("text")} />
+        <Row icon={Palette} tint="#5856d6" label="Theme" value={theme} onClick={() => setSheet("theme")} />
+        <Row icon={Languages} tint="#007aff" label="Bible" value={version} onClick={() => setSheet("version")} />
+        <Row icon={Type} tint="#8e8e93" label="Text" onClick={() => setSheet("text")} />
         <DailyReminder />
       </Group>
       <Group>
-        <Row icon={CircleHelp} href="/help" label="How to use" />
-        <UpdateRow />
-        <Row icon={Info} href="/about" label="About" />
-        <Row icon={ShieldCheck} href="/privacy" label="Privacy" />
-        {user && <Row icon={LogOut} label="Sign out" onClick={signOut} plain />}
+        <Row icon={CircleHelp} tint="#ff9500" href="/help" label="How to use" />
+        {!iphone && <UpdateRow />}
+        <Row icon={Info} tint="#007aff" href="/about" label="About" />
+        <Row icon={ShieldCheck} tint="#34c759" href="/privacy" label="Privacy" />
+        {user && <Row icon={LogOut} tint="#8e8e93" label="Sign out" onClick={signOut} plain />}
+        {user && <Row icon={Trash2} tint="#ff3b30" label="Delete account" onClick={() => setSheet("delete")} />}
       </Group>
 
       <Sheet open={sheet === "theme"} onClose={close} title="Theme"><div className="pt-1"><ThemeSwatches /></div></Sheet>
       <Sheet open={sheet === "text"} onClose={close} title="Text"><ReaderSettings /></Sheet>
+      <DeleteAccount open={sheet === "delete"} onClose={close} />
       <VersionSheet open={sheet === "version"} onClose={close} />
     </div>
   );

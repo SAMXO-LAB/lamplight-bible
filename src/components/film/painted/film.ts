@@ -14,20 +14,20 @@ import { Reader } from "./words";
 interface View { x: number; y: number; at: number; z: number }
 interface Shot { from: View; to: View }
 
-const SPEECH = /\b(said|saith|spake|spoke|answered|cried|called|say|saying|asked|commanded|prayed|sang|replied)\b/i;
-const DRAMA = /\b(fire|thunder|lightning|smote|slew|struck|destroy|destroyed|fell|glory|earthquake|darkness|storm|sword|blood|wrath|mighty|great voice|behold|dead|died|raised|overthrew|drowned|shook)\b/i;
+export const SPEECH = /\b(said|saith|spake|spoke|answered|cried|called|say|saying|asked|commanded|prayed|sang|replied)\b/i;
+export const DRAMA = /\b(fire|thunder|lightning|smote|slew|struck|destroy|destroyed|fell|glory|earthquake|darkness|storm|sword|blood|wrath|mighty|great voice|behold|dead|died|raised|overthrew|drowned|shook)\b/i;
 /** Seconds the camera takes to travel to its next view. */
-const GLIDE = 2.4;
+export const GLIDE = 2.4;
 /** Seconds one scene takes to melt into the next. */
-const MELT = 0.9;
+export const MELT = 0.9;
 /** The same for the pictures of single words, which change more often. */
-const QUICK_MELT = 0.65;
+export const QUICK_MELT = 0.65;
 /** A picture comes up this long before its word is spoken. */
 const LEAD = 0.35;
 /** Seconds the picture of a word is held at most, and what must be left of the verse to go back for. */
-const HOLD = 6.5, BACK = 2.2;
+export const HOLD = 6.5, BACK = 2.2;
 /** The quiet at the end of a spoken verse (readSeconds in timing.ts). */
-const PAUSE = 0.9;
+export const PAUSE = 0.9;
 /** Feet stand this far down the frame, above the subtitles. */
 const FEET = 0.7;
 
@@ -71,10 +71,10 @@ function direct(beats: Beat[], scenes: (k: number) => PaintedScene, sections: Fi
 }
 
 /** What is up from `from` seconds into a beat: the picture of some words, or null for the scene of the part. */
-interface Take { from: number; scene: string | null }
+export interface Take { from: number; scene: string | null }
 
 /** The pictures of every beat. */
-function takesOf(beats: Beat[], sections: FilmSection[], hints: Map<number, string> | undefined, book: string): Take[][] {
+export function takesOf(beats: Beat[], sections: FilmSection[], hints: Map<number, string> | undefined, book: string): Take[][] {
   const readers = new Map<number, Reader>();
   return beats.map((b) => {
     const text = (b.n !== undefined ? hints?.get(b.n) : undefined) ?? b.text;

@@ -60,6 +60,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The shapes of the 3D films, numbered in their names.
+        source: "/film3d/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         // The world-language Bibles are stored already compressed; the browser unpacks them.
         source: "/texts/world/:path*",
         headers: [

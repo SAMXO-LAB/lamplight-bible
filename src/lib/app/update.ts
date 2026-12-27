@@ -1,5 +1,5 @@
 import type { PluginListenerHandle } from "@capacitor/core";
-import { WEBSITE } from "./env";
+import { onIphone, WEBSITE } from "./env";
 
 /**
  * Tells the app that a newer version is out. The website holds one small file about the newest version
@@ -51,8 +51,8 @@ export async function checkForUpdate(): Promise<"new" | "current" | "failed"> {
   }
 }
 
-/** When the app opens or comes back to the front: not more than once in a few hours. */
-export const checkNowAndThen = () => { if (Date.now() - checkedAt > EVERY) void checkForUpdate(); };
+/** When the app opens or comes back to the front: not more than once in a few hours. An iPhone gets its updates from the App Store. */
+export const checkNowAndThen = () => { if (!onIphone() && Date.now() - checkedAt > EVERY) void checkForUpdate(); };
 
 /** Leave the home screen in peace until the next version. The You screen still offers it. */
 export function updateLater() {

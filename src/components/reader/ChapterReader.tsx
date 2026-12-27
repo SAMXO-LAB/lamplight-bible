@@ -220,7 +220,7 @@ export function ChapterReader(p: Props) {
   // Keyboard: Escape clears selection / exits focus, arrow keys navigate chapters.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest("input, textarea, [contenteditable]")) return;
+      if ((e.target as Partial<HTMLElement>)?.closest?.("input, textarea, [contenteditable]")) return;
       if (e.key === "Escape") {
         if (selected.length) setSelected([]);
         else if (focus) setFocus(false);
