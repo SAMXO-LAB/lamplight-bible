@@ -11,22 +11,32 @@ class AppIconPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private static let others = ["midnight", "space", "christmas", "heavenly", "parchment", "olive", "ocean", "rosewater", "minimal", "vintage", "celestial"]
     private var next: DispatchWorkItem?
+    private var wanted: String?
 
+    /// Answers with `changed` once iOS has given the app its icon, or why it did not.
     @objc func set(_ call: CAPPluginCall) {
         let theme = call.getString("theme", "")
-        call.resolve()
-        guard theme == "burgundy" || Self.others.contains(theme) else { return }
-        let name = theme == "burgundy" ? nil : theme // nil is the app's first icon
+        guard theme == "burgundy" || Self.others.contains(theme) else { return call.reject("There is no icon for \(theme)") }
         DispatchQueue.main.async {
             self.next?.cancel()
-            let change = DispatchWorkItem {
-                guard UIApplication.shared.alternateIconName != name else { return }
-                UIApplication.shared.setAlternateIconName(name) { error in
-                    if let error { CAPLog.print("The icon of \(theme):", error.localizedDescription) }
+            self.wanted = theme == "burgundy" ? nil : theme // nil is the app's first icon
+            self.change(to: self.wanted, after: 1.5, tries: 3, for: call)
+        }
+    }
+
+    private func change(to name: String?, after wait: Double, tries: Int, for call: CAPPluginCall) {
+        let change = DispatchWorkItem { [weak self] in
+            guard UIApplication.shared.alternateIconName != name else { return call.resolve(["changed": false]) }
+            UIApplication.shared.setAlternateIconName(name) { error in
+                DispatchQueue.main.async {
+                    guard let error = error as NSError? else { return call.resolve(["changed": true]) }
+                    // iOS can be busy with something else for a moment
+                    if tries > 1, let self, self.wanted == name { self.change(to: name, after: 2, tries: tries - 1, for: call) }
+                    else { call.reject("\(error.domain) \(error.code): \(error.localizedDescription)") }
                 }
             }
-            self.next = change
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: change)
         }
+        next = change
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: change)
     }
 }

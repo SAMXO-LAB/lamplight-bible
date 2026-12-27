@@ -170,6 +170,15 @@
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       await wait(500);
     },
+    /** The last one: each time, iOS puts its own notice over the app. */
+    async icon() {
+      for (const theme of ["midnight", "burgundy"]) {
+        const said = await Promise.race([window.Capacitor.nativePromise("AppIcon", "set", { theme }).catch((e) => ({ why: e.message })), wait(15000).then(() => ({ why: "no answer" }))]);
+        ok(`the icon of ${theme}`, said.changed, said.why ?? "");
+        await wait(1500);
+        await shot(`14-icon-${theme}`);
+      }
+    },
   };
 
   addEventListener("load", async () => {

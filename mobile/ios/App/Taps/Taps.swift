@@ -105,12 +105,13 @@ final class Taps: XCTestCase {
         let there = midnight.waitForExistence(timeout: 10)
         picture("31-themes")
         XCTAssertTrue(there, "the themes")
+        let before = "\(midnight.elementType.rawValue) \(midnight.frame) \(midnight.isHittable)"
         midnight.tap()
         // iOS says "You have changed the icon for Bible Comet", in the app or over it
         let end = Date().addingTimeInterval(15)
         while Date() < end, !app.alerts.firstMatch.exists, !phone.alerts.firstMatch.exists { usleep(300_000) }
         let alert = app.alerts.firstMatch.exists ? app.alerts.firstMatch : phone.alerts.firstMatch
-        XCTAssertTrue(alert.exists, "the icon changes with the theme")
+        XCTAssertTrue(alert.exists, "the icon changes with the theme (\(before), now \(String(describing: midnight.exists ? midnight.value : nil)), selected \(midnight.exists && midnight.isSelected))")
         picture("29-icon-changed")
         if alert.exists { alert.buttons.firstMatch.tap() }
         XCUIDevice.shared.press(.home)
