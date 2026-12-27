@@ -17,7 +17,7 @@ export const DAN: BookStoryboard = {
       ["1-7", "Nebuchadnezzar sets up a golden image and orders all to bow when the music plays.", "valley day statue crowd:bow trumpet harp"],
       ["8-18", "Shadrach, Meshach and Abed-Nego refuse: our God is able to deliver us, but if not, we will not bow.", "valley day statue man:stand man:stand man:stand king:point"],
       ["19-25", "The furnace is heated seven times hotter, yet four men walk in the fire, unhurt.", "valley day furnace fire man:walk man:walk man:walk angel:walk"],
-      ["26-30", "They come out without even the smell of smoke; the king praises their God.", "valley day man:stand king:reach furnace"],
+      ["26-30", "They come out without even the smell of smoke; the king praises their God.", "valley day man:stand*3 king:reach furnace"],
     ],
     4: [
       ["1-18", "Nebuchadnezzar dreams of a great tree that is cut down.", "palace night king:sleep tree"],

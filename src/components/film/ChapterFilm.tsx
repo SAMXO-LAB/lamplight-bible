@@ -13,7 +13,7 @@ import { Narrator, type NarratorTrouble } from "./narrator";
 import { IN_APP } from "@/lib/app/env";
 import { canMake, deviceVoices, isKept, neuralSupported, voiceSize, VOICE_CREDIT } from "./voice";
 import { FilmScore } from "./score";
-import { PaintedFilm } from "./painted/film";
+import { Film } from "./film";
 import { PaintedStill } from "./painted/PaintedStill";
 import { isChristmasSeason } from "@/lib/themes";
 import { beatAt, buildTimeline, clock, readRate, type Beat, type FilmSection, type FilmVerse } from "./timing";
@@ -140,7 +140,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next, onCl
   const beatRef = useRef(-1);
   const lineRef = useRef(0);
   const picture = useRef<HTMLCanvasElement>(null);
-  const film = useRef<PaintedFilm | null>(null);
+  const film = useRef<Film | null>(null);
   /** Runs on while the narrator finishes a line, so the picture never freezes. */
   const life = useRef(0);
   const fill = useRef<HTMLDivElement>(null);
@@ -240,7 +240,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next, onCl
   // the painter lives as long as the film is open
   useEffect(() => {
     if (!started || !picture.current) return;
-    const painter = new PaintedFilm(picture.current, sections, isChristmasSeason());
+    const painter = new Film(picture.current, sections, isChristmasSeason());
     film.current = painter;
     return () => { film.current = null; painter.dispose(); };
   }, [started, sections]);
@@ -633,7 +633,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next, onCl
         {/* Before it starts: the opening scene as a poster. */}
         {!started && (
           <div className="absolute inset-0">
-            <PaintedStill section={sections[0]} className="absolute inset-0 h-full w-full" title={`${label}: ${sections[0].caption}`} />
+            <PaintedStill section={sections[0]} cast={sections[0].seed} className="absolute inset-0 h-full w-full" title={`${label}: ${sections[0].caption}`} />
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,6,20,0.72),rgba(7,6,20,0.3)_45%,rgba(7,6,20,0.45))]" />
             <div className="absolute inset-x-0 top-[11%] px-6 text-center">
               <p className="text-[clamp(0.6rem,1.5cqw,0.85rem)] font-semibold uppercase tracking-[0.34em] text-[#e9d29a]">Bible Comet · Chapter film</p>
@@ -846,7 +846,7 @@ function DrawnFilm({ bookId, chapter, sections, verses, label, title, next, onCl
                   aria-current={active ? "step" : undefined}
                   className={`relative block aspect-video w-full overflow-hidden rounded-xl ring-offset-2 ring-offset-bg transition ${active ? "ring-2 ring-accent" : "opacity-75 hover:opacity-100"}`}
                 >
-                  <PaintedStill section={s} className="h-full w-full" />
+                  <PaintedStill section={s} cast={sections[0].seed} className="h-full w-full" />
                   <span className="absolute bottom-1 left-1.5 rounded bg-black/55 px-1.5 text-[0.6rem] font-medium text-white">{range(s.verses)}</span>
                 </button>
               </li>

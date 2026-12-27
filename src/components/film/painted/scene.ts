@@ -20,15 +20,15 @@ export interface Moment {
 
 interface Placed { y: number; draw: (m: Moment, l: Light) => void }
 
-const GROUPS = new Set<Role>(["crowd", "army", "disciples"]);
-const CHILDREN = new Set<Role>(["boy", "girl", "child"]);
-const WALKS = new Set(["walk", "run", "lead"]);
-const LYING = new Set(["lie", "sleep", "dead"]);
+export const GROUPS = new Set<Role>(["crowd", "army", "disciples"]);
+export const CHILDREN = new Set<Role>(["boy", "girl", "child"]);
+export const WALKS = new Set(["walk", "run", "lead"]);
+export const LYING = new Set(["lie", "sleep", "dead"]);
 /** Small precious things stand on a stone so they are seen. */
-const PLINTH = new Set<AnyProp>(["key", "ring", "jewels", "honey", "crown", "cup", "book", "scroll", "seal", "bowl", "bread", "lamp"]);
+export const PLINTH = new Set<AnyProp>(["key", "ring", "jewels", "honey", "crown", "cup", "book", "scroll", "seal", "bowl", "bread", "lamp"]);
 const ARRIVE = 13;
 /** How high things stand, so the camera can frame them. */
-const HEIGHT: Partial<Record<AnyProp, number>> = {
+export const HEIGHT: Partial<Record<AnyProp, number>> = {
   tree: 348, palm: 363, olive: 299, "tree-fruit": 348, vine: 115, burningbush: 137, reeds: 144, flowers: 50, rock: 86, stone: 46,
   rocks: 64, sheaves: 115, grain: 115, thorns: 83, fig: 348, sheep: 76, goat: 85, ram: 76, lamb: 52, cow: 171, ox: 171,
   donkey: 205, camel: 308, horse: 214, lion: 158, bear: 137, snake: 58, fish: 23, bigfish: 147, frogs: 30, pig: 55, tent: 216,
@@ -44,7 +44,7 @@ const HEIGHT: Partial<Record<AnyProp, number>> = {
   leopard: 112, dragon: 296, bee: 212, ant: 64,
 };
 /** Seen high above the ground wherever they are, so the camera stays back. */
-const ALOFT = new Set<AnyProp>(["rainbow", "cloudpillar", "firepillar", "stairs", "dove", "raven", "eagle", "birds", "dovelight", "bigstar"]);
+export const ALOFT = new Set<AnyProp>(["rainbow", "cloudpillar", "firepillar", "stairs", "dove", "raven", "eagle", "birds", "dovelight", "bigstar"]);
 
 /** What a picture for a few words of a verse takes over from the scene of its part. */
 export interface Insert {
@@ -52,7 +52,7 @@ export interface Insert {
   looks: ReadonlyMap<Role, number>;
 }
 /** The great lights and the clouds, that an insert shows by themselves. */
-const LIGHTS = new Set<AnyProp>(["sun", "moon", "bigstar", "cloud"]);
+export const LIGHTS = new Set<AnyProp>(["sun", "moon", "bigstar", "cloud"]);
 /** Travellers pass the same things again after this much road. */
 const LOOP = 1700;
 
@@ -64,7 +64,7 @@ function widthOf(c: CastItem) {
   if (["kneel", "pray", "sit", "eat", "play", "plant"].includes(c.pose)) return 152;
   return CHILDREN.has(c.role) ? 86 : ["reach", "point", "fight", "carry"].includes(c.pose) ? 138 : 122;
 }
-function roomFor(p: AnyProp) {
+export function roomFor(p: AnyProp) {
   if (["globe", "dragon", "veil", "fountain", "bones", "seeds", "plough", "yoke", "branch"].includes(p)) return 300;
   if (["armour", "robe", "honey", "milk", "bricks", "scales", "whirlwind", "wheel", "ant", "bee", "deer", "wolf", "dog", "fox", "leopard", "footprints", "nest"].includes(p)) return 230;
   if (["tree", "olive", "tree-fruit", "fig", "palm", "bigfish"].includes(p)) return 250;
@@ -315,6 +315,9 @@ export class PaintedScene {
     this.nearEffects(m, l);
   }
 
+  /** Only what falls and flies between the camera and the people, for the films that are not painted (three/film.ts). */
+  air(m: Moment) { this.nearEffects(m, this.light, true); }
+
   /** The near water, in front of whatever floats. */
   private swell(x: Ctx, t: number, l: Light, k: number) {
     x.fillStyle = vertical(x, 14, 220, alpha(l.water, 0.55), l.waterDeep); x.beginPath(); x.moveTo(-1300, 760);
@@ -356,11 +359,11 @@ export class PaintedScene {
     if (f.has("smoke")) layer(0.8, () => { for (let i = 0; i < 16; i++) { const q = (t * 0.045 + i / 16) % 1; glow(x, Math.sin(i * 2.3) * 260 + Math.sin(t * 0.3 + i) * 30, -60 - q * 640, 90 + q * 120, 0.34 * Math.sin(q * Math.PI), i % 2 ? "#5a5260" : "#7a707c", 0.8, false); } });
   }
 
-  private nearEffects({ x, t, layer }: Moment, l: Light) {
+  private nearEffects({ x, t, layer }: Moment, l: Light, only = false) {
     const f = this.fx, r = random(this.seed + 99);
     layer(1.12, () => {
       // dust in the light, fireflies at night: the air is never still
-      for (let i = 0; i < 18; i++) { const q = (i * 0.618 + t * (0.028 + 0.014 * (i % 3))) % 1; glow(x, Math.sin(i * 2.4 + t * 0.24) * 430, 60 - q * 470, 4 + (i % 4) * 1.6, 0.55 * Math.sin(q * Math.PI), l.rim); }
+      if (!only) for (let i = 0; i < 18; i++) { const q = (i * 0.618 + t * (0.028 + 0.014 * (i % 3))) % 1; glow(x, Math.sin(i * 2.4 + t * 0.24) * 430, 60 - q * 470, 4 + (i % 4) * 1.6, 0.55 * Math.sin(q * Math.PI), l.rim); }
       if (f.has("sparkles") || f.has("stars")) for (let i = 0; i < 26; i++) { const k = Math.pow(0.5 + 0.5 * Math.sin(t * (1.2 + r()) + i * 1.7), 4), a = (r() - 0.5) * 980, b = -70 - r() * (f.has("sparkles") ? 430 : 700); star(x, a, b, 9 + r() * 9, k * 0.9, t); }
       const fall = f.has("rain") ? "rain" : f.has("hail") ? "hail" : f.has("snow") ? "snow" : f.has("firerain") ? "fire" : null;
       if (fall) {
@@ -376,9 +379,9 @@ export class PaintedScene {
       if (f.has("wind") || f.has("spirit")) for (let i = 0; i < 7; i++) { const q = (t * (0.1 + 0.03 * (i % 3)) + i / 7) % 1, a = -950 + q * 1900, b = -110 - i * 62; line(x, [[a - 190, b + 12], [a - 90, b - 16 + Math.sin(t + i) * 9], [a + 20, b + 12], [a + 130, b - 6]], alpha(f.has("spirit") ? "#fff2cc" : "#ffffff", 0.4 * Math.sin(q * Math.PI)), f.has("spirit") ? 7 : 3); if (f.has("spirit")) glow(x, a + 110, b, 96, 0.5 * Math.sin(q * Math.PI), "#ffeebc"); }
       if (f.has("dust")) for (let i = 0; i < 12; i++) glow(x, ((i * 190 + t * 34) % 1700) - 850, 10 - (i % 4) * 34, 120, 0.2, "#c8a078", 0.8, false);
       if (f.has("mist")) for (let i = 0; i < 11; i++) glow(x, ((i * 200 + t * 13) % 2000) - 1000, -30 - (i % 3) * 46, 210, 0.26, "#d8dcec", 0.8, false);
-      if (f.has("waves") && !watery(this.place) && !inside(this.place)) { x.fillStyle = vertical(x, 50, 190, alpha(l.water, 0), alpha(l.water, 0.8), l.waterDeep); x.fillRect(-1300, 50, 2600, 720); }
-      if (f.has("waves") && !watery(this.place)) for (let i = 0; i < 3; i++) { x.strokeStyle = `rgba(230,246,255,${0.5 - i * 0.12})`; x.lineWidth = 5; x.beginPath(); for (let a = -1000; a <= 1000; a += 24) x.lineTo(a, 66 + i * 32 + Math.sin(a * 0.02 + t * 1.6 + i) * 9); x.stroke(); }
-      if (f.has("quake")) for (let i = 0; i < 4; i++) { let a = -420 + i * 260, b = 10; x.strokeStyle = "rgba(10,4,14,.8)"; x.lineWidth = 5; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 6; k++) { a += 18 + r() * 34; b += (r() - 0.35) * 32; x.lineTo(a, b); } x.stroke(); }
+      if (!only && f.has("waves") && !watery(this.place) && !inside(this.place)) { x.fillStyle = vertical(x, 50, 190, alpha(l.water, 0), alpha(l.water, 0.8), l.waterDeep); x.fillRect(-1300, 50, 2600, 720); }
+      if (!only && f.has("waves") && !watery(this.place)) for (let i = 0; i < 3; i++) { x.strokeStyle = `rgba(230,246,255,${0.5 - i * 0.12})`; x.lineWidth = 5; x.beginPath(); for (let a = -1000; a <= 1000; a += 24) x.lineTo(a, 66 + i * 32 + Math.sin(a * 0.02 + t * 1.6 + i) * 9); x.stroke(); }
+      if (!only && f.has("quake")) for (let i = 0; i < 4; i++) { let a = -420 + i * 260, b = 10; x.strokeStyle = "rgba(10,4,14,.8)"; x.lineWidth = 5; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 6; k++) { a += 18 + r() * 34; b += (r() - 0.35) * 32; x.lineTo(a, b); } x.stroke(); }
     });
     if (f.has("darkness") || f.has("blood")) layer(0, () => { x.fillStyle = f.has("blood") ? "rgba(110,8,14,.3)" : "rgba(4,3,14,.42)"; x.fillRect(-4000, -4000, 8000, 8000); });
   }
