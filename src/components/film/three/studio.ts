@@ -63,7 +63,7 @@ export const solid = (() => {
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = min(abs(stuff), 1.0);")
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = stuff < 0.0 ? 1.0 : 0.0;")
         // the light of the scene along every edge, and what glows by itself
-        .replace("#include <emissivemap_fragment>", "float edge = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\ntotalEmissiveRadiance += uRim * edge * 0.22 * (0.35 + diffuseColor.rgb) + vColor.rgb * max(0.0, stuff - 1.0);");
+        .replace("#include <emissivemap_fragment>", "float edge = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);\ntotalEmissiveRadiance += uRim * edge * 0.22 * (0.35 + diffuseColor.rgb) + vColor.rgb * max(0.0, stuff - 1.0);\n// light goes a little way into skin (its roughness is SKIN)\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.17, 0.09, 0.07) * (1.0 - smoothstep(0.003, 0.012, abs(stuff - 0.55)));");
     };
     return m;
   };

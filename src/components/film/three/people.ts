@@ -6,18 +6,20 @@ import { build } from "./studio";
 
 /**
  * The people of the 3D films. Their faces, hands, hair and robes are shaped ahead of time by scripts/film3d/bake.py
- * and come from public/film3d/people-1.bin; here they are dressed, coloured, put together at the joints and brought to life.
+ * and come from public/film3d/people-2.bin; here they are dressed, coloured, put together at the joints and brought to life.
  * People stand at the origin, look along +z, and a grown-up is 1.78 m tall.
  */
 
 // ── the shapes ──
-interface Part { pos: Float32Array; index: Uint16Array; slot: Uint8Array; morphs: Record<string, Float32Array> }
-type Slot = "robe" | "trim" | "gold" | "sash" | "shawl" | "hem" | "skin" | "hair" | "lip" | "inside" | "lash";
-const SLOTS: Slot[] = ["robe", "trim", "gold", "sash", "shawl", "hem", "skin", "hair", "lip", "inside", "lash"];
+interface Part { pos: Float32Array; index: Uint16Array; slot: Uint8Array; morphs: Record<string, Float32Array>; fine?: Fine; eye?: [number, number, number, number] }
+/** What sculpted parts know of each corner: which way it faces, how much light gets there, and how red the skin is. */
+interface Fine { facing: Float32Array; light: Uint8Array; red: Uint8Array }
+type Slot = "robe" | "trim" | "gold" | "sash" | "shawl" | "hem" | "skin" | "hair" | "lip" | "inside" | "lash" | "teeth";
+const SLOTS: Slot[] = ["robe", "trim", "gold", "sash", "shawl", "hem", "skin", "hair", "lip", "inside", "lash", "teeth"];
 let parts: Map<string, Part> | null = null, coming: Promise<void> | null = null;
 
 /** Its number goes up when the shapes change, because browsers keep it for good. It is packed (gzip); servers do not do that for such files. */
-export const FILE = "/film3d/people-1.bin";
+export const FILE = "/film3d/people-2.bin";
 async function unpack(r: Response) {
   if (!r.ok) throw new Error(`people ${r.status}`);
   const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2);
@@ -26,10 +28,11 @@ async function unpack(r: Response) {
 /** Fetches the shapes, once. */
 export function loadPeople(): Promise<void> {
   return (coming ??= fetch(FILE).then(unpack).then((b) => {
-    const n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) as { parts: Record<string, { n: number; t: number; s: number; at: number; m?: Record<string, { s: number; at: number }> }> }, base = 4 + n;
+    const n = new DataView(b).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) as { parts: Record<string, { n: number; t: number; s: number; at: number; f?: 1; eye?: Part["eye"]; m?: Record<string, { s: number; at: number }> }> }, base = 4 + n;
     const vec = (at: number, count: number, s: number) => { const q = new Int16Array(b, base + at, count * 3), out = new Float32Array(count * 3); for (let i = 0; i < out.length; i++) out[i] = q[i] * s; return out; };
     parts = new Map(Object.entries(head.parts).map(([k, e]) => [k, {
-      pos: vec(e.at, e.n, e.s), index: new Uint16Array(b, base + e.at + e.n * 6, e.t * 3), slot: new Uint8Array(b, base + e.at + e.n * 6 + e.t * 6, e.n),
+      pos: vec(e.at, e.n, e.s), index: new Uint16Array(b, base + e.at + e.n * 6, e.t * 3), slot: new Uint8Array(b, base + e.at + e.n * 6 + e.t * 6, e.n), eye: e.eye,
+      fine: e.f && (() => { const at = base + e.at + e.n * 7 + e.t * 6; return { facing: Float32Array.from(new Int8Array(b, at, e.n * 3)), light: new Uint8Array(b, at + e.n * 3, e.n), red: new Uint8Array(b, at + e.n * 4, e.n) }; })(),
       morphs: Object.fromEntries(Object.entries(e.m ?? {}).map(([q, m]) => [q, vec(m.at, e.n, m.s)])),
     }]));
   }).catch((e) => { coming = null; throw e; }));
@@ -85,7 +88,7 @@ export function lookOf(role: Role, seed: number): Look {
   if (L.cloak === "cloak" && (L.hair === "long" || L.beard === "long") && L.size < 0.9) L.cloak = null;
   const c = tint(skin), cheek = (k: V3) => `rgb(${k.map((v) => Math.round(255 * Math.pow(Math.max(0, v), 1 / 2.2))).join(",")})`;
   const royal = trim === "#e0a840";
-  L.stuff = { robe: [robe, CLOTH], trim: royal ? ["#e2a440", -0.4] : [trim, 0.8], gold: ["#c89440", -0.45], sash: royal ? ["#d89c3c", -0.45] : [sash, 0.85], shawl: [cloak, CLOTH], hem: royal ? ["#e2a440", -0.4] : [trim, 0.85], skin: [skin, SKIN], hair: [hair, 0.5], lip: [cheek([c[0] * 0.86, c[1] * 0.52, c[2] * 0.5]), 0.45], inside: ["#3a1210", 0.6], lash: ["#1a100c", 0.7] };
+  L.stuff = { robe: [robe, CLOTH], trim: royal ? ["#e2a440", -0.4] : [trim, 0.8], gold: ["#c89440", -0.45], sash: royal ? ["#d89c3c", -0.45] : [sash, 0.85], shawl: [cloak, CLOTH], hem: royal ? ["#e2a440", -0.4] : [trim, 0.85], skin: [skin, SKIN], hair: [hair, 0.5], lip: [cheek([c[0] * 0.8, c[1] * 0.36, c[2] * 0.36]), 0.42], inside: ["#3a1210", 0.6], lash: ["#1a100c", 0.7], teeth: ["#f6efe2", 0.35] };
   L.cloth = cloth;
   if (looks.size > 3000) looks.clear();
   looks.set(key, L);
@@ -94,16 +97,16 @@ export function lookOf(role: Role, seed: number): Look {
 
 // ── putting a body together ──
 const paint = (L: Look, over: Partial<Record<Slot, Stuff>> = {}) => {
-  const all = SLOTS.map((k) => { const s = over[k] ?? L.stuff[k], [c, a] = typeof s === "string" ? [s, CLOTH] : s, v = tint(c); return [v[0], v[1], v[2], a] as const; });
-  return (p: Part) => (i: number) => all[p.slot[i]];
+  const all = SLOTS.map((k) => { const s = over[k] ?? L.stuff[k], [c, a] = typeof s === "string" ? [s, CLOTH] : s, v = tint(c); return [v[0], v[1], v[2], a] as const; }), skin = all[6], flush = [Math.min(1, skin[0] * 1.16), skin[1] * 0.74, skin[2] * 0.72];
+  return (p: Part) => (i: number) => {
+    const slot = p.slot[i], c = all[slot], f = p.fine;
+    if (!f) return c;
+    // hollows are darker and warmer, cheeks and ears redder, and lips melt into the skin
+    const l = f.light[i] / 255, r = f.red[i] / 255, from = slot === 8 ? skin : c, to = slot === 8 ? c : flush, k = slot === 6 ? r * 0.55 : slot === 8 ? r : 0, warm = slot === 6 ? 0.45 : 0.9;
+    return [(from[0] + (to[0] - from[0]) * k) * Math.pow(l, warm), (from[1] + (to[1] - from[1]) * k) * Math.pow(l, 0.9), (from[2] + (to[2] - from[2]) * k) * l, slot === 8 ? from[3] + (to[3] - from[3]) * k : c[3]] as const;
+  };
 };
-function put(s: Shape, name: string, color: ReturnType<typeof paint>, t: Turn = {}, mirror = false) { const p = part(name); s.add(p.pos, p.index, color(p), t, mirror); }
-
-/** Under a shawl the robe takes its colour at the shoulders, so that no edge of it shows through. */
-const under = (L: Look, name: string, over: Partial<Record<Slot, Stuff>> = {}) => {
-  const a = paint(L, over), b = paint(L, { robe: L.stuff.shawl });
-  return (p: Part) => { const c = a(p), d = b(p); return (i: number) => (L.cloak === "shawl" && p.slot[i] === 0 && (name.startsWith("sleeve") ? p.pos[i * 3 + 1] > -0.09 : Math.abs(p.pos[i * 3]) > 0.115 && p.pos[i * 3 + 1] > 0.12) ? d(i) : c(i)); };
-};
+function put(s: Shape, name: string, color: ReturnType<typeof paint>, t: Turn = {}, mirror = false) { const p = part(name); s.add(p.pos, p.index, color(p), t, mirror, p.fine?.facing); }
 
 const HIP = 0.95, NECK = 1.41 - HIP;
 /** Where the middle of the skull is above the neck, and how large the head is: children have larger ones. */
@@ -112,10 +115,10 @@ const skull = (L: Look): [number, number] => { const y = L.head === "child" ? 1 
 function hat(s: Shape, L: Look, lo: boolean) {
   const c: Stuff = [L.cloth, CLOTH], tail = lo ? "-lo" : "", col = paint(L, { shawl: c, hem: [L.band, 0.8] }), n = lo ? 12 : 28;
   switch (L.cover) {
-    case "veil": put(s, lo ? "cloth-lo" : "veil", paint(L, { shawl: c, hem: c }), { at: [0, 0.006, -0.002], size: lo ? 1 : [1.05, 1.045, 1.05] }); break;
+    case "veil": put(s, lo ? "cloth-lo" : "veil", paint(L, { shawl: c, hem: c }), {}); break;
     case "cloth": put(s, `cloth${tail}`, col); break;
     case "wrap": s.ball([0.151, 0.150, 0.163], c, { at: [0, 0.062, -0.026], to: 0.45, seg: n }).tube(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return [Math.sin(a) * 0.148, 0.088 + Math.cos(a) * 0.014, -0.022 + Math.cos(a) * 0.160] as V3; }), 0.017, c, { loop: false, seg: 6 }); break;
-    case "turban": for (let k = 0; k < 4; k++) s.tube(Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return [Math.sin(a) * (0.145 - k * 0.018), 0.100 + k * 0.036 + Math.sin(a * 1 + k * 2) * 0.014, -0.022 + Math.cos(a) * (0.158 - k * 0.02)] as V3; }), 0.036 - k * 0.002, c, { seg: 8 }); s.ball([0.1, 0.05, 0.11], c, { at: [0, 0.215, -0.02], seg: n }); if (!lo) s.ball(0.017, ["#c03048", 0.1], { at: [0, 0.118, 0.172] }).ball(0.026, GOLD, { at: [0, 0.118, 0.158], size: [1, 1, 0.5] }); break;
+    case "turban": for (let k = 0; k < 4; k++) s.tube(Array.from({ length: lo ? 13 : 33 }, (_, i) => { const a = Math.PI + (i / (lo ? 12 : 32)) * Math.PI * 2; return [Math.sin(a) * (0.145 - k * 0.018), 0.100 + k * 0.036 + Math.sin(a * 1 + k * 2) * 0.014, -0.022 + Math.cos(a) * (0.158 - k * 0.02)] as V3; }), 0.036 - k * 0.002, c, { seg: lo ? 6 : 14 }); s.ball([0.1, 0.05, 0.11], c, { at: [0, 0.215, -0.02], seg: n }); if (!lo) s.ball(0.017, ["#c03048", 0.1], { at: [0, 0.118, 0.172] }).ball(0.026, GOLD, { at: [0, 0.118, 0.158], size: [1, 1, 0.5] }); break;
     case "crown": {
       s.turn([[0.149, 0.09], [0.153, 0.095], [0.153, 0.14], [0.149, 0.145], [0.140, 0.142], [0.140, 0.092]], GOLD, { at: [0, 0, -0.022], squash: 1.09, seg: lo ? 14 : 36, close: false });
       for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; s.post(0.026, 0.06, GOLD, { at: [Math.sin(a) * 0.146, 0.138, -0.022 + Math.cos(a) * 0.160], top: 0.002, seg: 6 }).ball(0.0105, GOLD, { at: [Math.sin(a) * 0.146, 0.2, -0.022 + Math.cos(a) * 0.160], seg: 8 }); if (!lo) s.ball(0.0125, [["#c03048", "#3070c8", "#30a070"][i % 3], 0.1], { at: [Math.sin(a) * 0.154, 0.118, -0.022 + Math.cos(a) * 0.168], seg: 8 }); }
@@ -133,10 +136,10 @@ function hat(s: Shape, L: Look, lo: boolean) {
 function headShape(L: Look, lo: boolean) {
   const s = new Shape(), col = paint(L), covered = L.cover !== "hair" && L.cover !== "tiara" && L.cover !== "crown";
   put(s, lo ? "head-lo" : `head-${L.head}`, col);
-  if (lo) { if (!covered) put(s, "hair-lo", col); if (L.beard) put(s, "beard-lo", col, L.beard === "long" ? { size: [1, 1.5, 1], at: [0, 0.055, 0] } : {}); }
+  if (lo) { if (!covered) put(s, "hair-lo", col); if (L.beard) put(s, L.beard === "long" ? "beard-long-lo" : "beard-lo", col); }
   else {
-    if (!covered || (L.cover === "helmet" || L.cover === "mitre" || L.cover === "wrap" || L.cover === "turban")) { if (!covered || L.hair !== "long") put(s, covered ? "hair-ring" : `hair-${L.hair}`, col); else put(s, "hair-long", col, { size: [1, 0.96, 0.97] }); }
-    if (L.cover === "veil") put(s, "hair-long", col, { size: [0.985, 0.985, 0.97], at: [0, -0.004, 0] });
+    if (!covered || (L.cover === "helmet" || L.cover === "mitre" || L.cover === "wrap" || L.cover === "turban")) { if (!covered || L.hair !== "long") put(s, covered ? "hair-ring" : `hair-${L.hair}`, col); else put(s, "hair-long", col); }
+    if (L.cover === "veil") put(s, "hair-long", col);
     if (L.beard) put(s, `beard-${L.beard}`, col);
   }
   hat(s, L, lo);
@@ -150,12 +153,12 @@ function torsoShape(L: Look, lo: boolean) {
     s.turn([[0.212, 0], [0.22, 0.01], [0.22, 0.045], [0.212, 0.055]], ["#5c3420", 0.6], { at: [0, 0.005, 0], squash: 0.72, seg: lo ? 14 : 28, close: false });
     if (!lo) for (const q of [-1, 1]) s.ball([0.075, 0.05, 0.05], ["#b8844a", -0.35], { at: [q * 0.082, 0.3, 0.128] });
     put(s, lo ? "torso-lo" : "torso", paint(L, { trim: ["#c8963c", -0.4] }), { size: [0.9, 1, 0.86] });
-  } else put(s, lo ? "torso-lo" : "torso", under(L, "torso"));
+  } else put(s, lo ? "torso-lo" : "torso", col);
   if (L.ephod) {
-    s.turn([[0.262, -0.27], [0.232, -0.1], [0.212, 0.05], [0.236, 0.29], [0.22, 0.4], [0.15, 0.468]], ["#2f5590", CLOTH], { squash: 0.75, seg: lo ? 16 : 36, smooth: 3, close: false });
-    if (!lo) { s.box(0.17, 0.17, 0.02, GOLD, { at: [0, 0.27, 0.176], rot: [-0.06, 0, 0] }); for (let i = 0; i < 12; i++) s.box(0.03, 0.026, 0.014, [["#c03038", "#30a060", "#3060c0", "#d8a030", "#8040a0", "#e0e0e0"][(i * 5) % 6], 0.08], { at: [-0.054 + (i % 3) * 0.054, 0.325 - Math.floor(i / 3) * 0.038, 0.186], rot: [-0.06, 0, 0], soft: 0.006 }); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; s.ball(0.017, GOLD, { at: [Math.sin(a) * 0.262, -0.285, Math.cos(a) * 0.2], seg: 8 }); } }
+    s.turn([[0.292, -0.27], [0.252, -0.1], [0.218, 0.05], [0.236, 0.29], [0.22, 0.4], [0.15, 0.468]], ["#2f5590", CLOTH], { squash: 0.78, seg: lo ? 16 : 36, smooth: 3, close: false });
+    if (!lo) { s.box(0.17, 0.17, 0.02, GOLD, { at: [0, 0.27, 0.176], rot: [-0.06, 0, 0] }); for (let i = 0; i < 12; i++) s.box(0.03, 0.026, 0.014, [["#c03038", "#30a060", "#3060c0", "#d8a030", "#8040a0", "#e0e0e0"][(i * 5) % 6], 0.08], { at: [-0.054 + (i % 3) * 0.054, 0.325 - Math.floor(i / 3) * 0.038, 0.186], rot: [-0.06, 0, 0], soft: 0.006 }); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; s.ball(0.017, GOLD, { at: [Math.sin(a) * 0.292, -0.285, Math.cos(a) * 0.228], seg: 8 }); } }
   }
-  if (!lo && L.cloak) put(s, L.cloak, col); else if (lo && L.cloak) s.turn([[0.30, 0.03], [0.29, 0.18], [0.27, 0.32], [0.2, 0.42], [0.11, 0.49]], L.stuff.shawl, { squash: 0.72, seg: 20, arc: [0.08, 0.92], folds: 7, deep: 0.06 });
+  if (!lo && L.cloak) put(s, L.cloak, col); else if (L.cloak && !L.armour) put(s, "shawl-lo", col);
   return s;
 }
 
@@ -167,9 +170,9 @@ function eyeMaterial(iris: string) {
   x.fillStyle = "#f4efe8"; x.fillRect(0, 0, 128, 128);
   // the picture is laid on the front of the eye, seen straight on
   const disc = (r: number, f: string | CanvasGradient) => { x.fillStyle = f; x.beginPath(); x.arc(64, 64, r, 0, 7); x.fill(); };
-  const g = x.createRadialGradient(64, 78, 4, 64, 64, 35); g.addColorStop(0, "#c89458"); g.addColorStop(0.45, iris); g.addColorStop(1, "#1c0f08");
+  const g = x.createRadialGradient(64, 80, 4, 64, 64, 38); g.addColorStop(0, "#c89458"); g.addColorStop(0.45, iris); g.addColorStop(1, "#1c0f08");
   if (iris === "#3c6c94") { g.addColorStop(0.2, "#8cc4e8"); }
-  disc(35, "#160c07"); disc(33, g); disc(18, "#070505"); x.globalAlpha = 0.95; x.fillStyle = "#fff"; x.beginPath(); x.arc(76, 50, 6.5, 0, 7); x.fill(); x.globalAlpha = 0.5; x.beginPath(); x.arc(53, 79, 3, 0, 7); x.fill();
+  disc(38, "#160c07"); disc(36, g); disc(18, "#070505"); x.globalAlpha = 0.95; x.fillStyle = "#fff"; x.beginPath(); x.arc(77, 49, 7.5, 0, 7); x.fill(); x.globalAlpha = 0.5; x.beginPath(); x.arc(51, 80, 3.5, 0, 7); x.fill();
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.userData.shared = true;
   m = new MeshStandardMaterial({ map: t, roughness: 0.12 }); m.userData.shared = true;
   eyeMaterials.set(iris, m); return m;
@@ -182,16 +185,6 @@ function eyeGeometry() {
   g.setAttribute("uv", new BufferAttribute(uv, 2)); g.userData.shared = true;
   return (eyeBall = g);
 }
-/** A shell over the eye from angle a to b (0 straight ahead, up positive), with lashes along its edge when `lash`. */
-function lid(r: number, a: number, b: number, stuff: Stuff, lash: Stuff | null) {
-  const s = new Shape(), [c, k] = stuff as [string, number], v = tint(c), nu = 18, nv = 8, pos: number[] = [], idx: number[] = [], rad = Math.PI / 180;
-  for (let i = 0; i <= nv; i++) { const q = (a + ((b - a) * i) / nv) * rad; for (let j = 0; j <= nu; j++) { const x = Math.cos((Math.PI * j) / nu), z = Math.sqrt(Math.max(0, 1 - x * x)); pos.push(r * x, r * z * Math.sin(q), r * z * Math.cos(q)); } }
-  for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) { const q = i * (nu + 1) + j; if (b > a) idx.push(q, q + nu + 1, q + 1, q + 1, q + nu + 1, q + nu + 2); else idx.push(q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1); }
-  s.add(pos, idx, () => [v[0], v[1], v[2], k] as const);
-  if (lash) s.tube(Array.from({ length: nu - 1 }, (_, j) => pos.slice((j + 1) * 3, (j + 1) * 3 + 3).map((q) => q * 1.012) as V3), Array.from({ length: nu - 1 }, (_, j) => 0.0006 + 0.0022 * Math.sin((Math.PI * j) / (nu - 2))), lash, { seg: 5 });
-  return s;
-}
-
 /** What the hands do: turns of the shoulder and bends of the elbow, in degrees. Right and left are as the viewer sees them. */
 interface Arm { up: number; out: number; bend: number; in?: number; twist?: number }
 interface Stance { lower: "stand" | "kneel" | "sit"; hip: number; lean: number; nod: number; arms: [Arm, Arm]; mood?: Mood }
@@ -206,7 +199,7 @@ const STANCES: Record<Pose, Stance> = {
   cheer: stance("stand", -3, -12, { up: 158, out: 16, bend: 22 }, undefined, "glad"), dance: stance("stand", 0, -6, { up: 140, out: 34, bend: 34 }, { up: 60, out: 50, bend: 60 }, "glad"), weep: stance("kneel", 18, 26, { up: 48, out: 6, bend: 128, in: 24 }, undefined, "sad"), fight: stance("stand", 8, 0, { up: 120, out: 22, bend: 48 }, { up: 46, out: 14, bend: 82, in: 20 }, "firm"), throw: stance("stand", -4, -4, { up: 150, out: 22, bend: 58 }, { up: 60, out: 12, bend: 20 }, "firm"),
   build: stance("stand", 12, 8, { up: 96, out: 10, bend: 60 }, { up: 44, out: 8, bend: 48 }), plant: stance("stand", 34, 10, { up: 62, out: 8, bend: 12 }, { up: 24, out: 10, bend: 70 }), play: stance("sit", 2, 4, { up: 52, out: 6, bend: 82, in: 30 }, { up: 38, out: 14, bend: 96, in: 34 }, "glad"),
 };
-const RAD = Math.PI / 180;
+const RAD = Math.PI / 180, SHUT = 57 * RAD;
 const setArm = (up: Object3D, fore: Object3D, a: Arm, s: number) => { up.rotation.set(-a.up * RAD, 0, s * a.out * RAD, "XZY"); fore.rotation.set(-a.bend * RAD, -s * (a.in ?? 0) * RAD, 0, "YXZ"); };
 
 export type Held = "baby" | "scroll" | "jar" | "sack" | "gift" | "lamb" | "bread" | "net" | "basket" | "harp" | "tablets" | "staff" | "sword" | "spear" | "hammer" | "sling" | "cup";
@@ -258,19 +251,18 @@ export class Actor {
     const [up, k] = skull(L), h = new Group(); h.position.set(0, up, 0.012); h.scale.setScalar(k); this.neck.add(h);
     h.add(build(headShape(L, false)));
     this.face = this.features(L); h.add(this.face);
-    const child = L.head === "child", er = 0.0395 + (child ? 0.003 : 0), fem = L.head === "woman";
+    const [ex, ey, ez, er] = part(`head-${L.head}`).eye!;
     for (const side of [-1, 1]) {
-      const g = new Group(); g.position.set(side * 0.049, 0.016, 0.0965); g.scale.set(1.03, 1.1, 0.92); h.add(g);
+      const g = new Group(); g.position.set(side * ex, ey, ez); h.add(g);
       const e = new Mesh(eyeGeometry(), eyeMaterial(L.iris)); e.scale.setScalar(er); g.add(e); this.eyes.push(e);
-      const u = build(lid(er * 1.05, 0, 100, L.stuff.skin, L.stuff.lash), false); u.userData.open = (child || fem ? 31 : L.head === "old" ? 24 : 33) * RAD; g.add(u); this.lids.push(u);
-      const w = build(lid(er * 1.022, 0, -100, L.stuff.skin, null), false); w.rotation.x = (child ? 34 : 33) * RAD; g.add(w);
+      const q = new Shape(); put(q, `lid-${L.head}`, col, {}, side < 0); const u = build(q, false); g.add(u); this.lids.push(u);
     }
     for (const side of [-1, 1]) {
       const a = new Group(), f = new Group(), sleeve = new Shape(), hand = new Shape(); a.position.set(side * 0.185, 1.345 - HIP, 0); f.position.y = -0.29;
-      put(sleeve, "sleeve", under(L, "sleeve", L.lower === "stand" ? { trim: L.stuff.robe } : {}), {}, side < 0); sleeve.ball([0.075, 0.070, 0.077], L.cloak === "shawl" ? L.stuff.shawl : L.stuff.robe, { at: [-side * 0.012, -0.018, 0], seg: 18 }); a.add(build(sleeve)); a.add(f);
+      put(sleeve, L.lower === "stand" ? "sleeve-long" : "sleeve", col, {}, side < 0); if (L.cloak === "shawl") put(sleeve, "oversleeve", col, {}, side < 0); a.add(build(sleeve)); a.add(f);
       const i = side < 0 ? 0 : 1, grips = (i === 0 && (hold || pose === "fight" || pose === "build" || pose === "lead")) || (hold && ["lamb", "baby", "basket", "net", "sack", "scroll", "tablets", "gift", "harp"].includes(hold));
       put(hand, grips ? "grip" : "hand", col, {}, side > 0);
-      if (L.lower === "stand") hand.turn([[0.060, 0.035], [0.070, -0.02], [0.076, -0.12], [0.086, -0.175]], L.stuff.robe, { seg: 18, folds: 5, deepTop: 0, deep: 0.05, smooth: 2, close: false }).turn([[0.0875, -0.158], [0.0895, -0.180], [0.080, -0.182]], L.stuff.trim, { seg: 18, close: false });
+      if (L.lower === "stand") hand.turn([[0.0650, 0.06], [0.0680, -0.02], [0.074, -0.10], [0.088, -0.175]], L.stuff.robe, { seg: 18, folds: 5, deepTop: 0, deep: 0.05, smooth: 2, close: false }).turn([[0.0875, -0.158], [0.0895, -0.180], [0.080, -0.182]], L.stuff.trim, { seg: 18, close: false });
       f.add(build(hand)); this.hip.add(a); this.arms.push({ up: a, fore: f });
     }
     if (hold && make) this.give(hold, seed, make);
@@ -282,7 +274,7 @@ export class Actor {
 
   private features(L: Look) {
     const s = new Shape(), col = paint(L), b = part(`brows-${L.head}`), m = part(`mouth-${L.head}`);
-    s.add(b.pos, b.index, col(b)); s.add(m.pos, m.index, col(m));
+    s.add(b.pos, b.index, col(b), {}, false, b.fine?.facing); s.add(m.pos, m.index, col(m), {}, false, m.fine?.facing);
     const mesh = build(s, false), g = mesh.geometry, n = b.pos.length + m.pos.length, names: string[] = [];
     g.morphAttributes.position = [];
     for (const [q, off] of [[b, 0], [m, b.pos.length]] as const) for (const [k, d] of Object.entries(q.morphs)) { const all = new Float32Array(n); all.set(d, off); g.morphAttributes.position.push(new BufferAttribute(all, 3)); names.push(k); }
@@ -341,7 +333,7 @@ export class Actor {
     }
     // the face
     const cycle = (q * 0.29 + this.rnd * 7) % 1.31, shut = this.mood === "sleep" ? 1 : cycle < 0.045 ? Math.sin((cycle / 0.045) * Math.PI) : 0;
-    for (const u of this.lids) u.rotation.x = -(u.userData.open as number) * (1 - shut) + 30 * RAD * shut * 1.0;
+    for (const u of this.lids) u.rotation.x = SHUT * shut;
     const look = Math.sin(q * 0.43 + 1) * 0.12 * (this.gaze ? 0.3 : 1) + this.gaze * 0.45;
     for (const e of this.eyes) { e.rotation.y = Math.max(-0.42, Math.min(0.42, look)); e.rotation.x = (pose === "look" || pose === "cheer" ? -0.12 : pose === "pray" || pose === "weep" ? 0.2 : 0) + Math.sin(q * 0.37) * 0.03; }
     this.neck.rotation.set(nod * RAD - (pose === "bow" ? 0.2 : 0), turn + this.gaze * 0.55, 0);
@@ -363,11 +355,11 @@ export function extra(s: Shape, role: Role, pose: Pose, seed: number, t: Turn) {
       merge(s, torsoShape(L, true));
       const [up, q] = skull(L);
       s.put({ at: [0, NECK, 0], rot: [st.nod * RAD, ((seed * 0.37) % 1 - 0.5) * 0.5, 0] }, () => s.put({ at: [0, up, 0.012], size: q }, () => merge(s, headShape(L, true))));
-      [-1, 1].forEach((side, i) => { const a = st.arms[i]; s.put({ at: [side * 0.185, 1.345 - HIP, 0], rot: [-a.up * RAD, 0, 0] }, () => s.put({ rot: [0, 0, side * a.out * RAD] }, () => { put(s, "sleeve-lo", under(L, "sleeve"), {}, side < 0); s.put({ at: [0, -0.29, 0], rot: [0, -side * (a.in ?? 0) * RAD, 0] }, () => s.put({ rot: [-a.bend * RAD, 0, 0] }, () => put(s, "hand-lo", col))); })); });
+      [-1, 1].forEach((side, i) => { const a = st.arms[i]; s.put({ at: [side * 0.185, 1.345 - HIP, 0], rot: [-a.up * RAD, 0, 0] }, () => s.put({ rot: [0, 0, side * a.out * RAD] }, () => { put(s, "sleeve-lo", col, {}, side < 0); s.put({ at: [0, -0.29, 0], rot: [0, -side * (a.in ?? 0) * RAD, 0] }, () => s.put({ rot: [-a.bend * RAD, 0, 0] }, () => put(s, "hand-lo", col))); })); });
     });
   });
 }
-function merge(s: Shape, b: Shape) { s.add(b.p, b.i, (i) => [b.c[i * 4], b.c[i * 4 + 1], b.c[i * 4 + 2], b.c[i * 4 + 3]]); }
+function merge(s: Shape, b: Shape) { s.add(b.p, b.i, (i) => [b.c[i * 4], b.c[i * 4 + 1], b.c[i * 4 + 2], b.c[i * 4 + 3]], {}, false, b.n); }
 
 /** A newborn wrapped in cloth, lying along x. */
 export function infant(s: Shape, t: Turn = {}) {
@@ -375,7 +367,7 @@ export function infant(s: Shape, t: Turn = {}) {
   s.put(t, () => {
     s.ball([0.21, 0.075, 0.085], ["#f3ead6", CLOTH], { at: [0.1, 0, 0], seg: 18 });
     for (let i = 0; i < 4; i++) s.tube(Array.from({ length: 13 }, (_, k) => { const a = (k / 12) * Math.PI * 2; return [0 + i * 0.075 + Math.sin(a) * 0.02, Math.cos(a) * 0.076 * (1 - i * 0.07), Math.sin(a) * 0.087 * (1 - i * 0.07)] as V3; }), 0.008, ["#e0d2b4", CLOTH], { seg: 5 });
-    s.put({ at: [-0.15, 0.02, 0.0], rot: [-Math.PI / 2 + 0.5, 0, Math.PI / 2], size: 0.56 }, () => { put(s, "head-child", paint(L)); put(s, "hair-lo", paint(L), { size: 0.99 }); const f = part("brows-child"), m = part("mouth-child"); s.add(f.pos, f.index, paint(L)(f)); s.add(m.pos, m.index, paint(L)(m)); for (const q of [-1, 1]) s.ball([0.036, 0.026, 0.02], L.stuff.skin, { at: [q * 0.049, 0.014, 0.112] }).tube([[q * 0.022, 0.006, 0.128], [q * 0.049, -0.002, 0.134], [q * 0.076, 0.006, 0.122]], 0.0028, L.stuff.lash, { round: 3, seg: 5 }); });
+    s.put({ at: [-0.15, 0.02, 0.0], rot: [-Math.PI / 2 + 0.5, 0, Math.PI / 2], size: 0.56 }, () => { const c = paint(L), [x, y, z] = part("head-child").eye!; for (const k of ["head-child", "hair-lo", "brows-child", "mouth-child"]) put(s, k, c); for (const q of [-1, 1]) put(s, "lid-child", c, { at: [q * x, y, z], rot: [SHUT, 0, 0] }, q < 0); });
   });
   return s;
 }
