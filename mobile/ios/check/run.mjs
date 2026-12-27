@@ -24,7 +24,8 @@ if (!phone) throw new Error("There is no simulated iPhone here");
 const lines = [`${phone.name}, ${phone.system}`];
 const say = (line) => { lines.push(line); console.log(line); };
 simctl("bootstatus", phone.udid, "-b");
-simctl("status_bar", phone.udid, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100");
+const clock = () => simctl("status_bar", phone.udid, "override", "--time", "9:41", "--batteryState", "charged", "--batteryLevel", "100");
+clock();
 simctl("install", phone.udid, here("../App/build/Build/Products/Debug-iphonesimulator/App.app"));
 
 const picture = (name) => simctl("io", phone.udid, "screenshot", `${OUT}/${name}.png`);
@@ -61,6 +62,12 @@ await new Promise((done) => {
 
 camera.close();
 camera.closeAllConnections();
+
+// iOS 26.1 and later can refuse every new icon of an app (error 35) until the phone starts again: developer.apple.com/forums/thread/809474
+simctl("shutdown", phone.udid);
+simctl("boot", phone.udid);
+simctl("bootstatus", phone.udid);
+clock();
 
 // then with real taps and swipes, App/Taps
 const taps = spawnSync("xcodebuild", [

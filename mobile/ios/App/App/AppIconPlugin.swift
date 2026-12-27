@@ -30,7 +30,8 @@ class AppIconPlugin: CAPPlugin, CAPBridgedPlugin {
             UIApplication.shared.setAlternateIconName(name) { error in
                 DispatchQueue.main.async {
                     guard let error = error as NSError? else { return call.resolve(["changed": true]) }
-                    // iOS can be busy with something else for a moment
+                    // iOS can be busy with something else for a moment. iOS 26.1 and later sometimes say so (error 35) until the phone
+                    // starts again; the theme asks once more each time the app opens.
                     if tries > 1, let self, self.wanted == name { self.change(to: name, after: 2, tries: tries - 1, for: call) }
                     else { call.reject("\(error.domain) \(error.code): \(error.localizedDescription)") }
                 }
