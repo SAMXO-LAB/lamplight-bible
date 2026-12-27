@@ -1,0 +1,94 @@
+# Updates the Android app from inside the app on a simulated phone, from this version to a made-up next one
+# (mobile/android/check). Android 12 and newer install it without a question, older ones ask over the app.
+name: Android app
+
+on:
+  pull_request:
+    paths:
+      - mobile/android/**
+      - capacitor.config.ts
+      - package-lock.json
+      - src/lib/app/update.ts
+      - src/components/app/AppUpdate.tsx
+      - .github/workflows/android.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Two versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Make the pages
+        run: npm run app:web
+        env:
+          NEXT_PUBLIC_UPDATES: http://localhost:8000
+      - run: npx cap sync android
+      - name: Build this version and the next
+        run: node mobile/android/check/build.mjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apks
+          path: mobile/android/check/out
+          retention-days: 1
+
+  update:
+    name: Update on Android ${{ matrix.android }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: 11, api: 30 }
+          - { android: 14, api: 34 }
+          - { android: 16, api: 36 }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v7
+        with:
+          name: apks
+          path: mobile/android/check/out
+      - name: Let the simulated phone use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: node mobile/android/check/update.mjs ${{ matrix.api }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: update-android-${{ matrix.android }}
+          path: |
+            mobile/android/check/out
+            !mobile/android/check/out/*.apk
+          retention-days: 14

@@ -73,8 +73,8 @@ export function AppShell() {
     return () => { gone = true; off.forEach((f) => f()); };
   }, [router]);
 
-  // The clock and battery in the status bar are light on dark themes and dark on light ones. A film that
-  // fills the screen hides them.
+  // The app's icon follows the theme, and the clock and battery in the status bar are light on dark themes and
+  // dark on light ones. A film that fills the screen hides them.
   useEffect(() => {
     const root = document.documentElement;
     let last = "";
@@ -86,7 +86,9 @@ export function AppShell() {
         hidden = big;
         await (big ? SystemBars.hide() : SystemBars.show()).catch(() => {});
       }
-      const style = DARK_THEMES.includes(root.dataset.theme ?? "") ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+      const theme = root.dataset.theme ?? "";
+      void import("@/lib/app/icon").then(({ themeIcon }) => themeIcon(theme));
+      const style = DARK_THEMES.includes(theme) ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
       if (style === last) return;
       last = style;
       await SystemBars.setStyle({ style }).catch(() => {});

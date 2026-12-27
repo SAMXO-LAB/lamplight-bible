@@ -1,0 +1,13 @@
+{
+  "midnight": { "cover": ["#2b2b31", "#101013"], "fold": "#000000" },
+  "space": { "cover": ["#4a35a0", "#150b38"], "fold": "#080416", "ribbon": "#a78bfa", "comet": "#d3c6ff" },
+  "christmas": { "cover": ["#1c6a4a", "#08301f"], "fold": "#041a11", "ribbon": "#d9283e" },
+  "heavenly": { "cover": ["#fdf7e8", "#efdcae"], "fold": "#b99650", "pages": "#ffffff", "ribbon": "#c8902f", "comet": "#c8902f", "words": "#4a3413" },
+  "parchment": { "cover": ["#ecd9b0", "#cfae74"], "fold": "#8a6534", "pages": "#fffaf0", "ribbon": "#8c4a1c", "comet": "#a65a22", "words": "#3b2614" },
+  "olive": { "cover": ["#7c9043", "#414f1f"], "fold": "#232c0f" },
+  "ocean": { "cover": ["#6a93b6", "#2f4f6d"], "fold": "#182c3f" },
+  "rosewater": { "cover": ["#dc9aa2", "#a2535f"], "fold": "#6b2f39", "ribbon": "#8a3745", "comet": "#ffe3ae" },
+  "minimal": { "cover": ["#ffffff", "#e9e9ec"], "fold": "#b9b9be", "pages": "#ffffff", "ribbon": "#161616", "comet": "#161616", "words": "#161616" },
+  "vintage": { "cover": ["#9a5130", "#542512"], "fold": "#2e1208" },
+  "celestial": { "cover": ["#21418a", "#0d1f4b"], "fold": "#050d26" }
+}
