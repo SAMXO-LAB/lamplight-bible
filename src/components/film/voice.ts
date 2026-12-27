@@ -206,7 +206,13 @@ class Voices {
     this.drop((j) => j.lang !== lang);
     const loaded = this.teach(this.reader(0), lang, false, (p) => { if (this.current?.lang === lang) this.emit(lang, p); }).then((ok) => {
       if (this.current?.lang !== lang) return false; // another language was chosen meanwhile
-      if (!ok) { this.current = null; this.emit(lang, "failed"); return false; }
+      if (!ok) {
+        // an engine that could not start stays broken: begin with a new one next time
+        for (const r of this.readers.splice(0)) { r.worker.terminate(); r.job?.done(null); }
+        this.current = null;
+        this.emit(lang, "failed");
+        return false;
+      }
       this.readyLang = lang;
       this.emit(lang, "ready");
       this.pump();

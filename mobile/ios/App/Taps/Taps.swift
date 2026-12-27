@@ -101,8 +101,10 @@ final class Taps: XCTestCase {
     func testThemeIcon() {
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
         app.navigationBars.buttons["Theme"].tap()
-        let midnight = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Midnight'")).firstMatch
-        XCTAssertTrue(midnight.waitForExistence(timeout: 10), "the themes")
+        let midnight = words("Midnight") // a button that stays pressed is a switch to the phone
+        let there = midnight.waitForExistence(timeout: 10)
+        picture("31-themes")
+        XCTAssertTrue(there, "the themes")
         midnight.tap()
         // iOS says "You have changed the icon for Bible Comet", in the app or over it
         let end = Date().addingTimeInterval(15)

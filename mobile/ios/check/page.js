@@ -43,6 +43,10 @@
   if (loads > 4) { say("FAIL", "the app opens over and over"); return say("done"); }
   localStorage.setItem("bc:tour", "1");
   const errors = [];
+  /** The app's own narrator plays what it made as a "blob:". */
+  let ownVoice = 0;
+  const { play } = HTMLMediaElement.prototype;
+  HTMLMediaElement.prototype.play = function () { const done = play.call(this); if (this.src.startsWith("blob:")) done.then(() => ownVoice++, () => {}); return done; };
   addEventListener("error", (e) => errors.push(String(e.message || e.target?.src || e.target?.href).slice(0, 200)), true);
   addEventListener("unhandledrejection", (e) => errors.push(`promise: ${String(e.reason).slice(0, 200)}`));
 
@@ -102,7 +106,8 @@
       await go("/bible/genesis/1");
       await tap("button", /Watch Genesis 1/);
       ok("film opens", await until(() => "filmBig" in document.documentElement.dataset));
-      ok("the storyteller speaks", await until(() => window.speechSynthesis?.speaking, 12000), `${window.speechSynthesis?.getVoices().length} voices on the phone`);
+      const voices = window.speechSynthesis?.getVoices().length ?? 0;
+      ok("the storyteller speaks", await until(() => (voices ? speechSynthesis.speaking : ownVoice), voices ? 12000 : 60000), voices ? `with one of the phone's ${voices} voices` : "with the app's own voice, as this phone has none");
       await answers("while the storyteller speaks");
       await wait(4000);
       await shot("09-film");
@@ -113,8 +118,8 @@
     async voices() {
       const parts = new Worker("/check-voices.mjs?from=https://www.biblecomet.com", { type: "module" });
       await new Promise((r) => {
-        setTimeout(() => r(say("FAIL", "the parts of a voice · no end")), 150000);
-        parts.addEventListener("message", ({ data }) => (data === "done" ? r() : say(data.good ? "PASS" : "FAIL", `voice part ${data.text}`)));
+        const late = setTimeout(() => r(say("FAIL", "the parts of a voice · no end")), 150000);
+        parts.addEventListener("message", ({ data }) => (data === "done" ? (clearTimeout(late), r()) : say(data.good ? "PASS" : "FAIL", `voice part ${data.text}`)));
         parts.addEventListener("error", (e) => r(say("FAIL", `voice parts: ${e.message}`)));
       });
       parts.terminate();

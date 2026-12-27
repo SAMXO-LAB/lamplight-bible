@@ -5,6 +5,7 @@
  * line is read by a voice that runs on the device (./voice.ts). A browser can also believe it is
  * speaking when nothing is heard, so the viewer can choose that voice too.
  */
+import { onIphone } from "@/lib/app/env";
 import { canMake, deviceVoices, neuralSupported } from "./voice";
 
 const PREFERRED = [
@@ -59,7 +60,9 @@ export class Narrator {
   onTrouble: ((why: NarratorTrouble) => void) | null = null;
 
   static available() {
-    return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return false;
+    // An iPhone lists its voices at once. One without any must not be asked to speak: the whole app waits for it.
+    return !onIphone() || window.speechSynthesis.getVoices().length > 0;
   }
 
   /** Whether the film can be narrated at all on this device. */

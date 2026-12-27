@@ -16,6 +16,15 @@ import * as ort from "/voices/ort/ort.wasm.min.mjs";
 import { tokens } from "./letters.mjs";
 import { pour } from "./pour.mjs";
 
+/**
+ * The engine sets aside room for 4 GB before it starts, for each worker, and uses a fraction of it. A phone
+ * can refuse that (iOS 27: "RangeError: Out of memory"), so ask for the most a voice ever needs.
+ */
+const ROOM = 16384; // of 64 kB each: 1 GB
+const { Memory } = WebAssembly;
+WebAssembly.Memory = function (asked) { return new Memory(asked.shared && asked.maximum > ROOM ? { ...asked, maximum: ROOM } : asked); };
+WebAssembly.Memory.prototype = Memory.prototype;
+
 const VERSION = "v1";
 /** The phone app carries this file but not the voices, which it gets from the website: worker.mjs?from=https://… */
 const FROM = new URL(self.location.href).searchParams.get("from") ?? "";
