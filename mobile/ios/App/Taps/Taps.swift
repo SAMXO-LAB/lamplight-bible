@@ -76,8 +76,11 @@ final class Taps: XCTestCase {
         tabs.buttons["You"].tap()
         sees("Daily verse reminder", "the You screen")
         app.webViews.switches.firstMatch.tap()
-        let allow = phone.buttons["Allow"]
-        if allow.waitForExistence(timeout: 8) { picture("25-permission"); allow.tap() }
+        // iOS asks the first time only, and a busy Mac can take a while to show it
+        let allow = phone.buttons["Allow"], on = words("Every day at")
+        let end = Date().addingTimeInterval(30)
+        while Date() < end, !allow.exists, !on.exists { usleep(300_000) }
+        if allow.exists { picture("25-permission"); allow.tap() }
         sees("Every day at", "the reminder is on")
         picture("26-reminder")
     }
